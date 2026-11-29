@@ -330,7 +330,7 @@ static void eof_cdlc_pick_default_remote_path(char *out, size_t sz) {
 	}
 }
 static void eof_cdlc_update_remote_status(void) {
-	char dir[1024], probe[1100]; struct stat st;
+	char dir[1024], sdir[1024], probe[1200]; struct stat st;
 	eof_cdlc_expand_path(cdlc_tbufs[13], dir, sizeof(dir));
 	size_t len = strlen(dir);
 	while(len > 1 && (dir[len - 1] == '/' || dir[len - 1] == '\\')) dir[--len] = 0;
@@ -338,6 +338,17 @@ static void eof_cdlc_update_remote_status(void) {
 	if(dir[0]) {
 		snprintf(probe, sizeof(probe), "%s/notes.eof", dir);
 		if(stat(probe, &st) == 0 && S_ISREG(st.st_mode)) cdlc_remote_status_ok = 1;
+		if(!cdlc_remote_status_ok && eof_song_path[0]) {
+			snprintf(sdir, sizeof(sdir), "%s", eof_song_path);
+			size_t slen = strlen(sdir);
+			while(slen > 1 && (sdir[slen - 1] == '/' || sdir[slen - 1] == '\\')) sdir[--slen] = 0;
+			const char *base = strrchr(sdir, '/');
+			base = base ? base + 1 : sdir;
+			if(base[0]) {
+				snprintf(probe, sizeof(probe), "%s/%s/notes.eof", dir, base);
+				if(stat(probe, &st) == 0 && S_ISREG(st.st_mode)) cdlc_remote_status_ok = 1;
+			}
+		}
 	}
 	strcpy(cdlc_remote_status_txt, cdlc_remote_status_ok ? "OK" : "NOK");
 }
@@ -401,7 +412,20 @@ static int eof_cdlc_browse_remote_btn(DIALOG *d) {
 	return D_REDRAW;
 }
 static int eof_cdlc_copy_remote_btn(DIALOG *d) {
-	(void)d; FILE *fp = popen("pbcopy", "w"); if(fp) { fwrite(cdlc_tbufs[13], 1, strlen(cdlc_tbufs[13]), fp); pclose(fp); } return D_O_K;
+	(void)d; char src[1024], dst[1024], cmd[2400];
+	if(!eof_song_path[0] || !cdlc_tbufs[13][0]) return D_O_K;
+	snprintf(src, sizeof(src), "%s", eof_song_path);
+	size_t slen = strlen(src);
+	while(slen > 1 && (src[slen - 1] == '/' || src[slen - 1] == '\\')) src[--slen] = 0;
+	eof_cdlc_expand_path(cdlc_tbufs[13], dst, sizeof(dst));
+	size_t dlen = strlen(dst);
+	while(dlen > 1 && (dst[dlen - 1] == '/' || dst[dlen - 1] == '\\')) dst[--dlen] = 0;
+	if(!src[0] || !dst[0]) return D_O_K;
+	snprintf(cmd, sizeof(cmd), "mkdir -p \"%s\" && cp -R \"%s\" \"%s/\"", dst, src, dst);
+	int rc = system(cmd);
+	eof_cdlc_update_remote_status();
+	allegro_message(rc == 0 ? "Song folder copied to:\n%s" : "Failed to copy song folder to:\n%s", dst);
+	return D_REDRAW;
 }
 static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 	char path[1024];
