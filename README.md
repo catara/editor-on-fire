@@ -21,8 +21,9 @@ https://github.com/raynebc/editor-on-fire/tree/wiki
 MP3 decoding and OGG encoding capabilities will require LAME and Vorbis Tools to be installed manually, otherwise EOF will warn that applicable features are disabled.
 
 
-# catara's forked of EOF #
+# catara's Fork of EOF #
 
-Custom fork to add some quality of life tinny features (e.g. Compile latest version, On Mac as CustomForge linked one is out of date by almost a year; adding buttons for most common Rocksmith functions to reduce menu dependency)
-For details check https://github.com/catara/editor-on-fire/blob/master/README_MACOS_BUILD.md
+Custom Fork to add some quality of life tinny features (e.g. Compile latest version, on ARM4Mac as CustomForge linked one is somtimes out of date by almost a year; adding buttons for most common Rocksmith functions to reduce menu dependency)
+For a complete set of details check https://github.com/catara/editor-on-fire/blob/master/README_MACOS_BUILD.md
+(vibe codded, using gemini prompt coding #ai #100#ai)
 

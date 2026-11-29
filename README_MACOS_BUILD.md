@@ -1,9 +1,9 @@
 # Editor on Fire (EOF) — Apple Silicon macOS Build & Rocksmith streamlining UI accessibility features Fork
 
-- **Authors:** gemini 3.1 & catara
+- **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.59.20261129-1922` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
-- **Last Updated:** 2026-11-26 03:16 CET
+- **Current Version:** `v0.1.63.20261130-0050` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Last Updated:** 2026-11-30 00:58 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
 
@@ -35,9 +35,13 @@
      - **`Sil`:** Add Leading Silence (`eof_menu_song_add_silence`), defaulting to `Pad: Milliseconds` + `4000` ms and persisted in `eof.cfg` (`eof_leading_silence_radio`, `eof_leading_silence_amount`).
      - **`Imp`:** Context-aware import — opens **Lyrics Import** when `Voc` is active, and **Guitar Pro (.gp5) Import** on Guitar/Bass tracks.
 
-3. **CDLC / Fork Metadata Dialog (`Song > Properties > CDLC Meta...`, `src/menu/song.c`)**
+3. **CDLC / Fork Metadata Dialog (`Song > Properties > CDLC Meta...`, `src/menu/song.c`, `src/config.c`, `src/menu/file.c`, `src/main.c`)**
    - Adds a **`CDLC Meta...`** button inside Song Properties opening a 29-field dialog saved to `<song_folder>/cdlc_meta.ini` (alongside all 16 standard `[SongProperties]` keys, writing every key unconditionally even when empty):
-     - **18 Text Fields (each with a macOS `pbpaste` `Paste` button):** `Version`, `CDLCID`, `txt_EoFPath`, `YBLink`, `BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`, `Spotify`, `Description`, `toDo`, `ToneDetails`, `SaveRemotelyPath`, `PackageDate`, `UpdateDate`, `PackageDetails`, `CF_Author`.
+     - **18 Text Fields with Smart `Paste` Buttons:** `Version`, `CDLCID`, `txt_EoFPath`, `YBLink`, `BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`, `Spotify`, `Description`, `toDo`, `ToneDetails`, `SaveRemotelyPath`, `PackageDate`, `UpdateDate`, `PackageDetails`, `CF_Author`. Multi-value source fields (`BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`) **append** pasted clipboard entries separated by `;` instead of overwriting.
+     - **Auto-Fill `.gp` / `.gp5` Files (`TabLinks`):** Automatically scans the active song folder on load and populates unique `.gp` (or fallback `.gp5`) filenames when `TabLinks` is empty.
+     - **Automatic `PackageDate` & `UpdateDate`:** Populates `PackageDate` (`YYYY-MM-DD`) on project creation/open if empty, and records `UpdateDate` (`YYYY-MM-DD`) automatically on first `File > Save` if empty.
+     - **Configurable Fallback Remote Paths (`[paths]` in `eof.cfg`):** Reads/writes `dlcm_Mac`, `dlcm_PC`, `dlcm_Remote`, `dlcm_NAS`, and `dlcm_TempPath` in `eof.cfg` (`[paths]`), automatically selecting the first reachable directory for `SaveRemotelyPath`.
+     - **`SaveRemotelyPath` Folder Picker, Song-Folder `Copy` & `OK`/`NOK` Status Badge:** Includes a native macOS folder picker (`...`), a **`Copy`** button that recursively copies the entire active song folder into `SaveRemotelyPath`, and a live green **`OK`** / red **`NOK`** indicator verifying `notes.eof` presence at the destination.
      - **8 Checkboxes:** `SaveInVerisonInfo`, `SaveInDB`, `SaveRemotely`, `Has_Slide`, `Has_Acoustic`, `NOTProductionReady`, `Has_AIUsedForGeneration`, `Is_AIFullyGenerated`.
      - **3 Auto-Synced Fields:** `Songtitle`, `Artist`, and `Album` sync automatically from Song Properties on Save/OK.
      - **Sidecar File Design (`<song_folder>/cdlc_meta.ini`):** Creates a dedicated `cdlc_meta.ini` sidecar file in the active song folder rather than altering EOF's strict binary `.eof` format, ensuring 100% compatibility with upstream EOF, Rocksmith Toolkit, and DLC Builder.
@@ -172,3 +176,7 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.58.20261129-1916` | 2026-11-29 19:16 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
 | `v0.1.59.20261129-1922` | 2026-11-29 19:22 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
 | `v0.1.57.20261129-1930` | 2026-11-29 19:30 CET | `arm64` Cocoa | **Audit (`gemini.app/nov2026`):** Preserved prior `gemini&catara` markers and logged new `gemini.app/nov2026` changes separately. |
+| `v0.1.60.20261129-2014` | 2026-11-29 20:14 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.61.20261130-0028` | 2026-11-30 00:28 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.62.20261130-0044` | 2026-11-30 00:44 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.63.20261130-0050` | 2026-11-30 00:50 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
