@@ -1,3 +1,6 @@
+void eof_cdlc_on_song_open(void);
+void eof_cdlc_on_song_save(void);
+void eof_cdlc_on_project_create(void);
 #include <allegro.h>
 #include <ctype.h>
 #include <time.h>
@@ -823,6 +826,7 @@ int eof_menu_file_load(void)
 		}
 		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\tSet eof_song_path to \"%s\"", eof_song_path);
 		eof_log(eof_log_string, 1);
+		eof_cdlc_on_song_open();
 
 		/* check song.ini and prompt user to load any external edits */
 		(void) replace_filename(temp_filename, eof_song_path, "song.ini", sizeof(temp_filename));
@@ -902,6 +906,7 @@ int eof_menu_file_save_as(void)
 		{	//If the "Save as" operation succeeded, update folder path strings
 			(void) ustrzcpy(eof_song_path, sizeof(eof_song_path), new_foldername);	//Set the project folder path
 			(void) ustrzcpy(eof_last_eof_path, sizeof(eof_last_eof_path), new_foldername);
+			eof_cdlc_on_project_create();
 		}
 		else if(retval == 1)
 		{
@@ -4872,6 +4877,7 @@ int eof_save_helper(char *destfilename, char silent)
 	seconds = time(NULL);
 	caltime = localtime(&seconds);
 	(void) strftime(eof_log_string, sizeof(eof_log_string) - 1, "\tProject saved at %c", caltime);
+	eof_cdlc_on_song_save();
 	eof_log(eof_log_string, 1);
 	if(!exists(eof_temp_filename))
 	{	//Make sure the target file was created

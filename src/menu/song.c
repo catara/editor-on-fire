@@ -301,163 +301,254 @@ DIALOG eof_ini_add_dialog[] =
 
 ///When inserting items into this dialog menu that are before the loading text, update eof_popup_dialog() with the new indexes for the loading text related fields
 
-// [BEGIN gemini&catara | 2026-11-24 13:52 CET] CDLC & Fork Metadata dialog (18 text boxes w/ Paste + 8 checkboxes + 3 synced = 29 fields)
-static char cdlc_tbufs[18][512];
+// [BEGIN gemini&catara | 2026-11-29 20:20 CET] CDLC & Fork Metadata dialog
+#include <dirent.h>
+#include <sys/stat.h>
+extern char eof_dlcm_mac[1024], eof_dlcm_pc[1024], eof_dlcm_remote[1024], eof_dlcm_nas[1024], eof_dlcm_temppath[1024];
+static char cdlc_tbufs[18][512], cdlc_remote_status_txt[8] = "NOK";
+static int cdlc_remote_status_ok = 0;
+
+static void eof_cdlc_today_str(char *out, size_t sz) {
+	time_t now = time(NULL); struct tm *tm_info = localtime(&now);
+	if(tm_info) strftime(out, sz, "%Y-%m-%d", tm_info); else snprintf(out, sz, "1970-01-01");
+}
+static void eof_cdlc_expand_path(const char *in, char *out, size_t sz) {
+	if(!in || !in[0]) { out[0] = 0; return; }
+	if(in[0] == '~' && (in[1] == '/' || in[1] == '\0')) {
+		const char *home = getenv("HOME");
+		if(home) { snprintf(out, sz, "%s%s", home, in + 1); return; }
+	}
+	snprintf(out, sz, "%s", in);
+}
+static void eof_cdlc_pick_default_remote_path(char *out, size_t sz) {
+	const char *cands[5] = { eof_dlcm_mac, eof_dlcm_pc, eof_dlcm_remote, eof_dlcm_nas, eof_dlcm_temppath };
+	char expanded[1024]; struct stat st; int i; out[0] = 0;
+	for(i = 0; i < 5; i++) {
+		if(!cands[i] || !cands[i][0]) continue;
+		eof_cdlc_expand_path(cands[i], expanded, sizeof(expanded));
+		if(stat(expanded, &st) == 0 && S_ISDIR(st.st_mode)) { snprintf(out, sz, "%s", expanded); return; }
+	}
+}
+static void eof_cdlc_update_remote_status(void) {
+	char dir[1024], probe[1100]; struct stat st;
+	eof_cdlc_expand_path(cdlc_tbufs[13], dir, sizeof(dir));
+	size_t len = strlen(dir);
+	while(len > 1 && (dir[len - 1] == '/' || dir[len - 1] == '\\')) dir[--len] = 0;
+	cdlc_remote_status_ok = 0;
+	if(dir[0]) {
+		snprintf(probe, sizeof(probe), "%s/notes.eof", dir);
+		if(stat(probe, &st) == 0 && S_ISREG(st.st_mode)) cdlc_remote_status_ok = 1;
+	}
+	strcpy(cdlc_remote_status_txt, cdlc_remote_status_ok ? "OK" : "NOK");
+}
+static int eof_cdlc_status_proc(int msg, DIALOG *d, int c) {
+	if(msg == MSG_DRAW) {
+		int fg = cdlc_remote_status_ok ? makecol(0, 150, 0) : makecol(200, 0, 0);
+		rectfill(screen, d->x, d->y, d->x + d->w - 1, d->y + d->h - 1, d->bg);
+		textout_centre_ex(screen, font, (char *)d->dp, d->x + d->w / 2, d->y + (d->h - text_height(font)) / 2, fg, d->bg);
+		return D_O_K;
+	}
+	return d_agup_text_proc(msg, d, c);
+}
+static void eof_cdlc_scan_gp_files(char *out, size_t sz) {
+	DIR *dp; struct dirent *ep; struct stat st; char full[1024]; off_t sizes[64]; int count = 0, pass; out[0] = 0;
+	if(!eof_song_path[0]) return;
+	for(pass = 0; pass < 2; pass++) {
+		const char *want_ext = (pass == 0) ? ".gp" : ".gp5"; size_t wlen = strlen(want_ext);
+		dp = opendir(eof_song_path); if(!dp) return;
+		while((ep = readdir(dp)) != NULL) {
+			size_t nlen = strlen(ep->d_name); if(nlen <= wlen) continue;
+			if(strcasecmp(ep->d_name + nlen - wlen, want_ext) != 0) continue;
+			snprintf(full, sizeof(full), "%s/%s", eof_song_path, ep->d_name);
+			if(stat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+			int dup = 0, k; for(k = 0; k < count; k++) if(sizes[k] == st.st_size) { dup = 1; break; }
+			if(dup) continue; if(count < 64) sizes[count++] = st.st_size;
+			if(out[0]) strncat(out, ";", sz - strlen(out) - 1);
+			strncat(out, ep->d_name, sz - strlen(out) - 1);
+		}
+		closedir(dp); if(out[0]) break;
+	}
+}
 static void eof_cdlc_meta_filepath(char *out, size_t sz) {
-	if(eof_song_path[0]) snprintf(out, sz, "%s/cdlc_meta.ini", eof_song_path);
-	else snprintf(out, sz, "cdlc_meta.ini");
+	if(eof_song_path[0]) snprintf(out, sz, "%s/cdlc_meta.ini", eof_song_path); else snprintf(out, sz, "cdlc_meta.ini");
 }
 static int eof_cdlc_paste_btn(DIALOG *d) {
-	int idx = d->d1;
-	FILE *fp = popen("pbpaste", "r");
+	int idx = d->d1; char clip[512] = {0}; FILE *fp = popen("pbpaste", "r");
 	if(fp && idx >= 0 && idx < 18) {
-		size_t n = fread(cdlc_tbufs[idx], 1, 510, fp);
-		cdlc_tbufs[idx][n] = 0;
-		while(n > 0 && (cdlc_tbufs[idx][n-1] == '\n' || cdlc_tbufs[idx][n-1] == '\r')) cdlc_tbufs[idx][--n] = 0;
+		size_t n = fread(clip, 1, sizeof(clip) - 1, fp); clip[n] = 0;
+		while(n > 0 && (clip[n - 1] == '\n' || clip[n - 1] == '\r')) clip[--n] = 0;
 		pclose(fp);
+		if(clip[0]) {
+			if(idx >= 4 && idx <= 8 && cdlc_tbufs[idx][0]) {
+				size_t cur = strlen(cdlc_tbufs[idx]);
+				if(cdlc_tbufs[idx][cur - 1] != ';') strncat(cdlc_tbufs[idx], ";", 510 - cur);
+				strncat(cdlc_tbufs[idx], clip, 510 - strlen(cdlc_tbufs[idx]));
+			} else snprintf(cdlc_tbufs[idx], 511, "%s", clip);
+			if(idx == 13) eof_cdlc_update_remote_status();
+		}
 	}
 	return D_REDRAW;
+}
+static int eof_cdlc_browse_remote_btn(DIALOG *d) {
+	(void)d; char buf[512] = {0};
+	FILE *fp = popen("osascript -e 'POSIX path of (choose folder with prompt \"Select SaveRemotelyPath folder\")' 2>/dev/null", "r");
+	if(fp) {
+		size_t n = fread(buf, 1, sizeof(buf) - 1, fp); buf[n] = 0;
+		while(n > 0 && (buf[n - 1] == '\n' || buf[n - 1] == '\r' || buf[n - 1] == '/')) buf[--n] = 0;
+		pclose(fp);
+	}
+	if(buf[0]) { snprintf(cdlc_tbufs[13], 511, "%s", buf); eof_cdlc_update_remote_status(); }
+	return D_REDRAW;
+}
+static int eof_cdlc_copy_remote_btn(DIALOG *d) {
+	(void)d; FILE *fp = popen("pbcopy", "w"); if(fp) { fwrite(cdlc_tbufs[13], 1, strlen(cdlc_tbufs[13]), fp); pclose(fp); } return D_O_K;
 }
 static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 	char path[1024];
 	const char *tkeys[] = {"Version","CDLCID","txt_EoFPath","YBLink","BasedOnYB","BasedOnCF","BaseOnRB","BasedOn_GP","TabLinks","Spotify","Description","toDo","ToneDetails","SaveRemotelyPath","PackageDate","UpdateDate","PackageDetails","CF_Author"};
+	const char *legacy[] = {"","","","","BasedOnYB -s (sepBy\";\"):","BasedOnCF -s (sepBy\";\"):","BaseOnRB -s (sepBy\";\"):","BasedOn_GP -s (sepBy\";\"):","TabLinks -s (sepBy\";\"):","","","","","","","","",""};
 	const char *ckeys[] = {"SaveInVerisonInfo","SaveInDB","SaveRemotely","Has_Slide","Has_Acoustic","NOTProductionReady","Has_AIUsedForGeneration","Is_AIFullyGenerated"};
-	int i;
-	eof_cdlc_meta_filepath(path, sizeof(path));
+	int i; eof_cdlc_meta_filepath(path, sizeof(path));
 	if(!save) {
-		push_config_state();
-		set_config_file(path);
-		for(i = 0; i < 18; i++)
-			strncpy(cdlc_tbufs[i], get_config_string("CDLC", tkeys[i], i == 2 ? eof_filename : ""), 510);
-		for(i = 0; i < 8; i++)
-			dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
-		pop_config_state();
+		push_config_state(); set_config_file(path);
+		for(i = 0; i < 18; i++) {
+			const char *val = get_config_string("CDLC", tkeys[i], "");
+			if(!val[0] && legacy[i][0]) val = get_config_string("CDLC", legacy[i], "");
+			if(!val[0] && i == 2) val = eof_filename;
+			strncpy(cdlc_tbufs[i], val, 510); cdlc_tbufs[i][510] = 0;
+		}
+		if(!cdlc_tbufs[8][0]) eof_cdlc_scan_gp_files(cdlc_tbufs[8], 510);
+		if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510);
+		if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510);
+		if(dlg) for(i = 0; i < 8; i++) dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
+		pop_config_state(); eof_cdlc_update_remote_status();
 	} else {
+		int cvals[8] = {0};
+		if(!dlg) { push_config_state(); set_config_file(path); for(i = 0; i < 8; i++) cvals[i] = get_config_int("CDLC", ckeys[i], 0); pop_config_state(); }
 		FILE *f = fopen(path, "w");
 		if(f) {
 			fprintf(f, "[CDLC]\n");
 			for(i = 0; i < 18; i++) fprintf(f, "%s=%s\n", tkeys[i], cdlc_tbufs[i]);
-			for(i = 0; i < 8; i++) fprintf(f, "%s=%d\n", ckeys[i], (dlg[55 + i].flags & D_SELECTED) ? 1 : 0);
+			for(i = 0; i < 8; i++) fprintf(f, "%s=%d\n", ckeys[i], dlg ? ((dlg[55 + i].flags & D_SELECTED) ? 1 : 0) : cvals[i]);
 			fprintf(f, "Songtitle=%s\nArtist=%s\nAlbum=%s\n\n[SongProperties]\n", eof_etext, eof_etext2, eof_etext8);
 			fprintf(f, "Songtitle=%s\nArtist=%s\nCharter=%s\nAlbum=%s\nGenre=%s\n", eof_etext, eof_etext2, eof_etext3, eof_etext8, eof_etext9);
 			fprintf(f, "TrackNumber=%s\nDelay=%s\nYear=%s\nDifficulty=%s\nLoadingText=%s\n", eof_etext10, eof_etext4, eof_etext5, eof_etext7, eof_etext6);
 			fprintf(f, "Lyrics=%d\nEighthNoteHOPO=%d\nFretHandPos1_PG=%d\nFretHandPos1_PB=%d\nAccurateTS=%d\nFoFLCExportWithoutPitchShifts=%d\n",
-				(eof_song_properties_dialog[23].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[24].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[25].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[26].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[27].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[28].flags & D_SELECTED) ? 1 : 0);
+				(eof_song_properties_dialog[23].flags & D_SELECTED) ? 1 : 0, (eof_song_properties_dialog[24].flags & D_SELECTED) ? 1 : 0,
+				(eof_song_properties_dialog[25].flags & D_SELECTED) ? 1 : 0, (eof_song_properties_dialog[26].flags & D_SELECTED) ? 1 : 0,
+				(eof_song_properties_dialog[27].flags & D_SELECTED) ? 1 : 0, (eof_song_properties_dialog[28].flags & D_SELECTED) ? 1 : 0);
 			fclose(f);
 		}
 	}
 }
-
+void eof_cdlc_on_song_open(void) { eof_cdlc_meta_rw(NULL, 0); eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
+void eof_cdlc_on_song_save(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[15][0]) { eof_cdlc_today_str(cdlc_tbufs[15], 510); eof_cdlc_meta_rw(NULL, 1); } }
+void eof_cdlc_on_project_create(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510); eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
 DIALOG eof_cdlc_metadata_dialog[] = {
-	{ eof_window_proc, 0, 0, 680, 460, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (29 Fields)", NULL, NULL },
-	{ d_agup_text_proc, 12, 30, 96, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
-	{ eof_edit_proc, 118, 26, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[0], NULL, NULL },
-	{ d_agup_push_proc, 386, 26, 44, 18, 0, 0, 0, 0, 0, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 51, 96, 12, 0, 0, 0, 0, 0, 0, "CDLCID", NULL, NULL },
-	{ eof_edit_proc, 118, 47, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[1], NULL, NULL },
-	{ d_agup_push_proc, 386, 47, 44, 18, 0, 0, 0, 0, 1, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 72, 96, 12, 0, 0, 0, 0, 0, 0, "txt_EoFPath", NULL, NULL },
-	{ eof_edit_proc, 118, 68, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[2], NULL, NULL },
-	{ d_agup_push_proc, 386, 68, 44, 18, 0, 0, 0, 0, 2, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 93, 96, 12, 0, 0, 0, 0, 0, 0, "YBLink", NULL, NULL },
-	{ eof_edit_proc, 118, 89, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[3], NULL, NULL },
-	{ d_agup_push_proc, 386, 89, 44, 18, 0, 0, 0, 0, 3, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 114, 96, 12, 0, 0, 0, 0, 0, 0, "BasedOnYB", NULL, NULL },
-	{ eof_edit_proc, 118, 110, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[4], NULL, NULL },
-	{ d_agup_push_proc, 386, 110, 44, 18, 0, 0, 0, 0, 4, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 135, 96, 12, 0, 0, 0, 0, 0, 0, "BasedOnCF", NULL, NULL },
-	{ eof_edit_proc, 118, 131, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[5], NULL, NULL },
-	{ d_agup_push_proc, 386, 131, 44, 18, 0, 0, 0, 0, 5, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 156, 96, 12, 0, 0, 0, 0, 0, 0, "BaseOnRB", NULL, NULL },
-	{ eof_edit_proc, 118, 152, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[6], NULL, NULL },
-	{ d_agup_push_proc, 386, 152, 44, 18, 0, 0, 0, 0, 6, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 177, 96, 12, 0, 0, 0, 0, 0, 0, "BasedOn_GP", NULL, NULL },
-	{ eof_edit_proc, 118, 173, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[7], NULL, NULL },
-	{ d_agup_push_proc, 386, 173, 44, 18, 0, 0, 0, 0, 7, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 198, 96, 12, 0, 0, 0, 0, 0, 0, "TabLinks", NULL, NULL },
-	{ eof_edit_proc, 118, 194, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[8], NULL, NULL },
-	{ d_agup_push_proc, 386, 194, 44, 18, 0, 0, 0, 0, 8, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 219, 96, 12, 0, 0, 0, 0, 0, 0, "Spotify", NULL, NULL },
-	{ eof_edit_proc, 118, 215, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[9], NULL, NULL },
-	{ d_agup_push_proc, 386, 215, 44, 18, 0, 0, 0, 0, 9, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 240, 96, 12, 0, 0, 0, 0, 0, 0, "Description", NULL, NULL },
-	{ eof_edit_proc, 118, 236, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[10], NULL, NULL },
-	{ d_agup_push_proc, 386, 236, 44, 18, 0, 0, 0, 0, 10, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 261, 96, 12, 0, 0, 0, 0, 0, 0, "toDo", NULL, NULL },
-	{ eof_edit_proc, 118, 257, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[11], NULL, NULL },
-	{ d_agup_push_proc, 386, 257, 44, 18, 0, 0, 0, 0, 11, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 282, 96, 12, 0, 0, 0, 0, 0, 0, "ToneDetails", NULL, NULL },
-	{ eof_edit_proc, 118, 278, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[12], NULL, NULL },
-	{ d_agup_push_proc, 386, 278, 44, 18, 0, 0, 0, 0, 12, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 8, 303, 104, 12, 0, 0, 0, 0, 0, 0, "SaveRemotelyPath", NULL, NULL },
-	{ eof_edit_proc, 118, 299, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[13], NULL, NULL },
-	{ d_agup_push_proc, 386, 299, 44, 18, 0, 0, 0, 0, 13, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 324, 96, 12, 0, 0, 0, 0, 0, 0, "PackageDate", NULL, NULL },
-	{ eof_edit_proc, 118, 320, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[14], NULL, NULL },
-	{ d_agup_push_proc, 386, 320, 44, 18, 0, 0, 0, 0, 14, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 345, 96, 12, 0, 0, 0, 0, 0, 0, "UpdateDate", NULL, NULL },
-	{ eof_edit_proc, 118, 341, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[15], NULL, NULL },
-	{ d_agup_push_proc, 386, 341, 44, 18, 0, 0, 0, 0, 15, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 366, 96, 12, 0, 0, 0, 0, 0, 0, "PackageDetails", NULL, NULL },
-	{ eof_edit_proc, 118, 362, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[16], NULL, NULL },
-	{ d_agup_push_proc, 386, 362, 44, 18, 0, 0, 0, 0, 16, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 387, 96, 12, 0, 0, 0, 0, 0, 0, "CF_Author", NULL, NULL },
-	{ eof_edit_proc, 118, 383, 264, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[17], NULL, NULL },
-	{ d_agup_push_proc, 386, 383, 44, 18, 0, 0, 0, 0, 17, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_check_proc, 444, 26, 224, 16, 0, 0, 0, 0, 1, 0, "SaveInVerisonInfo", NULL, NULL },
-	{ d_agup_check_proc, 444, 48, 224, 16, 0, 0, 0, 0, 1, 0, "SaveInDB", NULL, NULL },
-	{ d_agup_check_proc, 444, 70, 224, 16, 0, 0, 0, 0, 1, 0, "SaveRemotely", NULL, NULL },
-	{ d_agup_check_proc, 444, 92, 224, 16, 0, 0, 0, 0, 1, 0, "Has_Slide", NULL, NULL },
-	{ d_agup_check_proc, 444, 114, 224, 16, 0, 0, 0, 0, 1, 0, "Has_Acoustic", NULL, NULL },
-	{ d_agup_check_proc, 444, 136, 224, 16, 0, 0, 0, 0, 1, 0, "NOTProductionReady", NULL, NULL },
-	{ d_agup_check_proc, 444, 158, 224, 16, 0, 0, 0, 0, 1, 0, "Has_AIUsedForGeneration", NULL, NULL },
-	{ d_agup_check_proc, 444, 180, 224, 16, 0, 0, 0, 0, 1, 0, "Is_AIFullyGenerated", NULL, NULL },
-	{ d_agup_text_proc, 444, 218, 224, 14, 0, 0, 0, 0, 0, 0, "Songtitle, Artist, Album", NULL, NULL },
-	{ d_agup_text_proc, 444, 234, 224, 14, 0, 0, 0, 0, 0, 0, "auto-sync on Save", NULL, NULL },
-	{ d_agup_text_proc, 444, 250, 224, 14, 0, 0, 0, 0, 0, 0, "saved to cdlc_meta.ini", NULL, NULL },
-	{ d_agup_button_proc, 450, 416, 95, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
-	{ d_agup_button_proc, 558, 416, 95, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
+	{ eof_window_proc, 0, 0, 820, 460, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (29 Fields)", NULL, NULL },
+	{ d_agup_text_proc, 12, 30, 166, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
+	{ eof_edit_proc, 188, 26, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[0], NULL, NULL },
+	{ d_agup_push_proc, 424, 26, 44, 18, 0, 0, 0, 0, 0, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 51, 166, 12, 0, 0, 0, 0, 0, 0, "CDLCID", NULL, NULL },
+	{ eof_edit_proc, 188, 47, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[1], NULL, NULL },
+	{ d_agup_push_proc, 424, 47, 44, 18, 0, 0, 0, 0, 1, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 72, 166, 12, 0, 0, 0, 0, 0, 0, "txt_EoFPath", NULL, NULL },
+	{ eof_edit_proc, 188, 68, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[2], NULL, NULL },
+	{ d_agup_push_proc, 424, 68, 44, 18, 0, 0, 0, 0, 2, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 93, 166, 12, 0, 0, 0, 0, 0, 0, "YBLink", NULL, NULL },
+	{ eof_edit_proc, 188, 89, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[3], NULL, NULL },
+	{ d_agup_push_proc, 424, 89, 44, 18, 0, 0, 0, 0, 3, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 114, 166, 12, 0, 0, 0, 0, 0, 0, "BasedOnYB -s (sepBy";"):", NULL, NULL },
+	{ eof_edit_proc, 188, 110, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[4], NULL, NULL },
+	{ d_agup_push_proc, 424, 110, 44, 18, 0, 0, 0, 0, 4, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 135, 166, 12, 0, 0, 0, 0, 0, 0, "BasedOnCF -s (sepBy";"):", NULL, NULL },
+	{ eof_edit_proc, 188, 131, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[5], NULL, NULL },
+	{ d_agup_push_proc, 424, 131, 44, 18, 0, 0, 0, 0, 5, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 156, 166, 12, 0, 0, 0, 0, 0, 0, "BaseOnRB -s (sepBy";"):", NULL, NULL },
+	{ eof_edit_proc, 188, 152, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[6], NULL, NULL },
+	{ d_agup_push_proc, 424, 152, 44, 18, 0, 0, 0, 0, 6, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 177, 166, 12, 0, 0, 0, 0, 0, 0, "BasedOn_GP -s (sepBy";"):", NULL, NULL },
+	{ eof_edit_proc, 188, 173, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[7], NULL, NULL },
+	{ d_agup_push_proc, 424, 173, 44, 18, 0, 0, 0, 0, 7, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 198, 166, 12, 0, 0, 0, 0, 0, 0, "TabLinks -s (sepBy";"):", NULL, NULL },
+	{ eof_edit_proc, 188, 194, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[8], NULL, NULL },
+	{ d_agup_push_proc, 424, 194, 44, 18, 0, 0, 0, 0, 8, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 219, 166, 12, 0, 0, 0, 0, 0, 0, "Spotify", NULL, NULL },
+	{ eof_edit_proc, 188, 215, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[9], NULL, NULL },
+	{ d_agup_push_proc, 424, 215, 44, 18, 0, 0, 0, 0, 9, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 240, 166, 12, 0, 0, 0, 0, 0, 0, "Description", NULL, NULL },
+	{ eof_edit_proc, 188, 236, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[10], NULL, NULL },
+	{ d_agup_push_proc, 424, 236, 44, 18, 0, 0, 0, 0, 10, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 261, 166, 12, 0, 0, 0, 0, 0, 0, "toDo", NULL, NULL },
+	{ eof_edit_proc, 188, 257, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[11], NULL, NULL },
+	{ d_agup_push_proc, 424, 257, 44, 18, 0, 0, 0, 0, 11, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 282, 166, 12, 0, 0, 0, 0, 0, 0, "ToneDetails", NULL, NULL },
+	{ eof_edit_proc, 188, 278, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[12], NULL, NULL },
+	{ d_agup_push_proc, 424, 278, 44, 18, 0, 0, 0, 0, 12, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 8, 303, 174, 12, 0, 0, 0, 0, 0, 0, "SaveRemotelyPath", NULL, NULL },
+	{ eof_edit_proc, 188, 299, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[13], NULL, NULL },
+	{ d_agup_push_proc, 424, 299, 44, 18, 0, 0, 0, 0, 13, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 324, 166, 12, 0, 0, 0, 0, 0, 0, "PackageDate", NULL, NULL },
+	{ eof_edit_proc, 188, 320, 229, 18, 0, 0, 0, D_DISABLED, 510, 0, cdlc_tbufs[14], NULL, NULL },
+	{ d_agup_text_proc, 0, 0, 0, 0, 0, 0, 0, D_HIDDEN, 14, 0, "", NULL, NULL },
+	{ d_agup_text_proc, 12, 345, 166, 12, 0, 0, 0, 0, 0, 0, "UpdateDate", NULL, NULL },
+	{ eof_edit_proc, 188, 341, 229, 18, 0, 0, 0, D_DISABLED, 510, 0, cdlc_tbufs[15], NULL, NULL },
+	{ d_agup_text_proc, 0, 0, 0, 0, 0, 0, 0, D_HIDDEN, 15, 0, "", NULL, NULL },
+	{ d_agup_text_proc, 12, 366, 166, 12, 0, 0, 0, 0, 0, 0, "PackageDetails", NULL, NULL },
+	{ eof_edit_proc, 188, 362, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[16], NULL, NULL },
+	{ d_agup_push_proc, 424, 362, 44, 18, 0, 0, 0, 0, 16, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 12, 387, 166, 12, 0, 0, 0, 0, 0, 0, "CF_Author", NULL, NULL },
+	{ eof_edit_proc, 188, 383, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[17], NULL, NULL },
+	{ d_agup_push_proc, 424, 383, 44, 18, 0, 0, 0, 0, 17, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_check_proc, 608, 26, 198, 16, 0, 0, 0, 0, 1, 0, "SaveInVerisonInfo", NULL, NULL },
+	{ d_agup_check_proc, 608, 48, 198, 16, 0, 0, 0, 0, 1, 0, "SaveInDB", NULL, NULL },
+	{ d_agup_check_proc, 608, 70, 198, 16, 0, 0, 0, 0, 1, 0, "SaveRemotely", NULL, NULL },
+	{ d_agup_check_proc, 608, 92, 198, 16, 0, 0, 0, 0, 1, 0, "Has_Slide", NULL, NULL },
+	{ d_agup_check_proc, 608, 114, 198, 16, 0, 0, 0, 0, 1, 0, "Has_Acoustic", NULL, NULL },
+	{ d_agup_check_proc, 608, 136, 198, 16, 0, 0, 0, 0, 1, 0, "NOTProductionReady", NULL, NULL },
+	{ d_agup_check_proc, 608, 158, 198, 16, 0, 0, 0, 0, 1, 0, "Has_AIUsedForGeneration", NULL, NULL },
+	{ d_agup_check_proc, 608, 180, 198, 16, 0, 0, 0, 0, 1, 0, "Is_AIFullyGenerated", NULL, NULL },
+	{ d_agup_text_proc, 608, 218, 198, 14, 0, 0, 0, 0, 0, 0, "Songtitle, Artist, Album", NULL, NULL },
+	{ d_agup_text_proc, 608, 234, 198, 14, 0, 0, 0, 0, 0, 0, "auto-sync on Save", NULL, NULL },
+	{ d_agup_text_proc, 608, 250, 198, 14, 0, 0, 0, 0, 0, 0, "saved to cdlc_meta.ini", NULL, NULL },
+	{ d_agup_button_proc, 608, 416, 92, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
+	{ d_agup_button_proc, 712, 416, 92, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
+	{ d_agup_push_proc, 472, 299, 32, 18, 0, 0, 0, 0, 0, 0, "...", NULL, (void *)eof_cdlc_browse_remote_btn },
+	{ d_agup_push_proc, 508, 299, 44, 18, 0, 0, 0, 0, 0, 0, "Copy", NULL, (void *)eof_cdlc_copy_remote_btn },
+	{ eof_cdlc_status_proc, 556, 299, 38, 18, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
-
 int eof_menu_cdlc_metadata(DIALOG *d) {
-	(void)d;
-	eof_cdlc_meta_rw(eof_cdlc_metadata_dialog, 0);
+	(void)d; eof_cdlc_meta_rw(eof_cdlc_metadata_dialog, 0);
 	eof_color_dialog(eof_cdlc_metadata_dialog, gui_fg_color, gui_bg_color);
 	eof_conditionally_center_dialog(eof_cdlc_metadata_dialog);
 	if(eof_popup_dialog(eof_cdlc_metadata_dialog, 2) == 66) eof_cdlc_meta_rw(eof_cdlc_metadata_dialog, 1);
-	eof_render();
-	broadcast_dialog_message(MSG_DRAW, 0);
-	return D_O_K;
+	eof_render(); broadcast_dialog_message(MSG_DRAW, 0); return D_O_K;
 }
+// [END gemini&catara | 2026-11-29 20:20 CET]
 // [END gemini&catara | 2026-11-24 13:52 CET]
 
 DIALOG eof_song_properties_dialog[] =
 {
 	/* (proc)              (x)  (y)  (w)  (h)  (fg) (bg) (key) (flags) (d1) (d2) (dp)                    (dp2) (dp3) */
 	{ eof_window_proc,  0,   0,   480, 370, 0,   0,   0,    0,      0,   0,   "Song Properties",      NULL, NULL },
-	{ d_agup_text_proc,    12,  40,  80,  12,  0,   0,   0,    0,      0,   0,   "Song Title",           NULL, NULL },
-	{ eof_edit_proc,        12,  56,  142, 20,  0,   0,   0,    0,      255, 0,   eof_etext,              NULL, NULL },
-	{ d_agup_text_proc,    12,  88,  96,  12,  0,   0,   0,    0,      0,   0,   "Artist",               NULL, NULL },
-	{ eof_edit_proc,        12,  104, 142, 20,  0,   0,   0,    0,      255, 0,   eof_etext2,             NULL, NULL },
-	{ d_agup_text_proc,    12,  136, 108, 12,  0,   0,   0,    0,      0,   0,   "Charter",              NULL, NULL },
+	{ d_agup_text_proc,    12, 40, 150, 12,  0,   0,   0,    0,      0,   0,   "Song Title",           NULL, NULL },
+	{ eof_edit_proc,        12, 56, 212, 20,  0,   0,   0,    0,      255, 0,   eof_etext,              NULL, NULL },
+	{ d_agup_text_proc,    12, 88, 166, 12,  0,   0,   0,    0,      0,   0,   "Artist",               NULL, NULL },
+	{ eof_edit_proc,        12, 104, 212, 20,  0,   0,   0,    0,      255, 0,   eof_etext2,             NULL, NULL },
+	{ d_agup_text_proc,    12, 136, 178, 12,  0,   0,   0,    0,      0,   0,   "Charter",              NULL, NULL },
 	{ eof_edit_proc,        12,  152, 184, 20,  0,   0,   0,    0,      255, 0,   eof_etext3,             NULL, NULL },
-	{ d_agup_text_proc,    12,  184, 108, 12,  0,   0,   0,    0,      0,   0,   "Album",                NULL, NULL },
-	{ eof_edit_proc,        12,  200, 142, 20,  0,   0,   0,    0,      255, 0,   eof_etext8,             NULL, NULL },
-	{ d_agup_text_proc,    12,  232, 108, 12,  0,   0,   0,    0,      0,   0,   "Genre",                NULL, NULL },
+	{ d_agup_text_proc,    12, 184, 178, 12,  0,   0,   0,    0,      0,   0,   "Album",                NULL, NULL },
+	{ eof_edit_proc,        12, 200, 212, 20,  0,   0,   0,    0,      255, 0,   eof_etext8,             NULL, NULL },
+	{ d_agup_text_proc,    12, 232, 178, 12,  0,   0,   0,    0,      0,   0,   "Genre",                NULL, NULL },
 	{ eof_edit_proc,        12,  248, 184, 20,  0,   0,   0,    0,      255, 0,   eof_etext9,             NULL, NULL },
-	{ d_agup_text_proc,    12,  272, 108, 12,  0,   0,   0,    0,      0,   0,   "Track #",              NULL, NULL },
-	{ eof_edit_proc,        12,  288, 50,  20,  0,   0,   0,    0,      30,  0,   eof_etext10,            NULL, NULL },
-	{ d_agup_text_proc,    12,  310, 60,  12,  0,   0,   0,    0,      0,   0,   "Delay",                NULL, NULL },
-	{ eof_verified_edit_proc,12,326, 50,  20,  0,   0,   0,    0,      6,   0,   eof_etext4,     "0123456789", NULL },
+	{ d_agup_text_proc,    12, 272, 178, 12,  0,   0,   0,    0,      0,   0,   "Track #",              NULL, NULL },
+	{ eof_edit_proc,        12, 288, 120, 20,  0,   0,   0,    0,      30,  0,   eof_etext10,            NULL, NULL },
+	{ d_agup_text_proc,    12, 310, 130, 12,  0,   0,   0,    0,      0,   0,   "Delay",                NULL, NULL },
+	{ eof_verified_edit_proc,12, 326, 120, 20,  0,   0,   0,    0,      6,   0,   eof_etext4,     "0123456789", NULL },
 	{ d_agup_text_proc,    74,  310, 48,  12,  0,   0,   0,    0,      0,   0,   "Year",                 NULL, NULL },
 	{ eof_verified_edit_proc,74,326, 38,  20,  0,   0,   0,    0,      4,   0,   eof_etext5,     "0123456789", NULL },
-	{ d_agup_text_proc,    124, 310, 60,  12,  0,   0,   0,    0,      0,   0,   "Diff.",                NULL, NULL },
+	{ d_agup_text_proc,    194, 310, 60, 12,  0,   0,   0,    0,      0,   0,   "Diff.",                NULL, NULL },
 	{ eof_verified_edit_proc,124,326,26,  20,  0,   0,   0,    0,      1,   0,   eof_etext7,        "0123456", NULL },
 	{ d_agup_text_proc,    208, 40,  96,  12,  0,   0,   0,    0,      0,   0,   "Song Comment / Loading Text",         NULL, NULL },
 	{ eof_edit_proc,            208, 56,  256, 20,  0,   0,   0,    0,      255, 0,   eof_etext6,             NULL, NULL },
@@ -1265,6 +1356,228 @@ int eof_is_number(char * buffer)
 	}
 	return 1;
 }
+
+// [BEGIN gemini&catara | 2026-11-29 19:12]
+#include <dirent.h>
+#include <sys/stat.h>
+
+static int cdlc_has_ext_ci(const char *name, const char *ext)
+{
+	size_t nlen, elen, i;
+	if (!name || !ext) return 0;
+	nlen = strlen(name);
+	elen = strlen(ext);
+	if (nlen < elen) return 0;
+	for (i = 0; i < elen; i++) {
+		char a = name[nlen - elen + i];
+		char b = ext[i];
+		if (a >= 'A' && a <= 'Z') a = (char)(a - 'A' + 'a');
+		if (b >= 'A' && b <= 'Z') b = (char)(b - 'A' + 'a');
+		if (a != b) return 0;
+	}
+	return 1;
+}
+
+static int cdlc_seen_filesize(const off_t *sizes, int count, off_t sz)
+{
+	int i;
+	for (i = 0; i < count; i++) {
+		if (sizes[i] == sz) return 1;
+	}
+	return 0;
+}
+
+static void cdlc_populate_default_tablinks(const char *song_path_or_dir, char *out_buf, size_t out_size)
+{
+	const char *exts[2] = { ".gp", ".gp5" };
+	char dir_buf[1024];
+	char *last_slash;
+	struct stat st_in;
+	int pass;
+
+	if (!out_buf || out_size == 0) return;
+	out_buf[0] = '\0';
+	if (!song_path_or_dir || song_path_or_dir[0] == '\0') return;
+
+	snprintf(dir_buf, sizeof(dir_buf), "%s", song_path_or_dir);
+	if (stat(dir_buf, &st_in) != 0 || !S_ISDIR(st_in.st_mode)) {
+		last_slash = strrchr(dir_buf, '/');
+		if (!last_slash) last_slash = strrchr(dir_buf, '\\');
+		if (last_slash) *last_slash = '\0';
+	}
+
+	for (pass = 0; pass < 2; pass++) {
+		DIR *dir = opendir(dir_buf);
+		struct dirent *ent;
+		off_t *seen_sizes = NULL;
+		int seen_count = 0, seen_cap = 0, found_any = 0;
+
+		if (!dir) continue;
+		while ((ent = readdir(dir)) != NULL) {
+			char full_path[1024];
+			struct stat st;
+			if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+			if (!cdlc_has_ext_ci(ent->d_name, exts[pass])) continue;
+			snprintf(full_path, sizeof(full_path), "%s/%s", dir_buf, ent->d_name);
+			if (stat(full_path, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+			if (cdlc_seen_filesize(seen_sizes, seen_count, st.st_size)) continue;
+			if (seen_count >= seen_cap) {
+				int next_cap = seen_cap == 0 ? 16 : seen_cap * 2;
+				off_t *tmp = (off_t *)realloc(seen_sizes, (size_t)next_cap * sizeof(off_t));
+				if (!tmp) break;
+				seen_sizes = tmp;
+				seen_cap = next_cap;
+			}
+			seen_sizes[seen_count++] = st.st_size;
+			if (out_buf[0] != '\0') {
+				strncat(out_buf, ";", out_size - strlen(out_buf) - 1);
+			}
+			strncat(out_buf, ent->d_name, out_size - strlen(out_buf) - 1);
+			found_any = 1;
+		}
+		free(seen_sizes);
+		closedir(dir);
+		if (found_any) break;
+	}
+}
+
+static void cdlc_append_paste_semicolon(char *dst, size_t dst_size, const char *clip)
+{
+	if (!dst || dst_size == 0 || !clip || clip[0] == '\0') return;
+	if (dst[0] != '\0') {
+		size_t len = strlen(dst);
+		if (len + 1 < dst_size && dst[len - 1] != ';') {
+			strncat(dst, ";", dst_size - strlen(dst) - 1);
+		}
+	}
+	strncat(dst, clip, dst_size - strlen(dst) - 1);
+}
+// [END gemini&catara | 2026-11-29 19:12]
+
+// [BEGIN gemini&catara | 2026-11-29 19:26]
+#include <dirent.h>
+#include <sys/stat.h>
+
+static int cdlc_ci_ends_with(const char *name, const char *ext)
+{
+	size_t nlen, elen, i;
+	if (!name || !ext) return 0;
+	nlen = strlen(name);
+	elen = strlen(ext);
+	if (nlen < elen) return 0;
+	for (i = 0; i < elen; i++) {
+		char a = name[nlen - elen + i];
+		char b = ext[i];
+		if (a >= 'A' && a <= 'Z') a = (char)(a - 'A' + 'a');
+		if (b >= 'A' && b <= 'Z') b = (char)(b - 'A' + 'a');
+		if (a != b) return 0;
+	}
+	return 1;
+}
+
+static int cdlc_size_already_seen(const off_t *sizes, int count, off_t sz)
+{
+	int i;
+	for (i = 0; i < count; i++) {
+		if (sizes[i] == sz) return 1;
+	}
+	return 0;
+}
+
+static void cdlc_scan_gp_dir_pass(const char *dir_path, const char *ext,
+					char *out_buf, size_t out_size,
+					off_t **seen_sizes, int *seen_count, int *seen_cap,
+					int *found_any)
+{
+	DIR *d = opendir(dir_path);
+	struct dirent *ent;
+	if (!d) return;
+	while ((ent = readdir(d)) != NULL) {
+		char full_path[1200];
+		struct stat st;
+		if (strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+		snprintf(full_path, sizeof(full_path), "%s/%s", dir_path, ent->d_name);
+		if (stat(full_path, &st) != 0) continue;
+		if (S_ISDIR(st.st_mode)) {
+			cdlc_scan_gp_dir_pass(full_path, ext, out_buf, out_size,
+						seen_sizes, seen_count, seen_cap, found_any);
+			continue;
+		}
+		if (!S_ISREG(st.st_mode)) continue;
+		if (!cdlc_ci_ends_with(ent->d_name, ext)) continue;
+		if (cdlc_size_already_seen(*seen_sizes, *seen_count, st.st_size)) continue;
+		if (*seen_count >= *seen_cap) {
+			int ncap = (*seen_cap == 0) ? 16 : (*seen_cap * 2);
+			off_t *tmp = (off_t *)realloc(*seen_sizes, (size_t)ncap * sizeof(off_t));
+			if (!tmp) break;
+			*seen_sizes = tmp;
+			*seen_cap = ncap;
+		}
+		(*seen_sizes)[(*seen_count)++] = st.st_size;
+		if (out_buf[0] != '\0') {
+			strncat(out_buf, ";", out_size - strlen(out_buf) - 1);
+		}
+		strncat(out_buf, ent->d_name, out_size - strlen(out_buf) - 1);
+		*found_any = 1;
+	}
+	closedir(d);
+}
+
+static void cdlc_fill_gp_list(const char *project_path_or_dir, char *out_buf, size_t out_size)
+{
+	const char *exts[2] = { ".gp", ".gp5" };
+	char dir_buf[1024];
+	char *sep;
+	struct stat st_in;
+	int pass;
+
+	if (!out_buf || out_size == 0) return;
+	out_buf[0] = '\0';
+	if (!project_path_or_dir || project_path_or_dir[0] == '\0') return;
+
+	snprintf(dir_buf, sizeof(dir_buf), "%s", project_path_or_dir);
+	if (stat(dir_buf, &st_in) != 0 || !S_ISDIR(st_in.st_mode)) {
+		sep = strrchr(dir_buf, '/');
+		if (!sep) sep = strrchr(dir_buf, '\\');
+		if (sep) *sep = '\0';
+	}
+
+	for (pass = 0; pass < 2; pass++) {
+		off_t *seen_sizes = NULL;
+		int seen_count = 0, seen_cap = 0, found_any = 0;
+		cdlc_scan_gp_dir_pass(dir_buf, exts[pass], out_buf, out_size,
+					 &seen_sizes, &seen_count, &seen_cap, &found_any);
+		free(seen_sizes);
+		if (found_any) break;
+	}
+}
+
+static void cdlc_append_field_paste(char *dst, size_t dst_size, const char *pasted)
+{
+	size_t len;
+	if (!dst || dst_size == 0 || !pasted || pasted[0] == '\0') return;
+	/* Trim trailing CR/LF from clipboard if present */
+	len = strlen(pasted);
+	char *tmp = (char *)malloc(len + 1);
+	if (!tmp) return;
+	memcpy(tmp, pasted, len + 1);
+	while (len > 0 && (tmp[len - 1] == '\n' || tmp[len - 1] == '\r')) {
+		tmp[--len] = '\0';
+	}
+	if (tmp[0] == '\0') {
+		free(tmp);
+		return;
+	}
+	if (dst[0] != '\0') {
+		size_t dlen = strlen(dst);
+		if (dlen + 1 < dst_size && dst[dlen - 1] != ';') {
+			strncat(dst, ";", dst_size - strlen(dst) - 1);
+		}
+	}
+	strncat(dst, tmp, dst_size - strlen(dst) - 1);
+	free(tmp);
+}
+// [END gemini&catara | 2026-11-29 19:26]
 
 int eof_menu_song_properties(void)
 {

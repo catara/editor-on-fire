@@ -1,3 +1,4 @@
+void eof_cdlc_on_song_open(void);
 /* HOPO note: if there is less than 170 mseconds between notes, they are created as HOPO */
 
 #include <allegro.h>
@@ -5291,6 +5292,7 @@ int eof_initialize(int argc, char * argv[])
 				eof_song = eof_load_song(argv[i]);
 				if(eof_song)
 				{
+			eof_cdlc_on_song_open();
 					eof_log("\tCommand line EOF project load complete", 1);
 				}
 				else

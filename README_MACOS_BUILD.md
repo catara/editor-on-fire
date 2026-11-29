@@ -2,7 +2,7 @@
 
 - **Authors:** gemini 3.1 & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.56.20261129-1340` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.59.20261129-1922` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-26 03:16 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -168,3 +168,7 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.54.20261126-0328` | 2026-11-26 03:28 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
 | `v0.1.55.20261126-0329` | 2026-11-26 03:29 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
 | `v0.1.56.20261129-1340` | 2026-11-29 13:40 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.57.20261129-1914` | 2026-11-29 19:14 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.58.20261129-1916` | 2026-11-29 19:16 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.59.20261129-1922` | 2026-11-29 19:22 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.57.20261129-1930` | 2026-11-29 19:30 CET | `arm64` Cocoa | **Audit (`gemini.app/nov2026`):** Preserved prior `gemini&catara` markers and logged new `gemini.app/nov2026` changes separately. |
