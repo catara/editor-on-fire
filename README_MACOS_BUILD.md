@@ -11,7 +11,13 @@
 
 ## Quality-of-Life (QoL) Improvements
 
-1. **Single-Row Full-Height 17-Button Rocksmith & Editing Toolbar (`src/editor.c`, `y = 3..21`)**
+1. **One-Click Build from Latest Upstream Source (`build_eof_cocoa.sh` & `build_eof_xquartz.sh`)**
+   - Compiles the latest code directly from [`raynebc/editor-on-fire`](https://github.com/raynebc/editor-on-fire) on Apple Silicon macOS whenever official prebuilt Mac binaries on [`ignition4.customsforge.com/eof`](https://ignition4.customsforge.com/eof) lag behind upstream hotfixes (or lack Apple Silicon `arm64` native builds).
+   - **Native Cocoa (`build_eof_cocoa.sh`) vs. XQuartz/Linux (`build_eof_xquartz.sh`) — Why Both Are Included:**
+     - **`EOF-Cocoa.app` (`build_eof_cocoa.sh`):** Native Apple Silicon (`arm64`) Cocoa/OpenGL build with crisp Retina rendering, native macOS menus, low idle CPU (~5%), and zero external X11 server overhead — best for daily charting.
+     - **`EOF-XQuartz.app` (`build_eof_xquartz.sh`):** Runs the upstream Linux/X11 binary inside a reproducible `linux/amd64` Docker container routed over XQuartz + PulseAudio — useful as a **100% upstream-identical reference environment** to verify behavior against upstream Linux/Windows builds, test upstream changes without macOS Cocoa/Allegro-Legacy windowing differences, or run cleanly on Macs without installing Homebrew build dependencies locally.
+
+2. **Single-Row Full-Height 17-Button Rocksmith & Editing Toolbar (`src/editor.c`, `y = 3..21`)**
    - **6 Track Switcher Buttons (`Lead`, `Bass`, `Rhy`, `BonG`, `BonB`, `Voc`):**
      - **Green:** Currently active track.
      - **Blue + `*` prefix:** Track contains charted notes or lyrics.
@@ -29,20 +35,20 @@
      - **`Sil`:** Add Leading Silence (`eof_menu_song_add_silence`), defaulting to `Pad: Milliseconds` + `4000` ms and persisted in `eof.cfg` (`eof_leading_silence_radio`, `eof_leading_silence_amount`).
      - **`Imp`:** Context-aware import — opens **Lyrics Import** when `Voc` is active, and **Guitar Pro (.gp5) Import** on Guitar/Bass tracks.
 
-2. **CDLC / Fork Metadata Dialog (`Song > Properties > CDLC Meta...`, `src/menu/song.c`)**
+3. **CDLC / Fork Metadata Dialog (`Song > Properties > CDLC Meta...`, `src/menu/song.c`)**
    - Adds a **`CDLC Meta...`** button inside Song Properties opening a 29-field dialog saved to `<song_folder>/cdlc_meta.ini` (alongside all 16 standard `[SongProperties]` keys, writing every key unconditionally even when empty):
      - **18 Text Fields (each with a macOS `pbpaste` `Paste` button):** `Version`, `CDLCID`, `txt_EoFPath`, `YBLink`, `BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`, `Spotify`, `Description`, `toDo`, `ToneDetails`, `SaveRemotelyPath`, `PackageDate`, `UpdateDate`, `PackageDetails`, `CF_Author`.
      - **8 Checkboxes:** `SaveInVerisonInfo`, `SaveInDB`, `SaveRemotely`, `Has_Slide`, `Has_Acoustic`, `NOTProductionReady`, `Has_AIUsedForGeneration`, `Is_AIFullyGenerated`.
      - **3 Auto-Synced Fields:** `Songtitle`, `Artist`, and `Album` sync automatically from Song Properties on Save/OK.
      - **Sidecar File Design (`<song_folder>/cdlc_meta.ini`):** Creates a dedicated `cdlc_meta.ini` sidecar file in the active song folder rather than altering EOF's strict binary `.eof` format, ensuring 100% compatibility with upstream EOF, Rocksmith Toolkit, and DLC Builder.
 
-3. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
+4. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
    - **Auto-Load Last Project:** Saves the active `.eof` path to `~/Library/Application Support/EOF/last_song.txt` on exit and re-opens it automatically on next launch if no CLI argument is passed.
    - **Session & Dual-Lane State Persistence (`[autoload_state]` in `eof.cfg`):** Saves and restores active primary track (`track1`, falling back to `PART REAL_BASS`), secondary piano roll state & track (`second_piano_roll`, `track2`), and playback speed (`playback_speed`) across launches on the **1st difficulty (`0`)**.
    - **Keep `File > Default INI settings` Visible in Rocksmith Focus (`src/menu/file.c`):** Prevents `Rocksmith focus` from hiding `File > Default INI settings` so `charter = catara` and custom default `song.ini` tags remain accessible.
    - **Persistent `eof.cfg`:** Automatically backs up `Contents/Resources/eof/eof.cfg` to `~/Library/Application Support/EOF/eof.cfg` before rebuilding and restores it afterward.
 
-4. **Fork Attribution in `Help > About` (`src/menu/help.c`)**
+5. **Fork Attribution in `Help > About` (`src/menu/help.c`)**
    - Displays `Forked from raynebc/editor-on-fire main as of <YYYY-MM-DD> (Catara's fork v0.1.<counter>)` alongside upstream version and copyright strings.
 
 ---
