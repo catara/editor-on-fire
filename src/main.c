@@ -5586,27 +5586,39 @@ void eof_exit(void)
 	set_config_int("autoload_state", "playback_speed", eof_playback_speed);
 	// [END gemini&catara | 2026-11-26 01:30 CET]
 	eof_save_last_song_path();
-	eof_save_config("eof.cfg");
-	if(!exists("eof.cfg"))
-	{
-		FILE *fp;
-		fp = fopen("eof.cfg", "wt");	//Attempt to manually create the file
-		if(!fp)
+	// [BEGIN gemini&catara | 2026-11-29 13:38 CET] Upstream ALLEGRO_USER_SETTINGS_PATH save support alongside bundle eof.cfg
+	#ifdef ALLEGRO_LEGACY
+		ALLEGRO_PATH * path = al_get_standard_path(ALLEGRO_USER_SETTINGS_PATH);
+		if(path)
 		{
-			(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\tError saving:  Cannot open output config file:  \"%s\"", strerror(errno));	//Get the Operating System's reason for the failure
-			eof_log(eof_log_string, 1);
+			al_set_path_filename(path, "eof.cfg");
+			eof_save_config(al_path_cstr(path, '/'));
+			al_destroy_path(path);
+		}
+	#else
+		eof_save_config("eof.cfg");
+		if(!exists("eof.cfg"))
+		{
+			FILE *fp;
+			fp = fopen("eof.cfg", "wt");	//Attempt to manually create the file
+			if(!fp)
+			{
+				(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\tError saving:  Cannot open output config file:  \"%s\"", strerror(errno));	//Get the Operating System's reason for the failure
+				eof_log(eof_log_string, 1);
+			}
+			else
+			{
+				eof_log("Allegro's config routines could not create eof.cfg, but the standard fopen() function was able to.  Please report whether subsequent EOF sessions also fail to save the configuration.", 1);
+				fclose(fp);
+			}
+			allegro_message("Error:  Could not write config file eof.cfg.  Check logging for details.");
 		}
 		else
 		{
-			eof_log("Allegro's config routines could not create eof.cfg, but the standard fopen() function was able to.  Please report whether subsequent EOF sessions also fail to save the configuration.", 1);
-			fclose(fp);
+			eof_log("\tConfiguration saved", 3);
 		}
-		allegro_message("Error:  Could not write config file eof.cfg.  Check logging for details.");
-	}
-	else
-	{
-		eof_log("\tConfiguration saved", 3);
-	}
+	#endif
+	// [END gemini&catara | 2026-11-29 13:38 CET]
 	(void) snprintf(fn, sizeof(fn) - 1, "%seof%03u.redo", eof_temp_path_s, eof_log_id);	//Get the name of this EOF instance's redo file
 	(void) delete_file(fn);	//And delete it if it exists
 	(void) snprintf(fn, sizeof(fn) - 1, "%seof%03u.redo.ogg", eof_temp_path_s, eof_log_id);	//Get the name of this EOF instance's redo OGG

@@ -452,6 +452,7 @@ extern int         eof_last_new_event_track_specific_status;
 extern int         eof_convert_measure_note_gap;
 extern int         eof_auto_show_waveform;
 extern int         eof_rocksmith_focus;
+extern char      eof_render_2_lyric_preview_lines;
 extern int         eof_auto_complete_fingering;
 extern int         eof_dont_auto_name_double_stops;
 extern int         eof_section_auto_adjust;
@@ -652,8 +653,10 @@ extern int eof_color_notes_panel_info_bg, eof_color_notes_panel_info_fg;
 
 extern int eof_color_highlight1_raw;
 extern int eof_color_highlight2_raw;
+extern int eof_color_highlight3_raw;
 extern int eof_color_highlight1;
 extern int eof_color_highlight2;
+extern int eof_color_highlight3;
 
 extern int eof_color_tab_notation_bg, eof_color_tab_notation_bg_raw;
 extern int eof_color_tab_notation_fg, eof_color_tab_notation_fg_raw;

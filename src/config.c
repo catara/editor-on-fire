@@ -291,6 +291,7 @@ void eof_load_config(char * fn)
 	// [BEGIN gemini&catara | 2026-11-26 03:28 CET] Default Rocksmith focus to enabled (1)
 	eof_rocksmith_focus = get_config_int("preferences", "eof_rocksmith_focus", 1);
 	// [END gemini&catara | 2026-11-26 03:28 CET]
+	eof_render_2_lyric_preview_lines = get_config_int("preferences", "eof_render_2_lyric_preview_lines", 0);
 	eof_render_grid_lines = get_config_int("preferences", "eof_render_grid_lines", 0);
 	eof_render_bass_drum_in_lane = get_config_int("preferences", "eof_render_bass_drum_in_lane", 0);
 	eof_vanish_y = get_config_int("preferences", "eof_vanish_y", 0);
@@ -433,6 +434,7 @@ void eof_load_config(char * fn)
 	/* read highlight colors */
 	eof_color_highlight1_raw = get_config_hex("colors", "eof_color_highlight1", 0xFFFF00UL);	//The RGB equivalent of makecol(255, 255, 0), AKA yellow
 	eof_color_highlight2_raw = get_config_hex("colors", "eof_color_highlight2", 0x00FFFFUL);	//The RGB equivalent of makecol(0, 255, 255), AKA cyan
+	eof_color_highlight3_raw = get_config_hex("colors", "eof_color_highlight3", 0xD891EFUL);	//The RGB equivalent of makecol(216, 145, 239), AKA lilac
 
 	/* other colors */
 	eof_color_tab_notation_bg_raw = get_config_hex("colors", "eof_color_tab_notation_bg", 0x000000);			//The RGB equivalent of makecol(0, 0, 0) (black)
@@ -856,6 +858,7 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_convert_measure_note_gap", eof_convert_measure_note_gap);
 	set_config_int("preferences", "eof_auto_show_waveform", eof_auto_show_waveform);
 	set_config_int("preferences", "eof_rocksmith_focus", eof_rocksmith_focus);
+	set_config_int("preferences", "eof_render_2_lyric_preview_lines", eof_render_2_lyric_preview_lines);
 	set_config_int("preferences", "eof_render_grid_lines", eof_render_grid_lines);
 	set_config_int("preferences", "eof_auto_complete_fingering", eof_auto_complete_fingering);
 	set_config_int("preferences", "eof_rbn_export_slider_hopo", eof_rbn_export_slider_hopo);
@@ -1346,6 +1349,7 @@ void eof_save_color_config(void)
 	/* write highlight colors (raw format to avoid color corruption on subsequent launches of EOF) */
 	set_config_hex("colors", "eof_color_highlight1", eof_color_highlight1_raw);
 	set_config_hex("colors", "eof_color_highlight2", eof_color_highlight2_raw);
+	set_config_hex("colors", "eof_color_highlight3", eof_color_highlight3_raw);
 
 	/* write other colors */
 	set_config_hex("colors", "eof_color_tab_notation_bg", eof_color_tab_notation_bg_raw);
@@ -1374,6 +1378,7 @@ void eof_remake_all_colors(void)
 	eof_color_heatmap_cold = eof_remake_color(eof_color_heatmap_cold_raw);
 	eof_color_highlight1 = eof_remake_color(eof_color_highlight1_raw);
 	eof_color_highlight2 = eof_remake_color(eof_color_highlight2_raw);
+	eof_color_highlight3 = eof_remake_color(eof_color_highlight3_raw);
 	eof_color_notes_panel_error_bg = eof_remake_color(eof_color_notes_panel_error_bg_raw);
 	eof_color_notes_panel_error_fg = eof_remake_color(eof_color_notes_panel_error_fg_raw);
 	eof_color_notes_panel_warning_bg = eof_remake_color(eof_color_notes_panel_warning_bg_raw);
@@ -1426,6 +1431,7 @@ int eof_load_default_theme(void)
 	/* highlight colors */
 	eof_color_highlight1_raw = 0xFFFF00UL;		//The RGB equivalent of makecol(255, 255, 0), AKA yellow
 	eof_color_highlight2_raw = 0x00FFFFUL;		//The RGB equivalent of makecol(0, 255, 255), AKA cyan
+	eof_color_highlight3_raw = 0xD891EFUL;		//The RGB equivalent of makecol(216, 145, 239), AKA lilac
 
 	/* other colors */
 	eof_color_tab_notation_bg_raw = 0x000000;	//The RGB equivalent of makecol(0, 0, 0) (black)
@@ -1472,6 +1478,7 @@ int eof_load_random_theme(void)
 	/* read highlight colors */
 	eof_color_highlight1_raw = eof_random_hex();
 	eof_color_highlight2_raw = eof_random_hex();
+	eof_color_highlight3_raw = eof_random_hex();
 
 	/* other colors */
 	eof_color_tab_notation_bg_raw = eof_random_hex();
@@ -1552,6 +1559,7 @@ void eof_load_theme(char *fn)
 	/* read highlight colors */
 	eof_get_config_hex_conditional("colors", "eof_color_highlight1", &eof_color_highlight1_raw);
 	eof_get_config_hex_conditional("colors", "eof_color_highlight2", &eof_color_highlight2_raw);
+	eof_get_config_hex_conditional("colors", "eof_color_highlight3", &eof_color_highlight3_raw);
 
 	/* other colors */
 	eof_get_config_hex_conditional("colors", "eof_color_tab_notation_bg", &eof_color_tab_notation_bg_raw);
