@@ -465,9 +465,9 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 		}
 	}
 }
-void eof_cdlc_on_song_open(void) { eof_cdlc_meta_rw(NULL, 0); eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
+void eof_cdlc_on_song_open(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
 void eof_cdlc_on_song_save(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[15][0]) { eof_cdlc_today_str(cdlc_tbufs[15], 510); eof_cdlc_meta_rw(NULL, 1); } }
-void eof_cdlc_on_project_create(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510); eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
+void eof_cdlc_on_project_create(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510); if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
 DIALOG eof_cdlc_metadata_dialog[] = {
 	{ eof_window_proc, 0, 0, 820, 460, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (29 Fields)", NULL, NULL },
 	{ d_agup_text_proc, 12, 30, 166, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
