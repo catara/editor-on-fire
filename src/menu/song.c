@@ -228,7 +228,7 @@ MENU eof_filtered_song_menu[EOF_SCRATCH_MENU_SIZE];	//This will be built by eof_
 
 char (*eof_ini_dialog_array)[EOF_INI_LENGTH] = NULL;	//Used to point to whichever array of strings is to be edited by the INI dialog functions
 unsigned short *eof_ini_dialog_count = NULL;			//Used to point to the counter tracking the number of strings in the above array
-// [BEGIN gemini&catara | 2026-11-25 22:32 CET] Clipboard Paste helper for Song Properties & Default INI reference text
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:32 CET] Clipboard Paste helper for Song Properties & Default INI reference text
 static const char eof_ini_reference_text[] =
 	"setting_key = value (UI / Code Name)\n"
 	"------------------------------------\n"
@@ -270,7 +270,7 @@ static int eof_props_paste_btn(DIALOG *d) {
 	}
 	return D_REDRAW;
 }
-// [END gemini&catara | 2026-11-25 22:32 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-25 22:32 CET]
 
 DIALOG eof_ini_dialog[] =
 {
@@ -281,9 +281,9 @@ DIALOG eof_ini_dialog[] =
 	{ d_agup_push_proc,   264, 124,  68,  28,  2,   23,  'e',  D_EXIT, 0,   0,   "&Edit",              NULL, (void *)eof_ini_dialog_edit },
 	{ d_agup_push_proc,   264, 164, 68,  28,  2,   23,  'l',  D_EXIT, 0,   0,   "De&lete",           NULL, (void *)eof_ini_dialog_delete },
 	{ d_agup_button_proc, 12,  235, 240, 28,  2,   23,  '\r', D_EXIT, 0,   0,   "Done",              NULL, NULL },
-	// [BEGIN gemini&catara | 2026-11-25 22:32 CET] INI key reference box
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:32 CET] INI key reference box
 	{ d_agup_textbox_proc,344, 84,  334, 268, 2,   23,  0,    0,      0,   0,   (void *)eof_ini_reference_text, NULL, NULL },
-	// [END gemini&catara | 2026-11-25 22:32 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-25 22:32 CET]
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 
@@ -301,7 +301,7 @@ DIALOG eof_ini_add_dialog[] =
 
 ///When inserting items into this dialog menu that are before the loading text, update eof_popup_dialog() with the new indexes for the loading text related fields
 
-// [BEGIN gemini&catara | 2026-11-29 20:20 CET] CDLC & Fork Metadata dialog
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-29 20:20 CET] CDLC & Fork Metadata dialog
 #include <dirent.h>
 #include <sys/stat.h>
 extern char eof_dlcm_mac[1024], eof_dlcm_pc[1024], eof_dlcm_remote[1024], eof_dlcm_nas[1024], eof_dlcm_temppath[1024];
@@ -549,8 +549,8 @@ int eof_menu_cdlc_metadata(DIALOG *d) {
 	if(eof_popup_dialog(eof_cdlc_metadata_dialog, 2) == 66) eof_cdlc_meta_rw(eof_cdlc_metadata_dialog, 1);
 	eof_render(); broadcast_dialog_message(MSG_DRAW, 0); return D_O_K;
 }
-// [END gemini&catara | 2026-11-29 20:20 CET]
-// [END gemini&catara | 2026-11-24 13:52 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-29 20:20 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-24 13:52 CET]
 
 DIALOG eof_song_properties_dialog[] =
 {
@@ -585,14 +585,14 @@ DIALOG eof_song_properties_dialog[] =
 	{ d_agup_check_proc,   160, 331, 200, 16,  0,   0,   0,    0,      1,   0,   "Use accurate time signatures", NULL, NULL },
 	{ d_agup_check_proc,   160, 346, 206, 16,  0,   0,   0,    0,      1,   0,   "FoFLC export w/o pitch shifts", NULL, NULL },
 	{ d_agup_button_proc,  380, 315, 84,  24,  0,   0,   '\r', D_EXIT, 0,   0,   "OK",                   NULL, NULL },
-	// [BEGIN gemini&catara | 2026-11-24 15:42 CET] CDLC Meta button in Song Properties
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:42 CET] CDLC Meta button in Song Properties
 	{ d_agup_push_proc,    380, 280, 84,  26,  0,   0,   0,      0,      0,   0,   "CDLC Meta...",         NULL, (void *)eof_menu_cdlc_metadata },
-	// [BEGIN gemini&catara | 2026-11-25 22:32 CET] Paste buttons for Song Title, Artist & Album
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:32 CET] Paste buttons for Song Title, Artist & Album
 	{ d_agup_push_proc,    156, 56,  40,  20,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext,  (void *)eof_props_paste_btn },
 	{ d_agup_push_proc,    156, 104, 40,  20,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext2, (void *)eof_props_paste_btn },
 	{ d_agup_push_proc,    156, 200, 40,  20,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext8, (void *)eof_props_paste_btn },
-	// [END gemini&catara | 2026-11-25 22:32 CET]
-	// [END gemini&catara | 2026-11-24 15:42 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-25 22:32 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-24 15:42 CET]
 	{ NULL,                0,   0,   0,   0,   0,   0,   0,    0,      0,   0,   NULL,                   NULL, NULL }
 };
 
@@ -1381,7 +1381,7 @@ int eof_is_number(char * buffer)
 	return 1;
 }
 
-// [BEGIN gemini&catara | 2026-11-29 19:12]
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-29 19:12]
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -1476,9 +1476,9 @@ static void cdlc_append_paste_semicolon(char *dst, size_t dst_size, const char *
 	}
 	strncat(dst, clip, dst_size - strlen(dst) - 1);
 }
-// [END gemini&catara | 2026-11-29 19:12]
+// [END Gemini4Hydrogen&catara | 2026-11-29 19:12]
 
-// [BEGIN gemini&catara | 2026-11-29 19:26]
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-29 19:26]
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -1601,7 +1601,7 @@ static void cdlc_append_field_paste(char *dst, size_t dst_size, const char *past
 	strncat(dst, tmp, dst_size - strlen(dst) - 1);
 	free(tmp);
 }
-// [END gemini&catara | 2026-11-29 19:26]
+// [END Gemini4Hydrogen&catara | 2026-11-29 19:26]
 
 int eof_menu_song_properties(void)
 {
@@ -2709,7 +2709,7 @@ int eof_menu_song_add_silence(void)
 	{
 		eof_leading_silence_dialog[x].flags = 0;
 	}
-	// [BEGIN gemini&catara | 2026-11-26 00:00 CET] Load Leading Silence mode & amount from eof.cfg (default: Pad: Milliseconds + 4000 ms)
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 00:00 CET] Load Leading Silence mode & amount from eof.cfg (default: Pad: Milliseconds + 4000 ms)
 	{
 		int def_radio = get_config_int("eof", "eof_leading_silence_radio", 5);
 		int def_amt = get_config_int("eof", "eof_leading_silence_amount", 4000);
@@ -2722,16 +2722,16 @@ int eof_menu_song_add_silence(void)
 	}
 	eof_leading_silence_dialog_amount = eof_evaluate_leading_silence_dialog();
 	(void) snprintf(eof_etext2, sizeof(eof_etext2) - 1, "-> %lums", (eof_leading_silence_dialog_amount == ULONG_MAX) ? 0 : eof_leading_silence_dialog_amount);
-	// [END gemini&catara | 2026-11-26 00:00 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 00:00 CET]
 	if(eof_popup_dialog(eof_leading_silence_dialog, 7) == 13)
 	{	//User clicked OK
-		// [BEGIN gemini&catara | 2026-11-26 00:00 CET] Persist chosen Leading Silence mode & amount in eof.cfg
+		// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 00:00 CET] Persist chosen Leading Silence mode & amount in eof.cfg
 		{
 			int sel_radio = (eof_leading_silence_dialog[2].flags & D_SELECTED) ? 2 : (eof_leading_silence_dialog[3].flags & D_SELECTED) ? 3 : (eof_leading_silence_dialog[6].flags & D_SELECTED) ? 6 : 5;
 			set_config_int("eof", "eof_leading_silence_radio", sel_radio);
 			set_config_int("eof", "eof_leading_silence_amount", atoi(eof_etext));
 		}
-		// [END gemini&catara | 2026-11-26 00:00 CET]
+		// [END Gemini4Hydrogen&catara | 2026-11-26 00:00 CET]
 		(void) eof_menu_edit_cut(0, 1);	//Save auto-adjust data for the entire chart
 		eof_delete_rocksmith_wav();		//Delete the Rocksmith WAV file since changing silence will require a new WAV file to be written
 

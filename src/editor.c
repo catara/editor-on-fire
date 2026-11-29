@@ -1,10 +1,10 @@
-// [BEGIN gemini&catara | 2026-11-24 15:52 CET] Custom toolbar headers
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] Custom toolbar headers
 #include "menu/beat.h"
 #include "menu/edit.h"
 #include "menu/file.h"
 #include "menu/song.h"
 #include "menu/track.h"
-// [END gemini&catara | 2026-11-24 15:52 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-24 15:52 CET]
 #include <math.h>
 #include "menu/file.h"
 #include "menu/edit.h"
@@ -4544,7 +4544,7 @@ void eof_editor_drum_logic(void)
 	}
 }
 
-// [BEGIN gemini&catara | 2026-11-26 02:58 CET] Interactive Rocksmith Default Tones + Auto-Sections (always shows summary dialog)
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 02:58 CET] Interactive Rocksmith Default Tones + Auto-Sections (always shows summary dialog)
 static unsigned long eof_find_nearest_beat_index(unsigned long pos_ms) {
 	unsigned long b, best = 0, best_diff = ULONG_MAX;
 	if(!eof_song || eof_song->beats == 0) return 0;
@@ -4699,7 +4699,7 @@ static void eof_apply_default_rs_tones(void) {
 	}
 	eof_fix_window_title();
 }
-// [END gemini&catara | 2026-11-26 02:58 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-26 02:58 CET]
 
 void eof_editor_logic(void)
 {
@@ -6797,7 +6797,7 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 			eof_build_mmssms_string(EOF_SEEK_POS, &min, &sec, NULL, NULL);
 			textprintf_ex(eof_screen, eof_mono_font, eof_screen_layout.controls_x + 153, 23 + 8, eof_color_white, -1, "%02u:%02u", min, sec);
 			{
-				// [BEGIN gemini&catara | 2026-11-26 00:32 CET] Render single-row full-height 17-button toolbar incl. DefT (Default Tones) (y=3..21)
+				// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 00:32 CET] Render single-row full-height 17-button toolbar incl. DefT (Default Tones) (y=3..21)
 				const char *r1[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "Voc"};
 				int trs[] = {9, 8, 12, 14, 11, 6};
 				const char *r2[] = {"+Tone", "DefT", "+Sect", "FHP", "Rest", "Prev", "Rate", "Swap", "Props", "Sil", "Imp"};
@@ -6823,7 +6823,7 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 					rectfill(eof_screen, x1, 3, x1 + w2, 21, makecol(55, 55, 65)); rect(eof_screen, x1, 3, x1 + w2, 21, eof_color_white);
 					textout_centre_ex(eof_screen, font, r2[i], x1 + w2 / 2, 8, tcol, -1);
 				}
-				// [END gemini&catara | 2026-11-25 23:12 CET]
+				// [END Gemini4Hydrogen&catara | 2026-11-25 23:12 CET]
 			}
 		}
 	}
@@ -8439,7 +8439,7 @@ void eof_editor_logic_common(void)
 		}
 	}//If the chart or fret catalog is playing
 
-	/* [BEGIN gemini&catara | 2026-11-24 15:52 CET] Handle 2-row toolbar clicks above timeline */
+	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] Handle 2-row toolbar clicks above timeline */
 	if(!eof_full_height_3d_preview && !eof_full_screen_3d) {
 		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 5}, i;
 		int bx2 = eof_screen_width - (11 * 41) - 4, bx1 = bx2 - (6 * 53) - 6;
@@ -8462,9 +8462,9 @@ void eof_editor_logic_common(void)
 			else if(act == 20) { if(eof_selected_track == 6) (void)eof_menu_file_lyrics_import(); else (void)eof_menu_file_gp_import(); }
 		}
 	}
-	/* [END gemini&catara | 2026-11-24 15:52 CET] */
+	/* [END Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] */
 
-	/* [BEGIN gemini&catara | 2026-11-25 22:21 CET] Reliable macOS transport controls using dedicated press/release state */
+	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:21 CET] Reliable macOS transport controls using dedicated press/release state */
 	if(!eof_full_height_3d_preview && !eof_full_screen_3d)
 	{
 		static int transport_btn_down = -1;
@@ -8496,7 +8496,7 @@ void eof_editor_logic_common(void)
 	{
 		eof_selected_control = -1;
 	}
-	/* [END gemini&catara | 2026-11-25 22:21 CET] */
+	/* [END Gemini4Hydrogen&catara | 2026-11-25 22:21 CET] */
 }
 
 void eof_seek_to_nearest_grid_snap(void)

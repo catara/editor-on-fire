@@ -596,13 +596,13 @@ void eof_prepare_file_menu(void)
 		(void) snprintf(eof_file_notes_panel_menu_string, sizeof(eof_file_notes_panel_menu_string) - 1, "&User defined");
 	}
 
-	// [BEGIN gemini&catara | 2026-11-26 03:20 CET] Keep Default INI settings visible in File menu even when Rocksmith focus is enabled
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:20 CET] Keep Default INI settings visible in File menu even when Rocksmith focus is enabled
 	{
 		int fi;
 		for(fi = 0; eof_file_menu[fi].text != NULL; fi++)
 			if(eof_file_menu[fi].proc == eof_menu_file_default_ini_settings) eof_file_menu[fi].flags &= ~(D_HIDDEN | D_DISABLED);
 	}
-	// [END gemini&catara | 2026-11-26 03:20 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 03:20 CET]
 	if(eof_create_filtered_menu(eof_file_menu, eof_filtered_file_menu, EOF_SCRATCH_MENU_SIZE))
 	{	//If the File menu was recreated to filter out hidden items
 		eof_main_menu[0].child = eof_filtered_file_menu;	//Use this in the main menu
@@ -2533,14 +2533,14 @@ int eof_menu_file_exit(void)
 	eof_pen_visible = 0;
 	eof_render();
 	eof_clear_input();
-	// [BEGIN gemini&catara | 2026-11-25 23:08 CET] Skip eof_reset_display() on macOS Cocoa so NSCursor tracking rect isn't destroyed on exit prompt
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 23:08 CET] Skip eof_reset_display() on macOS Cocoa so NSCursor tracking rect isn't destroyed on exit prompt
 	#if !defined(ALLEGRO_MACOSX) && !defined(ALLEGRO_LEGACY)
 	if(!eof_dont_redraw_on_exit_prompt)
 	{	//If the user didn't disable the redrawing of the program window on exit prompt
 		(void) eof_reset_display();
 	}
 	#endif
-	// [END gemini&catara | 2026-11-25 23:08 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-25 23:08 CET]
 
 	//Re-initialize the notes panel if it was destroyed when the program window was redrawn
 	if(eof_enable_notes_panel)
@@ -2577,7 +2577,7 @@ int eof_menu_file_exit(void)
 
 	eof_close_button_clicked = 0;	//User either canceled the close or eof_quit has been set
 	eof_show_mouse(NULL);
-	// [BEGIN gemini&catara | 2026-11-25 23:06 CET] Explicitly show Allegro 5 macOS Cocoa cursor after eof_reset_display() when exit is canceled
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 23:06 CET] Explicitly show Allegro 5 macOS Cocoa cursor after eof_reset_display() when exit is canceled
 	#ifdef ALLEGRO_LEGACY
 		if(al_get_current_display())
 			al_show_mouse_cursor(al_get_current_display());
@@ -2587,7 +2587,7 @@ int eof_menu_file_exit(void)
 		if(show_os_cursor(2) < 0)
 			eof_soft_cursor = 1;
 	}
-	// [END gemini&catara | 2026-11-25 23:06 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-25 23:06 CET]
 	eof_cursor_visible = 1;
 	eof_pen_visible = 1;
 

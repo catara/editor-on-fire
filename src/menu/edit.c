@@ -296,7 +296,7 @@ DIALOG eof_custom_snap_dialog[] =
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 
-// [BEGIN gemini&catara | 2026-11-26 02:48 CET] Add 5 quick rate preset buttons (10%, 25%, 50%, 75%, 100%) to Custom Playback Rate dialog
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 02:48 CET] Add 5 quick rate preset buttons (10%, 25%, 50%, 75%, 100%) to Custom Playback Rate dialog
 DIALOG eof_custom_speed_dialog[] =
 {
 	/* (proc)                (x)  (y)  (w)  (h)  (fg)  (bg) (key) (flags) (d1) (d2) (dp)         (dp2)         (dp3) */
@@ -312,7 +312,7 @@ DIALOG eof_custom_speed_dialog[] =
 	{ d_agup_button_proc,    226, 110, 44,  24,  2,    23,  0,    D_EXIT,  0,   0,   "100%",     NULL,         NULL },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
-// [END gemini&catara | 2026-11-26 02:48 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-26 02:48 CET]
 
 DIALOG eof_custom_zoom_dialog[] =
 {
@@ -2736,7 +2736,7 @@ int eof_menu_edit_playback_custom(void)
 	eof_color_dialog(eof_custom_speed_dialog, gui_fg_color, gui_bg_color);
 	eof_conditionally_center_dialog(eof_custom_speed_dialog);
 	(void) snprintf(eof_etext2, sizeof(eof_etext2) - 1, "%d", eof_playback_speed/10);		//Load the current playback speed into a string
-	// [BEGIN gemini&catara | 2026-11-26 02:48 CET] Handle OK or quick preset buttons (5=10%, 6=25%, 7=50%, 8=75%, 9=100%)
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 02:48 CET] Handle OK or quick preset buttons (5=10%, 6=25%, 7=50%, 8=75%, 9=100%)
 	{
 		int ret = eof_popup_dialog(eof_custom_speed_dialog, 2);
 		if(ret == 3)
@@ -2750,7 +2750,7 @@ int eof_menu_edit_playback_custom(void)
 		else if(ret == 8) eof_playback_speed = 750;
 		else if(ret == 9) eof_playback_speed = 1000;
 	}
-	// [END gemini&catara | 2026-11-26 02:48 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 02:48 CET]
 	printf("%d\n", eof_playback_speed);
 	eof_edit_playback_menu[5].flags = D_SELECTED;
 	eof_cursor_visible = 1;

@@ -128,9 +128,9 @@ void eof_load_config(char * fn)
 	/* read preferences */
 	eof_inverted_notes = get_config_int("preferences", "invert_notes", 0);
 	eof_lefty_mode = get_config_int("preferences", "lefty", 0);
-	// [BEGIN gemini&catara | 2026-11-26 03:30 CET] Default Input Method to Piano Roll (EOF_INPUT_PIANO_ROLL)
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:30 CET] Default Input Method to Piano Roll (EOF_INPUT_PIANO_ROLL)
 	eof_input_mode = get_config_int("preferences", "input_mode", EOF_INPUT_PIANO_ROLL);
-	// [END gemini&catara | 2026-11-26 03:30 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 03:30 CET]
 	eof_ogg_setting = get_config_int("preferences", "ogg_quality", 1);
 	eof_use_ts = get_config_int("preferences", "use_ts", 1);
 	if(!eof_use_ts)
@@ -216,9 +216,9 @@ void eof_load_config(char * fn)
 	{	//If eof_2d_render_top_option is invalid
 		eof_2d_render_top_option = 5;	//Reset to default of displaying note names
 	}
-	// [BEGIN gemini&catara | 2026-11-26 03:30 CET] Default color set to Rocksmith (3)
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:30 CET] Default color set to Rocksmith (3)
 	eof_color_set = get_config_int("preferences", "eof_color_set", 3);
-	// [END gemini&catara | 2026-11-26 03:30 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 03:30 CET]
 	if(eof_color_set >= EOF_NUM_COLOR_SETS)
 	{	//Bounds check this value
 		eof_color_set = 0;
@@ -289,9 +289,9 @@ void eof_load_config(char * fn)
 	eof_last_new_event_track_specific_status = get_config_int("preferences", "eof_last_new_event_track_specific_status", 0);
 	eof_convert_measure_note_gap = get_config_int("preferences", "eof_convert_measure_note_gap", 1);
 	eof_auto_show_waveform = get_config_int("preferences", "eof_auto_show_waveform", 0);
-	// [BEGIN gemini&catara | 2026-11-26 03:28 CET] Default Rocksmith focus to enabled (1)
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:28 CET] Default Rocksmith focus to enabled (1)
 	eof_rocksmith_focus = get_config_int("preferences", "eof_rocksmith_focus", 1);
-	// [END gemini&catara | 2026-11-26 03:28 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 03:28 CET]
 	eof_render_2_lyric_preview_lines = get_config_int("preferences", "eof_render_2_lyric_preview_lines", 0);
 	eof_render_grid_lines = get_config_int("preferences", "eof_render_grid_lines", 0);
 	eof_render_bass_drum_in_lane = get_config_int("preferences", "eof_render_bass_drum_in_lane", 0);
@@ -720,10 +720,10 @@ void eof_load_config(char * fn)
 		(void) eof_default_ini_add(string, 0);	//Add the rebuilt string to the default INI entries
 	}
 	free_config_entries(&default_settings);
-	// [BEGIN gemini&catara | 2026-11-26 03:27 CET] Default to charter = catara when no default INI entries are configured yet
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:27 CET] Default to charter = catara when no default INI entries are configured yet
 	if(eof_default_ini_settings == 0)
 		(void) eof_default_ini_add("charter = catara", 1);
-	// [END gemini&catara | 2026-11-26 03:27 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 03:27 CET]
 
 	//Set MIDI parameters if applicable
 	if(eof_midi_pan != 50)

@@ -4674,7 +4674,7 @@ void eof_destroy_data(void)
 }
 
 
-// [BEGIN gemini&catara | 2026-11-24 15:32 CET] Persist & auto-load last .eof song + default to PART REAL_BASS & 1st difficulty
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:32 CET] Persist & auto-load last .eof song + default to PART REAL_BASS & 1st difficulty
 static void eof_save_last_song_path(void) {
 	const char *home = getenv("HOME");
 	if(home && eof_song_loaded && eof_filename[0]) {
@@ -4703,13 +4703,13 @@ static void eof_get_last_song_path(char *out, size_t sz) {
 		}
 	}
 }
-// [END gemini&catara | 2026-11-24 15:32 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-24 15:32 CET]
 
-// [BEGIN gemini&catara | 2026-11-29 13:39 CET] Upstream globals from raynebc/editor-on-fire:master
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-29 13:39 CET] Upstream globals from raynebc/editor-on-fire:master
 char eof_render_2_lyric_preview_lines = 0;
 int eof_color_highlight3_raw = 0;
 int eof_color_highlight3 = 0;
-// [END gemini&catara | 2026-11-29 13:39 CET]
+// [END Gemini4Hydrogen&catara | 2026-11-29 13:39 CET]
 
 int eof_initialize(int argc, char * argv[])
 {
@@ -5257,7 +5257,7 @@ int eof_initialize(int argc, char * argv[])
 		eof_recovery = pack_fopen(eof_recover_on_path, "w");	//Open the recovery active file for writing
 	}
 
-	/* [BEGIN gemini&catara | 2026-11-24 15:32 CET] Auto-load previous .eof song if no CLI arg passed */
+	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:32 CET] Auto-load previous .eof song if no CLI arg passed */
 	{
 		static char last_eof_buf[1024] = {0};
 		static char *fake_argv[2] = {NULL, last_eof_buf};
@@ -5270,7 +5270,7 @@ int eof_initialize(int argc, char * argv[])
 			}
 		}
 	}
-	/* [END gemini&catara | 2026-11-24 15:32 CET] */
+	/* [END Gemini4Hydrogen&catara | 2026-11-24 15:32 CET] */
 
 	/* see if we are opening a file on launch */
 	for(i = 1; i < argc; i++)
@@ -5557,7 +5557,7 @@ int eof_initialize(int argc, char * argv[])
 		eof_set_up_native_menus(eof_main_menu);
 	#endif
 
-	// [BEGIN gemini&catara | 2026-11-26 02:23 CET] Restore dual-lane tracks & playback speed after all startup defaults
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 02:23 CET] Restore dual-lane tracks & playback speed after all startup defaults
 	if(eof_song_loaded && eof_song)
 	{
 		int spr = get_config_int("autoload_state", "second_piano_roll", -1);
@@ -5569,7 +5569,7 @@ int eof_initialize(int argc, char * argv[])
 		if(spr == 0 || spr == 1) eof_display_second_piano_roll = (char)spr;
 		if(spd > 0 && spd <= 2000) eof_playback_speed = spd;
 	}
-	// [END gemini&catara | 2026-11-26 02:23 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 02:23 CET]
 	return 1;
 }
 
@@ -5587,14 +5587,14 @@ void eof_exit(void)
 	//Delete the undo/redo related files
 	(void) eof_validate_temp_folder();	//Attempt to set the current working directory if it isn't EOF's executable/resource folder
 
-	// [BEGIN gemini&catara | 2026-11-26 01:30 CET] Persist active primary/secondary tracks & playback speed
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 01:30 CET] Persist active primary/secondary tracks & playback speed
 	set_config_int("autoload_state", "second_piano_roll", (int)eof_display_second_piano_roll);
 	set_config_int("autoload_state", "track1", (int)eof_selected_track);
 	set_config_int("autoload_state", "track2", (int)eof_selected_track2);
 	set_config_int("autoload_state", "playback_speed", eof_playback_speed);
-	// [END gemini&catara | 2026-11-26 01:30 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 01:30 CET]
 	eof_save_last_song_path();
-	// [BEGIN gemini&catara | 2026-11-29 13:38 CET] Upstream ALLEGRO_USER_SETTINGS_PATH save support alongside bundle eof.cfg
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-29 13:38 CET] Upstream ALLEGRO_USER_SETTINGS_PATH save support alongside bundle eof.cfg
 	#ifdef ALLEGRO_LEGACY
 		ALLEGRO_PATH * path = al_get_standard_path(ALLEGRO_USER_SETTINGS_PATH);
 		if(path)
@@ -5626,7 +5626,7 @@ void eof_exit(void)
 			eof_log("\tConfiguration saved", 3);
 		}
 	#endif
-	// [END gemini&catara | 2026-11-29 13:38 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-29 13:38 CET]
 	(void) snprintf(fn, sizeof(fn) - 1, "%seof%03u.redo", eof_temp_path_s, eof_log_id);	//Get the name of this EOF instance's redo file
 	(void) delete_file(fn);	//And delete it if it exists
 	(void) snprintf(fn, sizeof(fn) - 1, "%seof%03u.redo.ogg", eof_temp_path_s, eof_log_id);	//Get the name of this EOF instance's redo OGG
@@ -6323,7 +6323,7 @@ int main(int argc, char * argv[])
 		al_start_timer(timer);
 	#endif
 
-	// [BEGIN gemini&catara | 2026-11-26 02:41 CET] Restore saved primary track (fallback PART REAL_BASS) & 1st difficulty (0)
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 02:41 CET] Restore saved primary track (fallback PART REAL_BASS) & 1st difficulty (0)
 	{
 		int saved_t1 = get_config_int("autoload_state", "track1", 8);
 		int m_idx = (saved_t1 > 0 && saved_t1 < 16) ? (saved_t1 - 1) : 7;
@@ -6331,7 +6331,7 @@ int main(int argc, char * argv[])
 	}
 	eof_note_type = 0;
 	eof_note_type_i = 0;
-	// [END gemini&catara | 2026-11-26 02:41 CET]
+	// [END Gemini4Hydrogen&catara | 2026-11-26 02:41 CET]
 	eof_log("\tEntering main program loop", 1);
 
 	time1 = clock();
@@ -6360,7 +6360,7 @@ int main(int argc, char * argv[])
 		#endif
 
 		/* update and draw the screen */
-		// [BEGIN gemini&catara | 2026-11-25 22:11 CET] Only redraw while paused when mouse/keys are active or every ~250ms (drops idle CPU to ~5%)
+		// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:11 CET] Only redraw while paused when mouse/keys are active or every ~250ms (drops idle CPU to ~5%)
 		static int prev_mx = -1, prev_my = -1, prev_mb = 0;
 		static unsigned idle_ticks = 0;
 		int input_active = (!eof_music_paused || eof_music_catalog_playback || mouse_x != prev_mx || mouse_y != prev_my || mouse_b != prev_mb || keypressed() || (++idle_ticks >= 10));
@@ -6369,7 +6369,7 @@ int main(int argc, char * argv[])
 			prev_mx = mouse_x; prev_my = mouse_y; prev_mb = mouse_b; idle_ticks = 0;
 			eof_render();
 			updated = 1;
-		// [END gemini&catara | 2026-11-25 22:11 CET]
+		// [END Gemini4Hydrogen&catara | 2026-11-25 22:11 CET]
 
 			#define EOF_FPS_SAMPLE_COUNT 10
 			eof_main_loop_ctr++;	//Count the number of calls to eof_render in this loop
@@ -6440,9 +6440,9 @@ int main(int argc, char * argv[])
 			#ifndef ALLEGRO_LEGACY
 				eof_idle_logic();
 			#else
-				// [BEGIN gemini&catara | 2026-11-25 22:05 CET] Yield 8ms when paused on macOS Allegro-Legacy to prevent 150%+ idle CPU spin
+				// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:05 CET] Yield 8ms when paused on macOS Allegro-Legacy to prevent 150%+ idle CPU spin
 				al_rest(0.025);
-				// [END gemini&catara | 2026-11-25 22:05 CET]
+				// [END Gemini4Hydrogen&catara | 2026-11-25 22:05 CET]
 			#endif
 		}//Chart is paused
 	}//While EOF isn't meant to quit
@@ -7117,9 +7117,9 @@ int eof_validate_temp_folder(void)
 	#ifdef ALLEGRO_MACOSX
 		if(exe_is_bundle(correct_wd))
 		{
-			// [BEGIN gemini&catara | 2026-11-26 03:09 CET] Fix -Wstrncat-size buffer bound (- 1 for null terminator)
+			// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:09 CET] Fix -Wstrncat-size buffer bound (- 1 for null terminator)
 			(void) strncat(correct_wd, "/Contents/Resources/eof/", sizeof(correct_wd) - strlen(correct_wd) - 1);
-			// [END gemini&catara | 2026-11-26 03:09 CET]
+			// [END Gemini4Hydrogen&catara | 2026-11-26 03:09 CET]
 		}
 		else
 		{
