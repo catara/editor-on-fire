@@ -4704,6 +4704,12 @@ static void eof_get_last_song_path(char *out, size_t sz) {
 }
 // [END gemini&catara | 2026-11-24 15:32 CET]
 
+// [BEGIN gemini&catara | 2026-11-29 13:39 CET] Upstream globals from raynebc/editor-on-fire:master
+int eof_render_2_lyric_preview_lines = 0;
+int eof_color_highlight3_raw = 0;
+int eof_color_highlight3 = 0;
+// [END gemini&catara | 2026-11-29 13:39 CET]
+
 int eof_initialize(int argc, char * argv[])
 {
 	int i, eof_zoom_backup;
