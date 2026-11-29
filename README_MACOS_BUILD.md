@@ -2,7 +2,7 @@
 
 - **Authors:** gemini 3.1 & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.55.20261126-0329` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.56.20261129-1340` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-26 03:16 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -167,3 +167,4 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.53.20261126-0326` | 2026-11-26 03:26 | macOS Cocoa arm64 | Keep File > Default INI settings visible when Rocksmith focus is enabled; Clear D_DISABLED on File > Default INI settings when Rocksmith focus is enabled; Seed charter = catara in Default INI settings when empty |
 | `v0.1.54.20261126-0328` | 2026-11-26 03:28 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
 | `v0.1.55.20261126-0329` | 2026-11-26 03:29 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
+| `v0.1.56.20261129-1340` | 2026-11-29 13:40 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
