@@ -1,4 +1,4 @@
-# Editor on Fire (EOF) — Apple Silicon macOS Build & Rocksmith UI Fork
+# Editor on Fire (EOF) — Apple Silicon macOS Build & Rocksmith streamlining UI accessibility features Fork
 
 - **Authors:** gemini 3.1 & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
@@ -121,43 +121,43 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.3.20261124-1532` | 2026-11-24 15:32 CET | `arm64` Cocoa | **QoL:** Added 29-field `CDLC Meta...` dialog (`BasedOn*` text boxes + macOS `pbpaste` `Paste` buttons), `eof.cfg` persistence, auto-reload last song, and `PART REAL_BASS` + 1st difficulty startup. |
 | `v0.1.4.20261125-2026` | 2026-11-25 20:26 CET | `arm64` Cocoa | **QoL & Functional Fix:** Finalized single-row 15-button toolbar (`y=3..21`), synced `raynebc/editor-on-fire:master`, fixed `/tmp` `codesign` build path, and exported all 45 keys to `cdlc_meta.ini`. |
 | `v0.1.15.20261125-2222` | 2026-11-25 22:22 CET | `arm64` Cocoa | **Functional Fixes:** Fixed macOS `Play`/`Seek Start`/`Seek End` transport buttons (`transport_btn_down`), reduced idle CPU from 156% to ~5% (`al_rest` + input-aware redraws), and separated QoL vs. Functional Fixes in `README_MACOS_BUILD.md`. |
-| `v0.1.16.20261125-2226` | 2026-11-25 22:26 | Automated build | Compiled via build script |
-| `v0.1.17.20261125-2229` | 2026-11-25 22:29 | Automated build | Compiled via build script |
-| `v0.1.18.20261125-2231` | 2026-11-25 22:31 | Automated build | Compiled via build script |
-| `v0.1.19.20261125-2235` | 2026-11-25 22:35 | Automated build | Compiled via build script |
-| `v0.1.20.20261125-2244` | 2026-11-25 22:44 | Automated build | Compiled via build script |
-| `v0.1.21.20261125-2249` | 2026-11-25 22:49 | Automated build | Compiled via build script |
-| `v0.1.22.20261125-2255` | 2026-11-25 22:55 | Automated build | Compiled via build script |
-| `v0.1.23.20261125-2304` | 2026-11-25 23:04 | Automated build | Compiled via build script |
-| `v0.1.24.20261125-2305` | 2026-11-25 23:05 | Automated build | Compiled via build script |
-| `v0.1.25.20261125-2306` | 2026-11-25 23:06 | Automated build | Compiled via build script |
-| `v0.1.26.20261125-2309` | 2026-11-25 23:09 | Automated build | Compiled via build script |
-| `v0.1.27.20261125-2316` | 2026-11-25 23:16 | Automated build | Compiled via build script |
-| `v0.1.28.20261125-2329` | 2026-11-25 23:29 | Automated build | Compiled via build script |
-| `v0.1.29.20261125-2335` | 2026-11-25 23:35 | Automated build | Compiled via build script |
-| `v0.1.30.20261125-2337` | 2026-11-25 23:37 | Automated build | Compiled via build script |
-| `v0.1.31.20261125-2347` | 2026-11-25 23:47 | Automated build | Compiled via build script |
-| `v0.1.32.20261125-2350` | 2026-11-25 23:50 | Automated build | Compiled via build script |
-| `v0.1.33.20261125-2355` | 2026-11-25 23:55 | Automated build | Compiled via build script |
-| `v0.1.34.20261125-2359` | 2026-11-25 23:59 | Automated build | Compiled via build script |
-| `v0.1.35.20261126-0024` | 2026-11-26 00:24 | Automated build | Compiled via build script |
-| `v0.1.36.20261126-0028` | 2026-11-26 00:28 | Automated build | Compiled via build script |
-| `v0.1.37.20261126-0032` | 2026-11-26 00:32 | Automated build | Compiled via build script |
-| `v0.1.38.20261126-0123` | 2026-11-26 01:23 | Automated build | Compiled via build script |
-| `v0.1.39.20261126-0139` | 2026-11-26 01:39 | Automated build | Compiled via build script |
-| `v0.1.40.20261126-0157` | 2026-11-26 01:57 | Automated build | Compiled via build script |
-| `v0.1.41.20261126-0213` | 2026-11-26 02:13 | Automated build | Compiled via build script |
-| `v0.1.42.20261126-0223` | 2026-11-26 02:23 | Automated build | Compiled via build script |
-| `v0.1.43.20261126-0234` | 2026-11-26 02:34 | Automated build | Compiled via build script |
-| `v0.1.44.20261126-0241` | 2026-11-26 02:41 | Automated build | Compiled via build script |
-| `v0.1.45.20261126-0251` | 2026-11-26 02:51 | Automated build | Compiled via build script |
-| `v0.1.46.20261126-0253` | 2026-11-26 02:53 | Automated build | Compiled via build script |
-| `v0.1.47.20261126-0257` | 2026-11-26 02:57 | Automated build | Compiled via build script |
-| `v0.1.48.20261126-0302` | 2026-11-26 03:02 | Automated build | Compiled via build script |
-| `v0.1.49.20261126-0305` | 2026-11-26 03:05 | Automated build | Compiled via build script |
-| `v0.1.50.20261126-0309` | 2026-11-26 03:09 | Automated build | Compiled via build script |
-| `v0.1.51.20261126-0321` | 2026-11-26 03:21 | Automated build | Compiled via build script |
-| `v0.1.52.20261126-0323` | 2026-11-26 03:23 | Automated build | Compiled via build script |
-| `v0.1.53.20261126-0326` | 2026-11-26 03:26 | Automated build | Compiled via build script |
-| `v0.1.54.20261126-0328` | 2026-11-26 03:28 | Automated build | Compiled via build script |
-| `v0.1.55.20261126-0329` | 2026-11-26 03:29 | Automated build | Compiled via build script |
+| `v0.1.16.20261125-2226` | 2026-11-25 22:26 | macOS Cocoa arm64 | Separate Quality-of-Life improvements and macOS Functional Fixes in README_MACOS_BUILD.md; Clarify cdlc_meta.ini sidecar file creation and binary compatibility in README_MACOS_BUILD.md; Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings |
+| `v0.1.17.20261125-2229` | 2026-11-25 22:29 | macOS Cocoa arm64 | Clarify cdlc_meta.ini sidecar file creation and binary compatibility in README_MACOS_BUILD.md; Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings; Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings |
+| `v0.1.18.20261125-2231` | 2026-11-25 22:31 | macOS Cocoa arm64 | Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings; Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings; Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings |
+| `v0.1.19.20261125-2235` | 2026-11-25 22:35 | macOS Cocoa arm64 | Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings; Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings; List exact frets/charter/loading_phrase and all diff_* song.ini keys in Default INI Settings |
+| `v0.1.20.20261125-2244` | 2026-11-25 22:44 | macOS Cocoa arm64 | Add Paste buttons for Song Title/Artist/Album and INI key reference box in Default INI Settings; List exact frets/charter/loading_phrase and all diff_* song.ini keys in Default INI Settings; Format Default INI Settings reference box as 'setting_key = value (UI / Code Name)' |
+| `v0.1.21.20261125-2249` | 2026-11-25 22:49 | macOS Cocoa arm64 | List exact frets/charter/loading_phrase and all diff_* song.ini keys in Default INI Settings; Format Default INI Settings reference box as 'setting_key = value (UI / Code Name)'; Annotate [RS] vs [Non-RS] song.ini keys in Default INI Settings reference box |
+| `v0.1.22.20261125-2255` | 2026-11-25 22:55 | macOS Cocoa arm64 | Format Default INI Settings reference box as 'setting_key = value (UI / Code Name)'; Annotate [RS] vs [Non-RS] song.ini keys in Default INI Settings reference box; Redraw Song Properties dialog immediately when closing CDLC Meta dialog |
+| `v0.1.23.20261125-2304` | 2026-11-25 23:04 | macOS Cocoa arm64 | Redraw Song Properties dialog immediately when closing CDLC Meta dialog; Restore macOS OS cursor when canceling Exit prompt (No/Esc) and document fix; Explicitly call al_show_mouse_cursor() on macOS when canceling Exit prompt |
+| `v0.1.24.20261125-2305` | 2026-11-25 23:05 | macOS Cocoa arm64 | Restore macOS OS cursor when canceling Exit prompt (No/Esc) and document fix; Explicitly call al_show_mouse_cursor() on macOS when canceling Exit prompt; Skip eof_reset_display() on macOS exit prompt so Cocoa hardware cursor never disappears |
+| `v0.1.25.20261125-2306` | 2026-11-25 23:06 | macOS Cocoa arm64 | Restore macOS OS cursor when canceling Exit prompt (No/Esc) and document fix; Explicitly call al_show_mouse_cursor() on macOS when canceling Exit prompt; Skip eof_reset_display() on macOS exit prompt so Cocoa hardware cursor never disappears |
+| `v0.1.26.20261125-2309` | 2026-11-25 23:09 | macOS Cocoa arm64 | Explicitly call al_show_mouse_cursor() on macOS when canceling Exit prompt; Skip eof_reset_display() on macOS exit prompt so Cocoa hardware cursor never disappears; Add Sil (Leading Silence) button to single-row toolbar and document under QoL |
+| `v0.1.27.20261125-2316` | 2026-11-25 23:16 | macOS Cocoa arm64 | Skip eof_reset_display() on macOS exit prompt so Cocoa hardware cursor never disappears; Add Sil (Leading Silence) button to single-row toolbar and document under QoL; Auto-fallback from oggCat to Re-encode on Leading Silence failures and add clear alert |
+| `v0.1.28.20261125-2329` | 2026-11-25 23:29 | macOS Cocoa arm64 | Add Sil (Leading Silence) button to single-row toolbar and document under QoL; Auto-fallback from oggCat to Re-encode on Leading Silence failures and add clear alert; Prioritize bundled Contents/Resources/eof tools in PATH before Homebrew |
+| `v0.1.29.20261125-2335` | 2026-11-25 23:35 | macOS Cocoa arm64 | Add Sil (Leading Silence) button to single-row toolbar and document under QoL; Auto-fallback from oggCat to Re-encode on Leading Silence failures and add clear alert; Prioritize bundled Contents/Resources/eof tools in PATH before Homebrew |
+| `v0.1.30.20261125-2337` | 2026-11-25 23:37 | macOS Cocoa arm64 | Auto-fallback from oggCat to Re-encode on Leading Silence failures and add clear alert; Prioritize bundled Contents/Resources/eof tools in PATH before Homebrew; Remove hardcoded /usr/local/bin/oggenc & lame paths and add Homebrew/bundle PATH |
+| `v0.1.31.20261125-2347` | 2026-11-25 23:47 | macOS Cocoa arm64 | Remove hardcoded /usr/local/bin/oggenc & lame paths and add Homebrew/bundle PATH; Comment oggenc PATH fix in src/silence.c and document under Functional Fixes in README_MACOS_BUILD.md; Store Leading Silence mode and amount in eof.cfg (default Pad: Milliseconds + 4000 ms) |
+| `v0.1.32.20261125-2350` | 2026-11-25 23:50 | macOS Cocoa arm64 | Comment oggenc PATH fix in src/silence.c and document under Functional Fixes in README_MACOS_BUILD.md; Store Leading Silence mode and amount in eof.cfg (default Pad: Milliseconds + 4000 ms); Persist Leading Silence radio mode and amount in eof.cfg (default Pad: Milliseconds + 4000 ms) |
+| `v0.1.33.20261125-2355` | 2026-11-25 23:55 | macOS Cocoa arm64 | Store Leading Silence mode and amount in eof.cfg (default Pad: Milliseconds + 4000 ms); Persist Leading Silence radio mode and amount in eof.cfg (default Pad: Milliseconds + 4000 ms); Fix Leading Silence Pad + 4000 ms default and persist Rocksmith/INI preferences in eof.cfg |
+| `v0.1.34.20261125-2359` | 2026-11-25 23:59 | macOS Cocoa arm64 | Persist Leading Silence radio mode and amount in eof.cfg (default Pad: Milliseconds + 4000 ms); Fix Leading Silence Pad + 4000 ms default and persist Rocksmith/INI preferences in eof.cfg; Persist Leading Silence Pad+4000ms and Rocksmith/INI defaults in eof.cfg |
+| `v0.1.35.20261126-0024` | 2026-11-26 00:24 | macOS Cocoa arm64 | Add DefT button for one-click Rocksmith default tones configurable in eof.cfg; Fix struct fields in eof_apply_default_rs_tones for DefT button; Remove static eof_track_sort_tones call in eof_apply_default_rs_tones |
+| `v0.1.36.20261126-0028` | 2026-11-26 00:28 | macOS Cocoa arm64 | Fix struct fields in eof_apply_default_rs_tones for DefT button; Remove static eof_track_sort_tones call in eof_apply_default_rs_tones; Fix array brackets on r1[], trs[], r2[] in toolbar renderer |
+| `v0.1.37.20261126-0032` | 2026-11-26 00:32 | macOS Cocoa arm64 | Remove static eof_track_sort_tones call in eof_apply_default_rs_tones; Fix array brackets on r1[], trs[], r2[] in toolbar renderer; Fix r2[] 11-element array initialization for DefT toolbar button |
+| `v0.1.38.20261126-0123` | 2026-11-26 01:23 | macOS Cocoa arm64 | Remove static eof_track_sort_tones call in eof_apply_default_rs_tones; Fix array brackets on r1[], trs[], r2[] in toolbar renderer; Fix r2[] 11-element array initialization for DefT toolbar button |
+| `v0.1.39.20261126-0139` | 2026-11-26 01:39 | macOS Cocoa arm64 | Fix r2[] 11-element array initialization for DefT toolbar button; Restore dual-lane tracks & playback speed on autoload; add DefT confirmation preview & auto-sections; Add DefT confirmation preview and Intro/Pre-verse/solo auto-sections |
+| `v0.1.40.20261126-0157` | 2026-11-26 01:57 | macOS Cocoa arm64 | Restore dual-lane tracks & playback speed on autoload; add DefT confirmation preview & auto-sections; Add DefT confirmation preview and Intro/Pre-verse/solo auto-sections; Persist eof_display_second_piano_roll alongside track1/track2/playback_speed on autoload |
+| `v0.1.41.20261126-0213` | 2026-11-26 02:13 | macOS Cocoa arm64 | Persist eof_display_second_piano_roll alongside track1/track2/playback_speed on autoload; Call eof_select_track() and allow 1000-scale playback_speed on autoload restore; Restore primary track via eof_track_selected_menu[t1 - 1].proc() on autoload |
+| `v0.1.42.20261126-0223` | 2026-11-26 02:23 | macOS Cocoa arm64 | Call eof_select_track() and allow 1000-scale playback_speed on autoload restore; Restore primary track via eof_track_selected_menu[t1 - 1].proc() on autoload; Restore primary track1 at end of eof_initialize() so Rhythm top lane persists |
+| `v0.1.43.20261126-0234` | 2026-11-26 02:34 | macOS Cocoa arm64 | Restore primary track via eof_track_selected_menu[t1 - 1].proc() on autoload; Restore primary track1 at end of eof_initialize() so Rhythm top lane persists; Switch top piano roll via eof_menu_track_selected_track_number(t1, 1) on autoload |
+| `v0.1.44.20261126-0241` | 2026-11-26 02:41 | macOS Cocoa arm64 | Restore primary track1 at end of eof_initialize() so Rhythm top lane persists; Switch top piano roll via eof_menu_track_selected_track_number(t1, 1) on autoload; Restore saved primary track1 instead of hardcoding PART REAL_BASS on startup |
+| `v0.1.45.20261126-0251` | 2026-11-26 02:51 | macOS Cocoa arm64 | Switch top piano roll via eof_menu_track_selected_track_number(t1, 1) on autoload; Restore saved primary track1 instead of hardcoding PART REAL_BASS on startup; Add 10%, 25%, 50%, 75%, 100% quick preset buttons to Custom Playback Rate dialog |
+| `v0.1.46.20261126-0253` | 2026-11-26 02:53 | macOS Cocoa arm64 | Restore saved primary track1 instead of hardcoding PART REAL_BASS on startup; Add 10%, 25%, 50%, 75%, 100% quick preset buttons to Custom Playback Rate dialog; Add 10%, 25%, 50%, 75%, 100% quick preset buttons to Custom Playback Rate dialog |
+| `v0.1.47.20261126-0257` | 2026-11-26 02:57 | macOS Cocoa arm64 | Add 10%, 25%, 50%, 75%, 100% quick preset buttons to Custom Playback Rate dialog; Add 10%, 25%, 50%, 75%, 100% quick preset buttons to Custom Playback Rate dialog; Always show summary dialog in DefT listing planned actions or existing RS sections |
+| `v0.1.48.20261126-0302` | 2026-11-26 03:02 | macOS Cocoa arm64 | Always show summary dialog in DefT listing planned actions or existing RS sections; Always show summary dialog in DefT listing planned actions or existing RS sections; Always show summary dialog in DefT listing planned actions or existing RS sections |
+| `v0.1.49.20261126-0305` | 2026-11-26 03:05 | macOS Cocoa arm64 | Always show summary dialog in DefT listing planned actions or existing RS sections; Always show summary dialog in DefT listing planned actions or existing RS sections; Always show summary dialog in DefT listing planned actions or existing RS sections |
+| `v0.1.50.20261126-0309` | 2026-11-26 03:09 | macOS Cocoa arm64 | Always show summary dialog in DefT listing planned actions or existing RS sections; Include Rhythm track (12) in DefT default Rocksmith tones; Fix -Wstrncat-size compiler warning in src/main.c |
+| `v0.1.51.20261126-0321` | 2026-11-26 03:21 | macOS Cocoa arm64 | Fix -Wstrncat-size compiler warning in src/main.c; Fix -Wformat-security compiler warning in src/dr.c; Keep File > Default INI settings visible when Rocksmith focus is enabled |
+| `v0.1.52.20261126-0323` | 2026-11-26 03:23 | macOS Cocoa arm64 | Fix -Wformat-security compiler warning in src/dr.c; Keep File > Default INI settings visible when Rocksmith focus is enabled; Clear D_DISABLED on File > Default INI settings when Rocksmith focus is enabled |
+| `v0.1.53.20261126-0326` | 2026-11-26 03:26 | macOS Cocoa arm64 | Keep File > Default INI settings visible when Rocksmith focus is enabled; Clear D_DISABLED on File > Default INI settings when Rocksmith focus is enabled; Seed charter = catara in Default INI settings when empty |
+| `v0.1.54.20261126-0328` | 2026-11-26 03:28 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
+| `v0.1.55.20261126-0329` | 2026-11-26 03:29 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
