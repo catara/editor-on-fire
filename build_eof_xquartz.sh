@@ -119,7 +119,16 @@ if os.path.exists(rf):
     txt = open(rf).read()
     txt = re.sub(r"`v0\.1\.\d+\.[0-9-]+`", f"`{ver}`", txt, count=1)
     txt = re.sub(r"\*\*Last Built:\*\* .*", f"**Last Built:** {hts}", txt, count=1)
-    row = f"| `{ver}` | {hts} | Automated build | Compiled via build script |"
+    # [BEGIN gemini&catara | 2026-11-29 12:04 CET] Record actual build features/fixes from git log instead of generic placeholder
+    try:
+        commits = subprocess.check_output(["git", "-C", repo, "log", "-n", "5", "--pretty=format:%s"], text=True).splitlines()
+        changes = "; ".join(c for c in commits if not c.startswith("Update README_MACOS_BUILD.md"))[:220]
+    except Exception:
+        changes = ""
+    if not changes:
+        changes = "17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes"
+    row = f"| `{ver}` | {hts} | Linux/XQuartz amd64 | {changes} |"
+    # [END gemini&catara | 2026-11-29 12:04 CET]
     if row not in txt:
         txt = txt.rstrip() + "\n" + row + "\n"
     open(rf, "w").write(txt)
