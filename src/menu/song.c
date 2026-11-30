@@ -472,33 +472,12 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			int sp_fhp_pb = (eof_song && eof_song->tags) ? (eof_song->tags->eof_fret_hand_pos_1_pb ? 1 : 0) : 0;
 			int sp_acc_ts = (eof_song && eof_song->tags) ? (eof_song->tags->accurate_ts ? 1 : 0) : 0;
 			int sp_foflc = (eof_song && eof_song->tags) ? (eof_song->tags->foflc_export_without_pitch_shifts ? 1 : 0) : 0;
-			fprintf(f, "Songtitle=%s
-Artist=%s
-Album=%s
-
-[SongProperties]
-", st_title, st_artist, st_album);
-			fprintf(f, "Songtitle=%s
-Artist=%s
-Charter=%s
-Album=%s
-Genre=%s
-", st_title, st_artist, st_charter, st_album, st_genre);
-			fprintf(f, "TrackNumber=%s
-Delay=%ld
-Year=%s
-Diff=%s
-", st_tracknum, st_delay, st_year, st_diff);
-			fprintf(f, "SongComment=%s
-Lyrics=%d
-EighthNoteHOPO=%d
-", st_comment, sp_lyrics, sp_hopo);
-			fprintf(f, "UseFretHandPos1ProG=%d
-UseFretHandPos1ProB=%d
-", sp_fhp_pg, sp_fhp_pb);
-			fprintf(f, "UseAccurateTimeSignatures=%d
-FoFLCExportWithoutPitchShifts=%d
-", sp_acc_ts, sp_foflc);
+			fprintf(f, "Songtitle=%s\nArtist=%s\nAlbum=%s\n\n[SongProperties]\n", st_title, st_artist, st_album);
+			fprintf(f, "Songtitle=%s\nArtist=%s\nCharter=%s\nAlbum=%s\nGenre=%s\n", st_title, st_artist, st_charter, st_album, st_genre);
+			fprintf(f, "TrackNumber=%s\nDelay=%ld\nYear=%s\nDiff=%s\n", st_tracknum, st_delay, st_year, st_diff);
+			fprintf(f, "SongComment=%s\nLyrics=%d\nEighthNoteHOPO=%d\n", st_comment, sp_lyrics, sp_hopo);
+			fprintf(f, "UseFretHandPos1ProG=%d\nUseFretHandPos1ProB=%d\n", sp_fhp_pg, sp_fhp_pb);
+			fprintf(f, "UseAccurateTimeSignatures=%d\nFoFLCExportWithoutPitchShifts=%d\n", sp_acc_ts, sp_foflc);
 			fclose(f);
 		}
 	}

@@ -3,7 +3,7 @@
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
 - **Current Version:** `v0.1.63.20261130-0050` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
-- **Last Updated:** 2026-11-30 11:35 CET
+- **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
 

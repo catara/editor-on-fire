@@ -10,6 +10,9 @@ void eof_cdlc_on_project_create(void);
 #include "../foflc/RS_parse.h"	//For XML parsing functions
 #include "../gh_import.h"
 #include "../gp_import.h"
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 11:40 CET]
+extern int eof_cataras_ignoresavewarning;
+// [END Gemini4Hydrogen&catara | 2026-11-30 11:40 CET]
 #include "../dialog/proc.h"
 #include "../beatable.h"
 #include "../bf.h"
@@ -6169,7 +6172,7 @@ int eof_gp_import_track(DIALOG * d)
 
 	// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 01:23 CET] Save GP file and matched track into CDLC Description
 	if((retval == D_CLOSE) && eof_song && eof_parsed_gp_file) {
-		const char *gp_tname = (eof_parsed_gp_file->track[selected]) ? eof_parsed_gp_file->track[selected]->name : "";
+		const char *gp_tname = (eof_parsed_gp_file->names && eof_parsed_gp_file->names[selected]) ? eof_parsed_gp_file->names[selected] : "";
 		const char *eof_tname = (eof_song->track[eof_selected_track]) ? eof_song->track[eof_selected_track]->name : "";
 		eof_cdlc_append_gp_import(eof_cdlc_current_gp_fn, selected, gp_tname, eof_tname);
 	}
