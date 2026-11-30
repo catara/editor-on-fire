@@ -1,4 +1,5 @@
 #include <allegro.h>
+#include <vorbis/vorbisfile.h>
 #include <ctype.h>	//For isdigit()
 #include <math.h>	//For sqrt()
 #include <string.h>	//For memcpy()
@@ -429,16 +430,22 @@ static int eof_cdlc_copy_remote_btn(DIALOG *d) {
 }
 static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 	char path[1024];
-	const char *tkeys[] = {"Version","CDLCID","txt_EoFPath","YBLink","BasedOnYB","BasedOnCF","BaseOnRB","BasedOn_GP","TabLinks","Spotify","Description","toDo","ToneDetails","SaveRemotelyPath","PackageDate","UpdateDate","PackageDetails","CF_Author"};
-	const char *legacy[] = {"","","","","BasedOnYB -s (sepBy\";\"):","BasedOnCF -s (sepBy\";\"):","BaseOnRB -s (sepBy\";\"):","BasedOn_GP -s (sepBy\";\"):","TabLinks -s (sepBy\";\"):","","","","","","","","",""};
+	const char *tkeys[] = {"Version","CDLCID","txt_EoFPath","YBLink","BasedOnYB","BasedOnCF","BaseOnRB","BasedOn_GP","TabLinks","Spotify","Description","toDo","ToneDetails","SaveRemotelyPath","PackageDate","UpdateDate","PackageDetails","CF_Author","SongtitleSort","ArtistSort","AlbumSort"};
+	const char *legacy[] = {"","","","","BasedOnYB -s (sepBy\";\"):","BasedOnCF -s (sepBy\";\"):","BaseOnRB -s (sepBy\";\"):","BasedOn_GP -s (sepBy\";\"):","TabLinks -s (sepBy\";\"):","","","","","","","","","","Songtitle","Artist","Album"};
 	const char *ckeys[] = {"SaveInVerisonInfo","SaveInDB","SaveRemotely","Has_Slide","Has_Acoustic","NOTProductionReady","Has_AIUsedForGeneration","Is_AIFullyGenerated"};
 	int i; eof_cdlc_meta_filepath(path, sizeof(path));
 	if(!save) {
+		const char *dt = (eof_song && eof_song->tags && eof_song->tags->title[0]) ? eof_song->tags->title : eof_etext;
+		const char *da = (eof_song && eof_song->tags && eof_song->tags->artist[0]) ? eof_song->tags->artist : eof_etext2;
+		const char *dl = (eof_song && eof_song->tags && eof_song->tags->album[0]) ? eof_song->tags->album : eof_etext8;
 		push_config_state(); set_config_file(path);
-		for(i = 0; i < 18; i++) {
+		for(i = 0; i < 21; i++) {
 			const char *val = get_config_string("CDLC", tkeys[i], "");
 			if(!val[0] && legacy[i][0]) val = get_config_string("CDLC", legacy[i], "");
 			if(!val[0] && i == 2) val = eof_filename;
+			if(!val[0] && i == 18) val = dt;
+			if(!val[0] && i == 19) val = da;
+			if(!val[0] && i == 20) val = dl;
 			strncpy(cdlc_tbufs[i], val, 510); cdlc_tbufs[i][510] = 0;
 		}
 		if(!cdlc_tbufs[8][0]) eof_cdlc_scan_gp_files(cdlc_tbufs[8], 510);
@@ -452,7 +459,7 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 		FILE *f = fopen(path, "w");
 		if(f) {
 			fprintf(f, "[CDLC]\n");
-			for(i = 0; i < 18; i++) fprintf(f, "%s=%s\n", tkeys[i], cdlc_tbufs[i]);
+			for(i = 0; i < 21; i++) fprintf(f, "%s=%s\n", tkeys[i], cdlc_tbufs[i]);
 			for(i = 0; i < 8; i++) fprintf(f, "%s=%d\n", ckeys[i], dlg ? ((dlg[55 + i].flags & D_SELECTED) ? 1 : 0) : cvals[i]);
 			const char *st_title = (eof_song && eof_song->tags) ? eof_song->tags->title : eof_etext;
 			const char *st_artist = (eof_song && eof_song->tags) ? eof_song->tags->artist : eof_etext2;
@@ -472,7 +479,7 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			int sp_fhp_pb = (eof_song && eof_song->tags) ? (eof_song->tags->eof_fret_hand_pos_1_pb ? 1 : 0) : 0;
 			int sp_acc_ts = (eof_song && eof_song->tags) ? (eof_song->tags->accurate_ts ? 1 : 0) : 0;
 			int sp_foflc = (eof_song && eof_song->tags) ? (eof_song->tags->foflc_export_without_pitch_shifts ? 1 : 0) : 0;
-			fprintf(f, "Songtitle=%s\nArtist=%s\nAlbum=%s\n\n[SongProperties]\n", st_title, st_artist, st_album);
+			fprintf(f, "\n[SongProperties]\n");
 			fprintf(f, "Songtitle=%s\nArtist=%s\nCharter=%s\nAlbum=%s\nGenre=%s\n", st_title, st_artist, st_charter, st_album, st_genre);
 			fprintf(f, "TrackNumber=%s\nDelay=%ld\nYear=%s\nDiff=%s\n", st_tracknum, st_delay, st_year, st_diff);
 			fprintf(f, "SongComment=%s\nLyrics=%d\nEighthNoteHOPO=%d\n", st_comment, sp_lyrics, sp_hopo);
@@ -505,8 +512,51 @@ void eof_cdlc_append_gp_import(const char *gp_fn, unsigned long gp_idx, const ch
 	}
 }
 // [END Gemini4Hydrogen&catara | 2026-11-30 01:23 CET]
+void eof_cdlc_on_ogg_import(const char *ogg_path) {
+	OggVorbis_File vf; const char *base, *bwin; long br = 0;
+	char entry[256], yt_url[256] = {0}; int i;
+	if(!ogg_path || !ogg_path[0]) return;
+	base = strrchr(ogg_path, "/"[0]); bwin = strrchr(ogg_path, "\\"[0]);
+	if(bwin && (!base || bwin > base)) base = bwin;
+	base = base ? base + 1 : ogg_path;
+	eof_cdlc_meta_rw(NULL, 0);
+	if(ov_fopen(ogg_path, &vf) == 0) {
+		vorbis_comment *vc = ov_comment(&vf, -1);
+		vorbis_info *vi = ov_info(&vf, -1);
+		br = ov_bitrate(&vf, -1);
+		if(br <= 0 && vi && vi->bitrate_nominal > 0) br = vi->bitrate_nominal;
+		if(vc) for(i = 0; i < vc->comments; i++) {
+			const char *c = vc->user_comments[i], *p = NULL;
+			if(!c) continue;
+			p = strstr(c, "https://");
+			if(!p) p = strstr(c, "http://");
+			if(!p) p = strstr(c, "://youtube.com");
+			if(!p) p = strstr(c, "://youtube.com");
+			if(!p) p = strstr(c, "youtu.be/");
+			if(p && (strstr(p, "youtube.com") || strstr(p, "youtu.be"))) {
+				size_t k = 0;
+				while(p[k] && p[k] > 32 && p[k] != 34 && p[k] != 60 && p[k] != 62 && k < 254) yt_url[k++] = p[k];
+				yt_url[k] = 0; break;
+			}
+		}
+		ov_clear(&vf);
+	}
+	if(yt_url[0] && !strstr(cdlc_tbufs[3], yt_url)) {
+		size_t cur = strlen(cdlc_tbufs[3]);
+		if(cur > 0 && cur + 2 < 510) { strcat(cdlc_tbufs[3], "; "); cur += 2; }
+		if(cur < 510) strncat(cdlc_tbufs[3], yt_url, 510 - cur);
+	}
+	if(br > 0) snprintf(entry, sizeof(entry), "Based on: %s (%ld kbps)", base, br / 1000);
+	else snprintf(entry, sizeof(entry), "Based on: %s", base);
+	if(!strstr(cdlc_tbufs[10], entry)) {
+		size_t cur = strlen(cdlc_tbufs[10]);
+		if(cur > 0 && cur + 2 < 510) { strcat(cdlc_tbufs[10], "; "); cur += 2; }
+		if(cur < 510) strncat(cdlc_tbufs[10], entry, 510 - cur);
+	}
+	eof_cdlc_meta_rw(NULL, 1);
+}
 DIALOG eof_cdlc_metadata_dialog[] = {
-	{ eof_window_proc, 0, 0, 820, 460, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (29 Fields)", NULL, NULL },
+	{ eof_window_proc, 0, 0, 820, 460, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (32 Fields)", NULL, NULL },
 	{ d_agup_text_proc, 12, 30, 166, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
 	{ eof_edit_proc, 188, 26, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[0], NULL, NULL },
 	{ d_agup_push_proc, 424, 26, 44, 18, 0, 0, 0, 0, 0, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
@@ -569,14 +619,20 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_check_proc, 608, 136, 198, 16, 0, 0, 0, 0, 1, 0, "NOTProductionReady", NULL, NULL },
 	{ d_agup_check_proc, 608, 158, 198, 16, 0, 0, 0, 0, 1, 0, "Has_AIUsedForGeneration", NULL, NULL },
 	{ d_agup_check_proc, 608, 180, 198, 16, 0, 0, 0, 0, 1, 0, "Is_AIFullyGenerated", NULL, NULL },
-	{ d_agup_text_proc, 608, 218, 198, 14, 0, 0, 0, 0, 0, 0, "Songtitle, Artist, Album", NULL, NULL },
-	{ d_agup_text_proc, 608, 234, 198, 14, 0, 0, 0, 0, 0, 0, "auto-sync on Save", NULL, NULL },
-	{ d_agup_text_proc, 608, 250, 198, 14, 0, 0, 0, 0, 0, 0, "saved to cdlc_meta.ini", NULL, NULL },
+	{ eof_edit_proc, 608, 224, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[18], NULL, NULL },
+	{ eof_edit_proc, 608, 268, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[19], NULL, NULL },
+	{ eof_edit_proc, 608, 312, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[20], NULL, NULL },
 	{ d_agup_button_proc, 608, 416, 92, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
 	{ d_agup_button_proc, 712, 416, 92, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
 	{ d_agup_push_proc, 472, 299, 32, 18, 0, 0, 0, 0, 0, 0, "...", NULL, (void *)eof_cdlc_browse_remote_btn },
 	{ d_agup_push_proc, 508, 299, 44, 18, 0, 0, 0, 0, 0, 0, "Copy", NULL, (void *)eof_cdlc_copy_remote_btn },
 	{ eof_cdlc_status_proc, 556, 299, 38, 18, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL },
+	{ d_agup_text_proc, 608, 210, 198, 12, 0, 0, 0, 0, 0, 0, "SongtitleSort", NULL, NULL },
+	{ d_agup_push_proc, 760, 224, 44, 18, 0, 0, 0, 0, 18, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 608, 254, 198, 12, 0, 0, 0, 0, 0, 0, "ArtistSort", NULL, NULL },
+	{ d_agup_push_proc, 760, 268, 44, 18, 0, 0, 0, 0, 19, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_text_proc, 608, 298, 198, 12, 0, 0, 0, 0, 0, 0, "AlbumSort", NULL, NULL },
+	{ d_agup_push_proc, 760, 312, 44, 18, 0, 0, 0, 0, 20, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 int eof_menu_cdlc_metadata(DIALOG *d) {

@@ -1,6 +1,7 @@
 void eof_cdlc_on_song_open(void);
 void eof_cdlc_on_song_save(void);
 void eof_cdlc_on_project_create(void);
+void eof_cdlc_on_ogg_import(const char *ogg_path);
 #include <allegro.h>
 #include <ctype.h>
 #include <time.h>
@@ -3850,6 +3851,7 @@ int eof_new_chart(char * filename)
 	eof_pen_visible = 1;
 	eof_show_mouse(NULL);
 
+	eof_cdlc_on_ogg_import(filename);
 	return 0;	//Return success
 }
 
