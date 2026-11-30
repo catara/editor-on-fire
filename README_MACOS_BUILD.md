@@ -7,6 +7,8 @@
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
 
+![EOF-Cocoa Main Editor with Rocksmith Focus & Custom Toolbar](docs/screenshots/eof-cocoa-toolbar-overview.png)
+
 ---
 
 ## Quality-of-Life (QoL) Improvements
@@ -26,6 +28,9 @@
    - **11 Action Shortcut Buttons (`+Tone`, `DefT`, `+Sect`, `FHP`, `Rest`, `Prev`, `Rate`, `Swap`, `Props`, `Sil`, `Imp`):**
      - **`+Tone`:** Add Rocksmith tone change (`eof_track_rs_tone_change_add`).
      - **`DefT`:** Interactive Default Rocksmith Tones & Auto-Sections across all 5 Pro Guitar/Bass tracks (`Lead`, `Bass`, `Rhythm`, `Bonus Lead`, `Bonus Bass`) — always displays a confirmation/status summary dialog listing planned actions or existing RS sections before applying; places `Default_Guitar`/`Default_Bass` at `0 ms`, places `Guitar_Lead`/`Guitar_Rhythm`/`Bass` `0.5s` (or `0.05s` near song start/pad end) before each track's first note as Default, reads customizable tone names from `eof.cfg` (`[rocksmith_tones]`), and auto-creates `Intro` / `Pre-verse` (`>=2s` second instrument entry) / `solo` (`>=30s` Lead entry) across all tracks when no sections exist yet.
+
+       ![Default Tones & Sections Summary Dialog](docs/screenshots/eof-default-tones-sections.png)
+
      - **`+Sect`:** Add Rocksmith section marker (`eof_rocksmith_section_dialog_add`).
      - **`FHP`:** List/edit Fret Hand Positions (`eof_track_fret_hand_positions`).
      - **`Rest` / `Prev`:** Select rest of notes (`eof_menu_edit_select_rest`) or previous notes (`eof_menu_edit_select_previous`).
@@ -47,7 +52,25 @@
      - **3 Auto-Synced Fields:** `Songtitle`, `Artist`, and `Album` sync automatically from Song Properties on Save/OK.
      - **Sidecar File Design (`<song_folder>/cdlc_meta.ini`):** Creates a dedicated `cdlc_meta.ini` sidecar file in the active song folder rather than altering EOF's strict binary `.eof` format, ensuring 100% compatibility with upstream EOF, Rocksmith Toolkit, and DLC Builder.
 
-4. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
+   ![CDLC / Fork Properties (32 Fields & Remote Sync)](docs/screenshots/eof-cdlc-fork-properties.png)
+
+4. **One-Click `Save` & 10-Point Rocksmith Export Quality Checklist (`Export`, `src/editor.c`, `src/menu/song.c`)**
+   - **Emerald `Save` Button:** Instant one-click project save (`eof_menu_file_save`) directly from the top toolbar.
+   - **Orange `Export` Button (10-Point RS Export Quality Checklist `1/10` – `10/10`):** Opens a pre-export validation dialog checking:
+     - `1/10` **a.** Sections & phrases set on every populated Pro Guitar/Bass track (`>=1` RS section & `>=1` RS phrase per track).
+     - `2/10` **b.** Tones & default tone (`>=2` tone changes and `1` default tone per track).
+     - `3/10` **c.** Fingerings / Fret Hand Positions (`>=1` FHP per track).
+     - `4/10` **d.** Lead-in silence (`first note/lyric >= 4.000s`).
+     - `5/10` **e.** Lyrics present (`>=1` lyric entry in `PART VOCALS`).
+     - `6/10` **f.** Source trail (`YBLink`, `TabLinks`, or GP source recorded in CDLC metadata).
+     - `7/10` **g.** Distinct track arrangement roles (`Lead`, `Rhythm`, `Combo`, `Bass`).
+     - `8/10` **h.** Song author / charter (`Frettist` set in Song Properties).
+     - `9/10` **i.** Remote folder backup (`notes.eof` synced to `SaveRemotelyPath`, with inline **`Copy Remote`** button & **`OK`/`NOK`** badge).
+     - `10/10` **j.** Multitrack audio stems (`guitar/guitar - *.wav` present, with inline **`Open StemRoller`** launcher and **`Refresh`** button).
+
+   ![Rocksmith Export Quality Checklist (1/10 - 10/10)](docs/screenshots/eof-rs-export-checklist.png)
+
+5. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
    - **Auto-Load Last Project:** Saves the active `.eof` path to `~/Library/Application Support/EOF/last_song.txt` on exit and re-opens it automatically on next launch if no CLI argument is passed.
    - **Session & Dual-Lane State Persistence (`[autoload_state]` in `eof.cfg`):** Saves and restores active primary track (`track1`, falling back to `PART REAL_BASS`), secondary piano roll state & track (`second_piano_roll`, `track2`), and playback speed (`playback_speed`) across launches on the **1st difficulty (`0`)**.
    - **Suppress Non-Alphanumeric RS Section/Phrase Save Warning (`cataras-ignoresavewarning` in `eof.cfg`, `src/menu/file.c`, `src/config.c`):** When `cataras-ignoresavewarning = 1` under `[preferences]` in `eof.cfg`, skips the `Warning (RS): At least one RS section/phrase has a non alphanumeric character... Cancel save?` prompt on save without moving the cursor.
@@ -198,19 +221,3 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.71.20261130-1314` | 2026-11-30 13:14 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
 | `v0.1.72.20261130-1759` | 2026-11-30 17:59 | macOS Cocoa arm64 | Add emerald Save (quick save) and orange Export (10-point RS quality checklist a-j with Remote copy & StemRoller launcher) toolbar buttons |
 | `v0.1.73.20261130-1802` | 2026-11-30 18:02 | macOS Cocoa arm64 | Fix RS Export Quality Checklist light-gray row contrast, 1/10-10/10 ordering, and inline OK criteria explanations |
-
-<!-- CATARA_FORK_SCREENSHOTS -->
-## Feature Screenshots
-
-### 1. Main Editor & Custom Rocksmith Toolbar
-![EOF-Cocoa Main Editor with Rocksmith Focus & Custom Toolbar](docs/screenshots/eof-cocoa-toolbar-overview.png)
-
-### 2. Rocksmith Export Quality Checklist (`1/10` – `10/10`)
-![Rocksmith Export Quality Checklist (1/10 - 10/10)](docs/screenshots/eof-rs-export-checklist.png)
-
-### 3. CDLC / Fork Properties (32 Fields & Remote Sync)
-![CDLC / Fork Properties (32 Fields & Remote Sync)](docs/screenshots/eof-cdlc-fork-properties.png)
-
-### 4. Default Tones & Sections Summary (`+Tone`)
-![Default Tones & Sections Summary Dialog](docs/screenshots/eof-default-tones-sections.png)
-<!-- CATARA_FORK_SCREENSHOTS -->
