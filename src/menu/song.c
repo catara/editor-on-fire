@@ -306,7 +306,7 @@ DIALOG eof_ini_add_dialog[] =
 #include <dirent.h>
 #include <sys/stat.h>
 extern char eof_dlcm_mac[1024], eof_dlcm_pc[1024], eof_dlcm_remote[1024], eof_dlcm_nas[1024], eof_dlcm_temppath[1024];
-static char cdlc_tbufs[18][512], cdlc_remote_status_txt[8] = "NOK";
+static char cdlc_tbufs[21][512], cdlc_remote_status_txt[8] = "NOK";
 static int cdlc_remote_status_ok = 0;
 
 static void eof_cdlc_today_str(char *out, size_t sz) {
@@ -681,9 +681,9 @@ DIALOG eof_song_properties_dialog[] =
 	// [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:42 CET] CDLC Meta button in Song Properties
 	{ d_agup_push_proc,    380, 280, 84,  26,  0,   0,   0,      0,      0,   0,   "CDLC Meta...",         NULL, (void *)eof_menu_cdlc_metadata },
 	// [BEGIN Gemini4Hydrogen&catara | 2026-11-25 22:32 CET] Paste buttons for Song Title, Artist & Album
-	{ d_agup_push_proc,    156, 56,  40,  20,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext,  (void *)eof_props_paste_btn },
-	{ d_agup_push_proc,    156, 104, 40,  20,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext2, (void *)eof_props_paste_btn },
-	{ d_agup_push_proc,    156, 200, 40,  20,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext8, (void *)eof_props_paste_btn },
+	{ d_agup_push_proc,    156, 37,  40,  16,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext,  (void *)eof_props_paste_btn },
+	{ d_agup_push_proc,    156, 85,  40,  16,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext2, (void *)eof_props_paste_btn },
+	{ d_agup_push_proc,    156, 181, 40,  16,  0,   0,   0,      0,      0,   0,   "Paste",                eof_etext8, (void *)eof_props_paste_btn },
 	// [END Gemini4Hydrogen&catara | 2026-11-25 22:32 CET]
 	// [END Gemini4Hydrogen&catara | 2026-11-24 15:42 CET]
 	{ NULL,                0,   0,   0,   0,   0,   0,   0,    0,      0,   0,   NULL,                   NULL, NULL }

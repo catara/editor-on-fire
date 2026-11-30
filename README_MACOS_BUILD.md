@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.67.20261130-1221` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.70.20261130-1245` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -174,15 +174,24 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.54.20261126-0328` | 2026-11-26 03:28 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
 | `v0.1.55.20261126-0329` | 2026-11-26 03:29 | macOS Cocoa arm64 | Seed charter = catara in Default INI settings when empty; Default eof_rocksmith_focus to 1 in src/config.c; Default input_mode to Piano Roll and color set to Rocksmith in src/config.c |
 | `v0.1.56.20261129-1340` | 2026-11-29 13:40 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.57.20261129-1914` | 2026-11-29 19:14 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.58.20261129-1916` | 2026-11-29 19:16 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.59.20261129-1922` | 2026-11-29 19:22 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.57.20261129-1914` | 2026-11-29 19:14 | macOS Cocoa arm64 | Add macOS `NSOpenPanel` / `NSSavePanel` native file & folder dialogs and bundle `Info.plist` / icon assets. |
+| `v0.1.58.20261129-1916` | 2026-11-29 19:16 | macOS Cocoa arm64 | Refine macOS Cocoa window focus and native dialog return path handling. |
+| `v0.1.59.20261129-1922` | 2026-11-29 19:22 | macOS Cocoa arm64 | Add `Paste` buttons in `Song Properties` and initial `CDLC / Fork Properties` dialog. |
 | `v0.1.57.20261129-1930` | 2026-11-29 19:30 CET | `arm64` Cocoa | **Audit (`gemini.app/nov2026`):** Preserved prior `gemini&catara` markers and logged new `gemini.app/nov2026` changes separately. |
-| `v0.1.60.20261129-2014` | 2026-11-29 20:14 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.61.20261130-0028` | 2026-11-30 00:28 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.62.20261130-0044` | 2026-11-30 00:44 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.63.20261130-0050` | 2026-11-30 00:50 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.64.20261130-1152` | 2026-11-30 11:52 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.65.20261130-1203` | 2026-11-30 12:03 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.66.20261130-1220` | 2026-11-30 12:20 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
-| `v0.1.67.20261130-1221` | 2026-11-30 12:21 | macOS Cocoa arm64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.60.20261129-2014` | 2026-11-29 20:14 | macOS Cocoa arm64 | Add `SaveRemotelyPath` folder picker (`...`), `OK`/`NOK` sync status badge, and remote mirror copy on Save. |
+| `v0.1.61.20261130-0028` | 2026-11-30 00:28 | macOS Cocoa arm64 | Auto-populate `txt_EoFPath`, `PackageDate`, and `SaveRemotelyPath` defaults when opening or creating a project. |
+| `v0.1.62.20261130-0044` | 2026-11-30 00:44 | macOS Cocoa arm64 | Add `Paste` buttons next to `YBLink`, `BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`, and `Spotify` with `; ` auto-separator. |
+| `v0.1.63.20261130-0050` | 2026-11-30 00:50 | macOS Cocoa arm64 | Verify `CDLC Meta...` clipboard paste buttons and remote path sync. |
+| `v0.1.64.20261130-1152` | 2026-11-30 11:52 | macOS Cocoa arm64 | Auto-log imported Guitar Pro filenames into `TabLinks` (`;`-separated) and save `Song Properties` snapshot under `[SongProperties]` in `cdlc_meta.ini`. |
+| `v0.1.65.20261130-1203` | 2026-11-30 12:03 | macOS Cocoa arm64 | Fix `cdlc_meta.ini` `[SongProperties]` read-only sync on save and preserve existing `[CDLC]` fields cleanly. |
+| `v0.1.66.20261130-1220` | 2026-11-30 12:20 | macOS Cocoa arm64 | Add `SongtitleSort`, `ArtistSort`, and `AlbumSort` fields (32-field CDLC Meta dialog) + extract YouTube link and `.ogg` bitrate on new project creation. |
+| `v0.1.67.20261130-1221` | 2026-11-30 12:21 | macOS Cocoa arm64 | Verify 32-field CDLC Meta dialog layout and `.ogg` Vorbis comment/bitrate extraction build. |
+| `v0.1.68.20261130-1232` | 2026-11-30 12:32 | macOS Cocoa arm64 | Fix `cdlc_tbufs[21][512]` buffer sizing for `SongtitleSort`, `ArtistSort`, and `AlbumSort` to prevent `_FORTIFY_SOURCE` startup trap. |
+| `v0.1.69.20261130-1238` | 2026-11-30 12:38 | macOS Cocoa arm64 | Reposition `Song Title`, `Artist`, and `Album` `Paste` buttons above their input boxes in `Song Properties` so they never disappear on redraw. |
+| `v0.1.70.20261130-1245` | 2026-11-30 12:45 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+
+### XQuartz Setup (Required for `EOF-XQuartz.app`)
+1. **Install XQuartz:** Run `brew install --cask xquartz` (or download from the official XQuartz GitHub releases).
+2. **Log out & back in:** Log out of macOS (or reboot) once after installing so the `DISPLAY` launch agent is registered.
+3. **Allow container connections:** Open **XQuartz -> Settings (`Cmd + ,`) -> Security** and check **Allow connections from network clients**, then restart XQuartz.
+4. **Clipboard sync (recommended):** Under **XQuartz -> Settings -> Pasteboard**, enable **Update Pasteboard when CLIPBOARD changes** so macOS `Cmd+C` works with EOF `Paste` buttons.

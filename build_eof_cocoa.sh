@@ -89,7 +89,7 @@ if os.path.exists(rf):
     except Exception:
         changes = ""
     if not changes:
-        changes = "17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes"
+        changes = os.environ.get("BUILD_DESC") or os.popen("git status -s | awk '{print $2}' | paste -sd, -").read().strip() or "Incremental macOS Cocoa arm64 build"
     row = f"| `{ver}` | {hts} | macOS Cocoa arm64 | {changes} |"
     # [END gemini&catara | 2026-11-29 12:04 CET]
     if row not in txt:
