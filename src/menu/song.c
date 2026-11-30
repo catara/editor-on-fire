@@ -635,6 +635,123 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_push_proc, 760, 312, 44, 18, 0, 0, 0, 0, 20, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 18:08 CET] 10-point RS Export Quality Checklist (1/10 - 10/10)
+extern char eof_stemroller_path[512];
+extern int eof_menu_file_save(void);
+static char chk_lines[10][160];
+static int chk_pass[10];
+
+static int eof_chk_draw_line_proc(int msg, DIALOG *d, int c) {
+	if(msg == MSG_DRAW) {
+		int idx = d->d1, pass = (idx >= 0 && idx < 10) ? chk_pass[idx] : 0;
+		int row_bg = makecol(226, 226, 226);
+		int col = pass ? makecol(0, 135, 0) : makecol(195, 30, 30);
+		rectfill(screen, d->x, d->y, d->x + d->w - 1, d->y + d->h - 1, row_bg);
+		hline(screen, d->x, d->y + d->h - 1, d->x + d->w - 1, makecol(200, 200, 200));
+		textout_ex(screen, font, pass ? "[OK]" : "[!!]", d->x + 2, d->y + 3, col, row_bg);
+		textout_ex(screen, font, (char *)d->dp, d->x + 40, d->y + 3, makecol(15, 15, 15), row_bg);
+		return D_O_K;
+	}
+	return d_agup_text_proc(msg, d, c);
+}
+
+static int eof_chk_multitracks_exist(char *found_detail, size_t sz) {
+	const char *stems[8] = {"guitar - bass.wav", "guitar - drums.wav", "guitar - guitar.wav", "guitar - instrumental.wav", "guitar - original.wav", "guitar - other.wav", "guitar - piano.wav", "guitar - vocals.wav"};
+	const char *subdirs[2] = {"guitar", ""};
+	int s, d, count = 0; char probe[1200]; struct stat st_buf;
+	found_detail[0] = 0; if(!eof_song_path[0]) return 0;
+	for(d = 0; d < 2; d++) {
+		for(s = 0; s < 8; s++) {
+			if(subdirs[d][0]) snprintf(probe, sizeof(probe), "%s/%s/%s", eof_song_path, subdirs[d], stems[s]);
+			else snprintf(probe, sizeof(probe), "%s/%s", eof_song_path, stems[s]);
+			if(stat(probe, &st_buf) == 0 && S_ISREG(st_buf.st_mode)) count++;
+		}
+		if(count > 0) { snprintf(found_detail, sz, "%d stem WAV(s) in %s/", count, subdirs[d][0] ? subdirs[d] : "."); return 1; }
+	}
+	snprintf(found_detail, sz, "need >=1 stem WAV in guitar/");
+	return 0;
+}
+
+static void eof_chk_evaluate_all(void) {
+	int i, pg_tracks = 0, all_sect_phr = 1, all_tones = 1, all_fhp = 1, roles_ok = 1, lead_cnt = 0, rhy_cnt = 0, combo_cnt = 0, bass_cnt = 0;
+	unsigned long earliest_pos = ULONG_MAX; char stem_info[128];
+	eof_cdlc_meta_rw(NULL, 0); eof_cdlc_update_remote_status();
+	if(eof_song) {
+		for(i = 1; i < EOF_TRACKS_MAX; i++) {
+			if(eof_get_track_size_all(eof_song, i) == 0) continue;
+			if(eof_track_is_pro_guitar_track(eof_song, i)) {
+				unsigned long tnum = eof_song->track[i]->tracknum, j, sects = 0, phrs = 0;
+				unsigned long arr = eof_get_pro_guitar_track_arrangement_type(eof_song, i), flg = eof_song->track[i]->flags;
+				EOF_PRO_GUITAR_TRACK *tp = eof_song->pro_guitar_track[tnum]; pg_tracks++;
+				for(j = 0; j < eof_song->text_events; j++) if(!eof_song->text_event[j]->track || eof_song->text_event[j]->track == i) {
+					if(eof_song->text_event[j]->flags & EOF_EVENT_FLAG_RS_SECTION) sects++;
+					if(eof_song->text_event[j]->flags & EOF_EVENT_FLAG_RS_PHRASE) phrs++;
+				}
+				if(sects == 0 || phrs == 0) all_sect_phr = 0;
+				if(!tp || tp->tonechanges < 2 || tp->defaulttone[0] == 0) all_tones = 0;
+				if(!tp || tp->handpositions == 0) all_fhp = 0;
+				if(flg & 16) bass_cnt++; else if(arr == 1) combo_cnt++; else if(arr == 2) rhy_cnt++; else if(arr == 3) lead_cnt++; else roles_ok = 0;
+				if(tp) for(j = 0; j < tp->notes; j++) if(tp->note[j]->pos < earliest_pos) earliest_pos = tp->note[j]->pos;
+			} else if(i == EOF_TRACK_VOCALS && eof_song->vocal_track[0]) {
+				unsigned long j; for(j = 0; j < eof_song->vocal_track[0]->lyrics; j++) if(eof_song->vocal_track[0]->lyric[j]->pos < earliest_pos) earliest_pos = eof_song->vocal_track[0]->lyric[j]->pos;
+			}
+		}
+	}
+	if(pg_tracks == 0) { all_sect_phr = 0; all_tones = 0; all_fhp = 0; roles_ok = 0; }
+	if(lead_cnt > 1 || rhy_cnt > 1) roles_ok = 0;
+	chk_pass[0] = all_sect_phr; snprintf(chk_lines[0], 160, "1/10 a. Sections & phrases (%d trk) | OK: >=1 sect & >=1 phrase/trk", pg_tracks);
+	chk_pass[1] = all_tones; snprintf(chk_lines[1], 160, "2/10 b. Tones & default tone | OK: >=2 tone changes & 1 default/trk");
+	chk_pass[2] = all_fhp; snprintf(chk_lines[2], 160, "3/10 c. Fingerings / FHP (%d trk) | OK: >=1 FHP per PG/Bass track", pg_tracks);
+	chk_pass[3] = (earliest_pos != ULONG_MAX && earliest_pos >= 4000) ? 1 : 0;
+	if(earliest_pos == ULONG_MAX) snprintf(chk_lines[3], 160, "4/10 d. Lead-in >= 4.000s (none) | OK: first note/lyric >= 4.000s");
+	else snprintf(chk_lines[3], 160, "4/10 d. Lead-in (%.3fs) | OK: first note/lyric >= 4.000s", earliest_pos / 1000.0);
+	chk_pass[4] = (eof_song && eof_song->vocal_track[0] && eof_song->vocal_track[0]->lyrics > 0) ? 1 : 0;
+	snprintf(chk_lines[4], 160, "5/10 e. Lyrics (%lu) | OK: >=1 vocal lyric entry in PART VOCALS", (eof_song && eof_song->vocal_track[0]) ? eof_song->vocal_track[0]->lyrics : 0UL);
+	chk_pass[5] = (cdlc_tbufs[3][0] || cdlc_tbufs[4][0] || cdlc_tbufs[5][0] || cdlc_tbufs[6][0] || cdlc_tbufs[7][0] || cdlc_tbufs[8][0]) ? 1 : 0;
+	snprintf(chk_lines[5], 160, "6/10 f. Source trail | OK: YBLink, TabLink1-4, or GP file in Meta");
+	chk_pass[6] = roles_ok; snprintf(chk_lines[6], 160, "7/10 g. Track roles (L:%d R:%d C:%d B:%d) | OK: distinct roles", lead_cnt, rhy_cnt, combo_cnt, bass_cnt);
+	chk_pass[7] = ((eof_song && eof_song->tags && eof_song->tags->frettist[0]) || cdlc_tbufs[17][0]) ? 1 : 0;
+	snprintf(chk_lines[7], 160, "8/10 h. Author (%s) | OK: Charter/Frettist set in Song Props", (eof_song && eof_song->tags && eof_song->tags->frettist[0]) ? eof_song->tags->frettist : (cdlc_tbufs[17][0] ? cdlc_tbufs[17] : "missing"));
+	chk_pass[8] = cdlc_remote_status_ok ? 1 : 0;
+	snprintf(chk_lines[8], 160, "9/10 i. Remote copy (%s) | OK: notes.eof synced to Remote", cdlc_remote_status_txt);
+	chk_pass[9] = eof_chk_multitracks_exist(stem_info, sizeof(stem_info));
+	snprintf(chk_lines[9], 160, "10/10 j. Multitracks (%s)", stem_info);
+}
+
+static int eof_chk_copy_remote_btn(DIALOG *d) { int rc = eof_cdlc_copy_remote_btn(d); eof_chk_evaluate_all(); return rc; }
+static int eof_chk_open_stemroller_btn(DIALOG *d) {
+	(void)d; char app[512], cmd[640]; struct stat st_buf;
+	snprintf(app, sizeof(app), "%s", eof_stemroller_path);
+	if(stat(app, &st_buf) != 0) {
+		if(stat("/Applications/Rocksmith/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/Rocksmith/StemRoller.app");
+		else if(stat("/Applications/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/StemRoller.app");
+	}
+	if(stat(app, &st_buf) != 0) { allegro_message("StemRoller.app not found at:\\n%s\\nSet stemroller_path in eof.cfg.", eof_stemroller_path); return D_O_K; }
+	snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app); (void)system(cmd);
+	allegro_message("StemRoller launched.\\nGenerate stems into your song guitar/ folder, then click Refresh.");
+	eof_chk_evaluate_all(); return D_REDRAW;
+}
+static int eof_chk_refresh_btn(DIALOG *d) { (void)d; eof_chk_evaluate_all(); return D_REDRAW; }
+int eof_menu_rocksmith_export_checklist(void) {
+	DIALOG dlg[18]; int i, ret; eof_chk_evaluate_all(); memset(dlg, 0, sizeof(dlg));
+	dlg[0] = (DIALOG){ eof_window_proc, 0, 0, 740, 344, 0, 0, 0, 0, 0, 0, "Rocksmith Export Quality Checklist (1/10 - 10/10)", NULL, NULL };
+	for(i = 0; i < 10; i++) {
+		int y = 34 + i * 24, w = (i == 8 || i == 9) ? 548 : 716;
+		dlg[1 + i] = (DIALOG){ eof_chk_draw_line_proc, 12, y, w, 20, 0, 0, 0, 0, i, 0, chk_lines[i], NULL, NULL };
+	}
+	dlg[11] = (DIALOG){ d_agup_push_proc, 566, 34 + 8 * 24, 114, 20, 0, 0, 0, 0, 0, 0, "Copy Remote", NULL, (void *)eof_chk_copy_remote_btn };
+	dlg[12] = (DIALOG){ eof_cdlc_status_proc, 686, 34 + 8 * 24, 42, 20, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL };
+	dlg[13] = (DIALOG){ d_agup_push_proc, 566, 34 + 9 * 24, 162, 20, 0, 0, 0, 0, 0, 0, "Open StemRoller", NULL, (void *)eof_chk_open_stemroller_btn };
+	dlg[14] = (DIALOG){ d_agup_push_proc, 12, 296, 110, 26, 0, 0, 0, 0, 0, 0, "Refresh", NULL, (void *)eof_chk_refresh_btn };
+	dlg[15] = (DIALOG){ d_agup_button_proc, 450, 296, 175, 26, 0, 0, 13, D_EXIT, 0, 0, "Export & Save Now", NULL, NULL };
+	dlg[16] = (DIALOG){ d_agup_button_proc, 636, 296, 90, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
+	dlg[17] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	centre_dialog(dlg); ret = eof_popup_dialog(dlg, 15);
+	if(ret == 15) return eof_menu_file_save();
+	return D_O_K;
+}
+// [END Gemini4Hydrogen&catara | 2026-11-30 18:08 CET]
+
 int eof_menu_cdlc_metadata(DIALOG *d) {
 	(void)d; eof_cdlc_meta_rw(eof_cdlc_metadata_dialog, 0);
 	eof_color_dialog(eof_cdlc_metadata_dialog, gui_fg_color, gui_bg_color);

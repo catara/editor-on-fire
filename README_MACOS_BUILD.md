@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.71.20261130-1314` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.73.20261130-1802` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -196,3 +196,21 @@ open ~/Desktop/EOF-XQuartz.app
 3. **Allow container connections:** Open **XQuartz -> Settings (`Cmd + ,`) -> Security** and check **Allow connections from network clients**, then restart XQuartz.
 4. **Clipboard sync (recommended):** Under **XQuartz -> Settings -> Pasteboard**, enable **Update Pasteboard when CLIPBOARD changes** so macOS `Cmd+C` works with EOF `Paste` buttons.
 | `v0.1.71.20261130-1314` | 2026-11-30 13:14 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
+| `v0.1.72.20261130-1759` | 2026-11-30 17:59 | macOS Cocoa arm64 | Add emerald Save (quick save) and orange Export (10-point RS quality checklist a-j with Remote copy & StemRoller launcher) toolbar buttons |
+| `v0.1.73.20261130-1802` | 2026-11-30 18:02 | macOS Cocoa arm64 | Fix RS Export Quality Checklist light-gray row contrast, 1/10-10/10 ordering, and inline OK criteria explanations |
+
+<!-- CATARA_FORK_SCREENSHOTS -->
+## Feature Screenshots
+
+### 1. Main Editor & Custom Rocksmith Toolbar
+![EOF-Cocoa Main Editor with Rocksmith Focus & Custom Toolbar](docs/screenshots/eof-cocoa-toolbar-overview.png)
+
+### 2. Rocksmith Export Quality Checklist (`1/10` – `10/10`)
+![Rocksmith Export Quality Checklist (1/10 - 10/10)](docs/screenshots/eof-rs-export-checklist.png)
+
+### 3. CDLC / Fork Properties (32 Fields & Remote Sync)
+![CDLC / Fork Properties (32 Fields & Remote Sync)](docs/screenshots/eof-cdlc-fork-properties.png)
+
+### 4. Default Tones & Sections Summary (`+Tone`)
+![Default Tones & Sections Summary Dialog](docs/screenshots/eof-default-tones-sections.png)
+<!-- CATARA_FORK_SCREENSHOTS -->

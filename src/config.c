@@ -1,3 +1,5 @@
+#include <unistd.h>
+char eof_stemroller_path[512] = "";
 #include <allegro.h>
 #include <ctype.h>	//For isdigit(), isspace()
 #include <math.h>	//For sqrt()
@@ -294,6 +296,12 @@ void eof_load_config(char * fn)
 	eof_auto_show_waveform = get_config_int("preferences", "eof_auto_show_waveform", 0);
 	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:28 CET] Default Rocksmith focus to enabled (1)
 	eof_cataras_ignoresavewarning = get_config_int("preferences", "cataras-ignoresavewarning", 1);
+	{
+		const char *sr_def = (access("/Applications/Rocksmith/StemRoller.app", F_OK) == 0)
+			? "/Applications/Rocksmith/StemRoller.app" : "/Applications/StemRoller.app";
+		const char *sr_cfg = get_config_string("preferences", "stemroller_path", sr_def);
+		snprintf(eof_stemroller_path, sizeof(eof_stemroller_path), "%s", sr_cfg ? sr_cfg : sr_def);
+	}
 	eof_rocksmith_focus = get_config_int("preferences", "eof_rocksmith_focus", 1);
 	// [END Gemini4Hydrogen&catara | 2026-11-26 03:28 CET]
 	eof_render_2_lyric_preview_lines = get_config_int("preferences", "eof_render_2_lyric_preview_lines", 0);
@@ -868,6 +876,7 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_convert_measure_note_gap", eof_convert_measure_note_gap);
 	set_config_int("preferences", "eof_auto_show_waveform", eof_auto_show_waveform);
 	set_config_int("preferences", "cataras-ignoresavewarning", eof_cataras_ignoresavewarning);
+	set_config_string("preferences", "stemroller_path", eof_stemroller_path);
 	set_config_int("preferences", "eof_rocksmith_focus", eof_rocksmith_focus);
 	set_config_int("preferences", "eof_render_2_lyric_preview_lines", eof_render_2_lyric_preview_lines);
 	set_config_int("preferences", "eof_render_grid_lines", eof_render_grid_lines);

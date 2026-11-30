@@ -1,3 +1,20 @@
+<!-- CATARA_FORK_SHOWCASE -->
+# Editor on Fire — Catara's macOS Cocoa & Rocksmith Workflow Fork
+
+![EOF-Cocoa Main Editor with Rocksmith Focus & Custom Toolbar](docs/screenshots/eof-cocoa-toolbar-overview.png)
+
+### What's Different in This Fork
+- **Native Apple Silicon (`arm64`) Cocoa/Aqua App (`EOF-Cocoa.app`)**: Built natively for macOS with bundled dylibs, no XQuartz required, and a crisp Rocksmith-focused workspace.
+- **One-Click Rocksmith Toolbar**:
+  - **Track Switchers**: `*Lead`, `*Bass`, `*Rhy.B`, `Bon.G`, `Bon.B`, `*Voc` (auto-highlighted when populated).
+  - **Authoring Helpers**: `+Tone` (auto-creates `Default_Guitar`/`Default_Bass` + `Guitar_Lead`/`Guitar_Rhythm`/`Bass` tones & RS sections), `Def.T` (set default tone), `+Sect` (add RS section), `FHP` (generate Fret Hand Positions), `Rest` (RS rest toggle), `Prev` (3D preview), `Rate` (playback speed), `Swap` (swap 3D/Info panels), `Props` (Song Properties), `Meta` (32-field CDLC metadata & Remote folder sync), `Save` (instant emerald quick-save), and `Export` (10-point Rocksmith Export Quality Checklist with Remote sync & StemRoller launcher).
+- **Pre-Export Quality Gate & CDLC Metadata**: Built-in 10-point Rocksmith Export Quality Checklist (`1/10`–`10/10`), `notes.eof` Remote backup sync (`OK`/`NOK`), and multitrack stem verification.
+
+See [README_MACOS_BUILD.md](README_MACOS_BUILD.md) for full build instructions, feature screenshots, and version history.
+<!-- CATARA_FORK_SHOWCASE -->
+
+---
+
 EOF is a song editor for Rocksmith, IMMERROCK, Drums Rock, YARG, Clone Hero, Rock Band, Phase Shift, Frets On Fire and similar rhythm games. The aim of EOF is to provide a simple process with which to create songs. Just provide an OGG file and spend a little time designing note charts and EOF will save files in the appropriate format for immediate use with Frets on Fire, Phase Shift, Clone Hero, Performous and similar games.  Combined with other game-specific tools, you can author charts for games such as Rock Band and Rocksmith.
 
 

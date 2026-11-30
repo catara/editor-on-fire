@@ -89,7 +89,7 @@ if os.path.exists(rf):
     except Exception:
         changes = ""
     if not changes:
-        changes = os.environ.get("BUILD_DESC") or os.popen("git status -s | awk '{print $2}' | paste -sd, -").read().strip() or "Incremental macOS Cocoa arm64 build"
+        changes = os.environ.get("BUILD_DESC") or os.popen("git status -s | cut -c4- | paste -sd, -").read().strip() or "Incremental macOS Cocoa arm64 build"
     row = f"| `{ver}` | {hts} | macOS Cocoa arm64 | {changes} |"
     # [END gemini&catara | 2026-11-29 12:04 CET]
     if row not in txt:
