@@ -54,7 +54,11 @@ void eof_cdlc_on_project_create(void);
 struct Lyric_Format *lyricdetectionlist;	//Dialog windows cannot be passed local variables, requiring the use of this global variable for the lyric track prompt dialog
 char lyricdetectionstring[1024] = {0};		//The display name given to the detection when displayed in the list box
 static int redefine_index = -1;
-char gp_import_undo_made;	//This is reset to zero by eof_menu_file_gp_import() and then tracked throughout the various GP import functions invoked when importing one or more tracks to ensure only one undo state gets made
+char gp_import_undo_made;
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 01:23 CET]
+static char eof_cdlc_current_gp_fn[1024] = {0};
+void eof_cdlc_append_gp_import(const char *gp_fn, unsigned long gp_idx, const char *gp_track_name, const char *eof_track_name);
+// [END Gemini4Hydrogen&catara | 2026-11-30 01:23 CET]	//This is reset to zero by eof_menu_file_gp_import() and then tracked throughout the various GP import functions invoked when importing one or more tracks to ensure only one undo state gets made
 
 char eof_file_notes_panel_menu_string[1024];
 MENU eof_file_notes_panel_menu[] =
@@ -6161,6 +6165,13 @@ int eof_gp_import_track(DIALOG * d)
 	else
 		retval = eof_gp_import_guitar_track(importvoice);	//Import into the active pro guitar track
 
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 01:23 CET] Save GP file and matched track into CDLC Description
+	if((retval == D_CLOSE) && eof_song && eof_parsed_gp_file) {
+		const char *gp_tname = (eof_parsed_gp_file->track[selected]) ? eof_parsed_gp_file->track[selected]->name : "";
+		const char *eof_tname = (eof_song->track[eof_selected_track]) ? eof_song->track[eof_selected_track]->name : "";
+		eof_cdlc_append_gp_import(eof_cdlc_current_gp_fn, selected, gp_tname, eof_tname);
+	}
+	// [END Gemini4Hydrogen&catara | 2026-11-30 01:23 CET]
 	if((retval != D_CLOSE) && gp_import_undo_made)
 	{	//If the drum or guitar track import failed or was cancelled, and the project had been modified by the import process
 		eof_menu_edit_undo();		//Undo the modification
@@ -6181,6 +6192,7 @@ int eof_gp_import_common(const char *fn)
 		return 1;	//If no file name is specified, return failure
 
 	tp = eof_song->pro_guitar_track[eof_song->track[eof_selected_track]->tracknum];
+	snprintf(eof_cdlc_current_gp_fn, sizeof(eof_cdlc_current_gp_fn), "%s", fn);
 	eof_parsed_gp_file = eof_load_gp(fn, &gp_import_undo_made);	//Parse the GP file, make an undo state if time signatures are imported
 
 	if(eof_parsed_gp_file)

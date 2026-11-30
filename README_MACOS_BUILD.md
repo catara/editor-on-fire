@@ -3,7 +3,7 @@
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
 - **Current Version:** `v0.1.63.20261130-0050` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
-- **Last Updated:** 2026-11-30 00:58 CET
+- **Last Updated:** 2026-11-30 01:23 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
 
@@ -36,8 +36,9 @@
      - **`Imp`:** Context-aware import — opens **Lyrics Import** when `Voc` is active, and **Guitar Pro (.gp5) Import** on Guitar/Bass tracks.
 
 3. **CDLC / Fork Metadata Dialog (`Song > Properties > CDLC Meta...`, `src/menu/song.c`, `src/config.c`, `src/menu/file.c`, `src/main.c`)**
-   - Adds a **`CDLC Meta...`** button inside Song Properties opening a 29-field dialog saved to `<song_folder>/cdlc_meta.ini` (alongside all 16 standard `[SongProperties]` keys, writing every key unconditionally even when empty):
+   - Adds a **`CDLC Meta...`** button inside Song Properties opening a 29-field dialog saved to `<song_folder>/cdlc_meta.ini` (alongside all 16 standard `[SongProperties]` keys populated directly from `eof_song->tags`):
      - **18 Text Fields with Smart `Paste` Buttons:** `Version`, `CDLCID`, `txt_EoFPath`, `YBLink`, `BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`, `Spotify`, `Description`, `toDo`, `ToneDetails`, `SaveRemotelyPath`, `PackageDate`, `UpdateDate`, `PackageDetails`, `CF_Author`. Multi-value source fields (`BasedOnYB`, `BasedOnCF`, `BaseOnRB`, `BasedOn_GP`, `TabLinks`) **append** pasted clipboard entries separated by `;` instead of overwriting.
+     - **GP Track Import Logging (`Description`):** Importing a Guitar Pro track (`File > Import > Guitar Pro`) automatically appends `<filename.gp5>: GP Track <N> (<GP Track Name>) -> <EOF Track Name>` to `Description` (`Comments`) in `cdlc_meta.ini`.
      - **Auto-Fill `.gp` / `.gp5` Files (`TabLinks`):** Automatically scans the active song folder on load and populates unique `.gp` (or fallback `.gp5`) filenames when `TabLinks` is empty.
      - **Automatic `PackageDate` & `UpdateDate`:** Populates `PackageDate` (`YYYY-MM-DD`) on project creation/open if empty, and records `UpdateDate` (`YYYY-MM-DD`) automatically on first `File > Save` if empty.
      - **Configurable Fallback Remote Paths (`[paths]` in `eof.cfg`):** Reads/writes `dlcm_Mac`, `dlcm_PC`, `dlcm_Remote`, `dlcm_NAS`, and `dlcm_TempPath` in `eof.cfg` (`[paths]`), automatically selecting the first reachable directory for `SaveRemotelyPath`.

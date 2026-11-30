@@ -454,13 +454,51 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			fprintf(f, "[CDLC]\n");
 			for(i = 0; i < 18; i++) fprintf(f, "%s=%s\n", tkeys[i], cdlc_tbufs[i]);
 			for(i = 0; i < 8; i++) fprintf(f, "%s=%d\n", ckeys[i], dlg ? ((dlg[55 + i].flags & D_SELECTED) ? 1 : 0) : cvals[i]);
-			fprintf(f, "Songtitle=%s\nArtist=%s\nAlbum=%s\n\n[SongProperties]\n", eof_etext, eof_etext2, eof_etext8);
-			fprintf(f, "Songtitle=%s\nArtist=%s\nCharter=%s\nAlbum=%s\nGenre=%s\n", eof_etext, eof_etext2, eof_etext3, eof_etext8, eof_etext9);
-			fprintf(f, "TrackNumber=%s\nDelay=%s\nYear=%s\nDifficulty=%s\nLoadingText=%s\n", eof_etext10, eof_etext4, eof_etext5, eof_etext7, eof_etext6);
-			fprintf(f, "Lyrics=%d\nEighthNoteHOPO=%d\nFretHandPos1_PG=%d\nFretHandPos1_PB=%d\nAccurateTS=%d\nFoFLCExportWithoutPitchShifts=%d\n",
-				(eof_song_properties_dialog[23].flags & D_SELECTED) ? 1 : 0, (eof_song_properties_dialog[24].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[25].flags & D_SELECTED) ? 1 : 0, (eof_song_properties_dialog[26].flags & D_SELECTED) ? 1 : 0,
-				(eof_song_properties_dialog[27].flags & D_SELECTED) ? 1 : 0, (eof_song_properties_dialog[28].flags & D_SELECTED) ? 1 : 0);
+			const char *st_title = (eof_song && eof_song->tags) ? eof_song->tags->title : eof_etext;
+			const char *st_artist = (eof_song && eof_song->tags) ? eof_song->tags->artist : eof_etext2;
+			const char *st_charter = (eof_song && eof_song->tags) ? eof_song->tags->frettist : eof_etext3;
+			const char *st_album = (eof_song && eof_song->tags) ? eof_song->tags->album : eof_etext8;
+			const char *st_genre = (eof_song && eof_song->tags) ? eof_song->tags->genre : eof_etext9;
+			const char *st_tracknum = (eof_song && eof_song->tags) ? eof_song->tags->tracknumber : eof_etext10;
+			const char *st_year = (eof_song && eof_song->tags) ? eof_song->tags->year : eof_etext5;
+			const char *st_comment = (eof_song && eof_song->tags) ? eof_song->tags->loading_text : eof_etext6;
+			long st_delay = (eof_song && eof_song->tags) ? eof_song->tags->ogg[0].midi_offset : atol(eof_etext4);
+			char st_diff[16] = {0};
+			if(eof_song && eof_song->tags) { if(eof_song->tags->difficulty != 0xFF) snprintf(st_diff, sizeof(st_diff), "%lu", eof_song->tags->difficulty); }
+			else snprintf(st_diff, sizeof(st_diff), "%s", eof_etext7);
+			int sp_lyrics = (eof_song && eof_song->tags) ? (eof_song->tags->lyrics ? 1 : 0) : 0;
+			int sp_hopo = (eof_song && eof_song->tags) ? (eof_song->tags->eighth_note_hopo ? 1 : 0) : 0;
+			int sp_fhp_pg = (eof_song && eof_song->tags) ? (eof_song->tags->eof_fret_hand_pos_1_pg ? 1 : 0) : 0;
+			int sp_fhp_pb = (eof_song && eof_song->tags) ? (eof_song->tags->eof_fret_hand_pos_1_pb ? 1 : 0) : 0;
+			int sp_acc_ts = (eof_song && eof_song->tags) ? (eof_song->tags->accurate_ts ? 1 : 0) : 0;
+			int sp_foflc = (eof_song && eof_song->tags) ? (eof_song->tags->foflc_export_without_pitch_shifts ? 1 : 0) : 0;
+			fprintf(f, "Songtitle=%s
+Artist=%s
+Album=%s
+
+[SongProperties]
+", st_title, st_artist, st_album);
+			fprintf(f, "Songtitle=%s
+Artist=%s
+Charter=%s
+Album=%s
+Genre=%s
+", st_title, st_artist, st_charter, st_album, st_genre);
+			fprintf(f, "TrackNumber=%s
+Delay=%ld
+Year=%s
+Diff=%s
+", st_tracknum, st_delay, st_year, st_diff);
+			fprintf(f, "SongComment=%s
+Lyrics=%d
+EighthNoteHOPO=%d
+", st_comment, sp_lyrics, sp_hopo);
+			fprintf(f, "UseFretHandPos1ProG=%d
+UseFretHandPos1ProB=%d
+", sp_fhp_pg, sp_fhp_pb);
+			fprintf(f, "UseAccurateTimeSignatures=%d
+FoFLCExportWithoutPitchShifts=%d
+", sp_acc_ts, sp_foflc);
 			fclose(f);
 		}
 	}
@@ -468,6 +506,26 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 void eof_cdlc_on_song_open(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
 void eof_cdlc_on_song_save(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[15][0]) { eof_cdlc_today_str(cdlc_tbufs[15], 510); eof_cdlc_meta_rw(NULL, 1); } }
 void eof_cdlc_on_project_create(void) { eof_cdlc_meta_rw(NULL, 0); if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510); if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510); eof_cdlc_meta_rw(NULL, 1); }
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 01:23 CET] Log imported GP file and matched tracks into Description
+void eof_cdlc_append_gp_import(const char *gp_fn, unsigned long gp_idx, const char *gp_track_name, const char *eof_track_name) {
+	char entry[256];
+	const char *base = gp_fn ? strrchr(gp_fn, '/') : NULL;
+	const char *bwin = gp_fn ? strrchr(gp_fn, '\\') : NULL;
+	if(bwin && (!base || bwin > base)) base = bwin;
+	base = base ? base + 1 : (gp_fn ? gp_fn : "");
+	if(!base[0]) return;
+	eof_cdlc_meta_rw(NULL, 0);
+	snprintf(entry, sizeof(entry), "%s: GP Track %lu (%s) -> %s",
+		base, gp_idx + 1, (gp_track_name && gp_track_name[0]) ? gp_track_name : "Unnamed",
+		(eof_track_name && eof_track_name[0]) ? eof_track_name : "Unknown");
+	if(!strstr(cdlc_tbufs[10], entry)) {
+		size_t cur = strlen(cdlc_tbufs[10]);
+		if(cur > 0 && cur + 2 < 510) { strcat(cdlc_tbufs[10], "; "); cur += 2; }
+		if(cur < 510) strncat(cdlc_tbufs[10], entry, 510 - cur);
+		eof_cdlc_meta_rw(NULL, 1);
+	}
+}
+// [END Gemini4Hydrogen&catara | 2026-11-30 01:23 CET]
 DIALOG eof_cdlc_metadata_dialog[] = {
 	{ eof_window_proc, 0, 0, 820, 460, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (29 Fields)", NULL, NULL },
 	{ d_agup_text_proc, 12, 30, 166, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
