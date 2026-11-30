@@ -431,6 +431,7 @@ char eof_last_snap_mode = EOF_SNAP_OFF;
 int eof_snap_interval = 1;
 char eof_custom_snap_measure = 0;	//Boolean: The user set a custom grid snap interval defined in measures instead of beats
 char eof_notes_panel_wants_grid_snap_data = 0;	//Set to true if any macros in the active notes panel require eof_song_highlight_non_grid_snapped_notes() to be used to maintain the EOF_NOTE_TFLAG_HIGHLIGHT flags for notes
+char eof_grid_snap_data_generated = 0;	//Reset when the out of grid snap temporary flags are removed, when an undo state is made or conditions otherwise invalidate this temporary flag's existing application, set to 1 when it is applied
 
 char          eof_hopo_view = EOF_HOPO_RF;
 
@@ -1486,6 +1487,7 @@ void eof_prepare_undo(int type)
 		}
 //		allegro_message("backup saved\n%s", eof_temp_filename);
 	}
+	eof_grid_snap_data_generated = 0;		//Assume that any chart alteration could have invalidated any existing grid snap temporary flag status for existing notes
 }
 
 long eof_get_previous_note(long cnote, int function)
@@ -2631,8 +2633,6 @@ void eof_read_global_keys(void)
 		/* decrease tempo by .01BPM (SHIFT+CTRL+-) */
 		if(eof_key_code == KEY_MINUS)	//Use the scan code because CTRL+- cannot be reliably detected via ASCII value
 		{
-			int updated = 0;
-
 			if(KEY_EITHER_SHIFT)
 			{	//If SHIFT is held
 				eof_shift_used = 1;	//Track that the SHIFT key was used
@@ -2646,7 +2646,6 @@ void eof_read_global_keys(void)
 				}
 				eof_menu_beat_adjust_bpm(tempochange);
 				eof_use_key();
-				updated = 1;
 			}
 			else
 			{	//If SHIFT is not held
@@ -2656,12 +2655,7 @@ void eof_read_global_keys(void)
 					eof_menu_beat_adjust_bpm(tempochange);
 
 					eof_use_key();
-					updated = 1;
 				}
-			}
-			if(updated && (eof_song->tags->highlight_unsnapped_notes || eof_notes_panel_wants_grid_snap_data))
-			{	//If one of the valid shortcuts for this command (ie. not CTRL+-) was intercepted, and unsnapped notes are to be highlighted or tracked for the notes panel
-				eof_song_reapply_all_dynamic_highlighting();
 			}
 		}
 
@@ -2670,8 +2664,6 @@ void eof_read_global_keys(void)
 		/* increase tempo by .01BPM (SHIFT+CTRL+(plus)) */
 		if(eof_key_code == KEY_EQUALS)	//Use the scan code because CTRL+= cannot be reliably detected via ASCII value
 		{
-			int updated = 0;
-
 			if(KEY_EITHER_SHIFT)
 			{	//If SHIFT is held
 				eof_shift_used = 1;	//Track that the SHIFT key was used
@@ -2685,7 +2677,6 @@ void eof_read_global_keys(void)
 				}
 				eof_menu_beat_adjust_bpm(tempochange);
 				eof_use_key();
-				updated = 1;
 			}
 			else
 			{	//The SHIFT key is not held
@@ -2694,12 +2685,7 @@ void eof_read_global_keys(void)
 					tempochange = 1.0;
 					eof_menu_beat_adjust_bpm(tempochange);
 					eof_use_key();
-					updated = 1;
 				}
-			}
-			if(updated && (eof_song->tags->highlight_unsnapped_notes || eof_notes_panel_wants_grid_snap_data))
-			{	//If one of the valid shortcuts for this command (ie. not CTRL++) was intercepted, and unsnapped notes are to be highlighted or tracked for the notes panel
-				eof_song_reapply_all_dynamic_highlighting();
 			}
 		}
 	}//If a song is loaded
@@ -3213,6 +3199,7 @@ void eof_render_info_window(void)
 
 	if(!eof_info_panel)
 	{	//If the info panel isn't properly initialized
+		eof_log("!Information panel is not initialized, disabling.", 1);
 		eof_disable_info_panel = 1;		//Properly disable the panel
 		return;
 	}
@@ -5553,6 +5540,14 @@ int eof_initialize(int argc, char * argv[])
 		eof_enable_notes_panel = 0;	//Toggle this because the function call below will toggle it back to on
 		(void) eof_display_notes_panel();
 	}
+
+	//Display the waveform graph automatically if enabled by preference
+	if(eof_auto_show_waveform && eof_song_loaded)
+	{	//If the user preference is enabled and a project was loaded
+		eof_log("\tAuto-creating waveform", 1);
+		(void) eof_menu_song_waveform();	//Toggle the waveform graph on
+	}
+
 	#ifdef ALLEGRO_LEGACY
 		eof_set_up_native_menus(eof_main_menu);
 	#endif
@@ -5860,12 +5855,6 @@ void eof_init_after_load(char initaftersavestate)
 	///Lyric line fixes
 	eof_sort_and_merge_overlapping_sections(eof_song->vocal_track[0]->line, &eof_song->vocal_track[0]->lines);	//Sort and remove overlapping lyric lines
 	eof_check_and_log_lyric_line_errors(eof_song, 0);
-
-	if(!initaftersavestate && eof_auto_show_waveform)
-	{	//If the user preference was to automatically enable the waveform graph upon loading/creating a project
-		eof_log("\tAuto-creating waveform", 1);
-		(void) eof_menu_song_waveform();	//Toggle the waveform graph on
-	}
 
 	eof_log("\tInitialization after load complete", 1);
 }

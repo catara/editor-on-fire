@@ -885,13 +885,14 @@ void eof_adjust_note_length(EOF_SONG * sp, unsigned long track, unsigned long am
 	//If amount is 0, then the notes are adjusted by the current grid snap value
 	//If halve is nonzero, and amount is 0, notes are adjusted by HALF of the current grid snap value
 	//An undo state is only created if at least one note's length is altered
-long eof_get_note_max_length(EOF_SONG *sp, unsigned long track, unsigned long note, char enforcegap);
+long eof_get_note_max_length(EOF_SONG *sp, unsigned long track, unsigned long note, char enforcegap, char forcelinknext);
 	//Determines the maximum valid length for the specified note by comparing its position to the next note that marks the threshold,
 	//minus the configured minimum distance between notes (if enforcegap is nonzero).  If the specified note is a crazy note, the threshold
 	//is based on the position of the next note in the same track difficulty that uses any gems on the same lane, otherwise it's based on
 	//that of the next note in the track difficulty.
 	///Assumes that notes are sorted
 	//enforcegap should be given as nonzero unless the note has linknext status, which forces a mandatory distance between notes to be ignored
+	//forcelinknext should be given as nonzero if the calling function determined the pro guitar note has linknext status through tech notes, since this function doesn't check tech notes
 	//0 is returned on error, LONG_MAX is returned if there is no note that follows (indicating the note's length is only limited by its variable capacity)
 unsigned long eof_get_effective_minimum_note_distance(EOF_SONG *sp, unsigned long track, unsigned long notenum);
 	//Examines the specified note and determines the effective minimum note distance between this note and the next,
@@ -1207,12 +1208,13 @@ void eof_unflatten_difficulties(EOF_SONG *sp, unsigned long track);
 
 void eof_hightlight_all_notes_above_fret_number(EOF_SONG *sp, unsigned long track, unsigned char fretnum);
 	//Sets the highlight status on all notes in the specified track that use any fret higher than the specified number, using eof_note_get_highest_fret() to check all normal and tech notes
-void eof_track_remove_highlighting(EOF_SONG *sp, unsigned long track, char function);
+void eof_track_remove_highlighting(EOF_SONG *sp, unsigned long track, unsigned char function);
 	//Removes the highlight status on all notes (and tech notes if applicable) in the specified track
 	//If track is the active track, also clears the the difficulty-specific highlight status arrays (eof_track_diff_highlighted_status[] and eof_track_diff_highlighted_tech_note_status[] which would need to be rebuilt by eof_detect_difficulties() later)
-	//If function is 0, the permanent highlight flag (EOF_NOTE_FLAG_HIGHLIGHT) is removed from the notes
-	//If function is 1, the temporary highlight flag (EOF_NOTE_TFLAG_HIGHLIGHT) is removed from the notes
-	//If function is any other value, both highlight flags are removed from the notes
+	//function is a bitmask specifying which highlighting flags to clear:
+	//	If function & 1 is nonzero, the permanent highlight flag (EOF_NOTE_FLAG_HIGHLIGHT) is removed from the notes
+	//	If function & 2 is nonzero, the non grid-snapped temporary highlight flag (EOF_NOTE_TFLAG_HIGHLIGHT) is removed from the notes
+	//	If function & 4 is nonzero, the in-arpeggio temporary highlight flag (EOF_NOTE_TFLAG_HIGHLIGHT2) is removed from the notes
 
 extern SAMPLE *eof_export_audio_time_range_sample;
 void eof_export_audio_time_range(ALOGG_OGG * ogg, double start_time, double end_time, const char * fn);
