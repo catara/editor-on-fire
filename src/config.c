@@ -2,6 +2,9 @@
 #include <ctype.h>	//For isdigit(), isspace()
 #include <math.h>	//For sqrt()
 #include "config.h"
+// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 11:42 CET]
+int eof_cataras_ignoresavewarning = 1;
+// [END Gemini4Hydrogen&catara | 2026-11-30 11:42 CET]
 #include "main.h"
 #include "mix.h"
 #include "midi.h"	//For drum velocity definitions
@@ -290,6 +293,7 @@ void eof_load_config(char * fn)
 	eof_convert_measure_note_gap = get_config_int("preferences", "eof_convert_measure_note_gap", 1);
 	eof_auto_show_waveform = get_config_int("preferences", "eof_auto_show_waveform", 0);
 	// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 03:28 CET] Default Rocksmith focus to enabled (1)
+	eof_cataras_ignoresavewarning = get_config_int("preferences", "cataras-ignoresavewarning", 1);
 	eof_rocksmith_focus = get_config_int("preferences", "eof_rocksmith_focus", 1);
 	// [END Gemini4Hydrogen&catara | 2026-11-26 03:28 CET]
 	eof_render_2_lyric_preview_lines = get_config_int("preferences", "eof_render_2_lyric_preview_lines", 0);
@@ -863,6 +867,7 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_last_new_event_track_specific_status", eof_last_new_event_track_specific_status);
 	set_config_int("preferences", "eof_convert_measure_note_gap", eof_convert_measure_note_gap);
 	set_config_int("preferences", "eof_auto_show_waveform", eof_auto_show_waveform);
+	set_config_int("preferences", "cataras-ignoresavewarning", eof_cataras_ignoresavewarning);
 	set_config_int("preferences", "eof_rocksmith_focus", eof_rocksmith_focus);
 	set_config_int("preferences", "eof_render_2_lyric_preview_lines", eof_render_2_lyric_preview_lines);
 	set_config_int("preferences", "eof_render_grid_lines", eof_render_grid_lines);
