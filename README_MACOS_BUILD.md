@@ -3,7 +3,7 @@
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
 - **Current Version:** `v0.1.63.20261130-0050` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
-- **Last Updated:** 2026-11-30 01:23 CET
+- **Last Updated:** 2026-11-30 11:35 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
 
@@ -50,6 +50,7 @@
 4. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
    - **Auto-Load Last Project:** Saves the active `.eof` path to `~/Library/Application Support/EOF/last_song.txt` on exit and re-opens it automatically on next launch if no CLI argument is passed.
    - **Session & Dual-Lane State Persistence (`[autoload_state]` in `eof.cfg`):** Saves and restores active primary track (`track1`, falling back to `PART REAL_BASS`), secondary piano roll state & track (`second_piano_roll`, `track2`), and playback speed (`playback_speed`) across launches on the **1st difficulty (`0`)**.
+   - **Suppress Non-Alphanumeric RS Section/Phrase Save Warning (`cataras-ignoresavewarning` in `eof.cfg`, `src/menu/file.c`, `src/config.c`):** When `cataras-ignoresavewarning = 1` under `[preferences]` in `eof.cfg`, skips the `Warning (RS): At least one RS section/phrase has a non alphanumeric character... Cancel save?` prompt on save without moving the cursor.
    - **Keep `File > Default INI settings` Visible in Rocksmith Focus (`src/menu/file.c`):** Prevents `Rocksmith focus` from hiding `File > Default INI settings` so `charter = catara` and custom default `song.ini` tags remain accessible.
    - **Persistent `eof.cfg`:** Automatically backs up `Contents/Resources/eof/eof.cfg` to `~/Library/Application Support/EOF/eof.cfg` before rebuilding and restores it afterward.
 

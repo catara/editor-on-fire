@@ -4551,7 +4551,9 @@ int eof_save_helper_checks(void)
 
 
 	/* check for RS phrases and RS sections that have non alphanumeric characters in their name */
-	if(pg_notes_present && (eof_write_rs_files || eof_write_rs2_files))
+	// [BEGIN Gemini4Hydrogen&catara | 2026-11-30 11:35 CET] Skip RS non-alphanumeric section/phrase save warning if cataras-ignoresavewarning=1
+	if(!eof_cataras_ignoresavewarning && pg_notes_present && (eof_write_rs_files || eof_write_rs2_files))
+	// [END Gemini4Hydrogen&catara | 2026-11-30 11:35 CET]
 	{	//If there are any pro guitar/bass notes and the user wants to save Rocksmith capable files
 		char warn = 0;
 		unsigned char original_eof_2d_render_top_option = eof_2d_render_top_option;	//Back up the user's preference
