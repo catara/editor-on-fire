@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.70.20261130-1245` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.71.20261130-1314` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -195,3 +195,4 @@ open ~/Desktop/EOF-XQuartz.app
 2. **Log out & back in:** Log out of macOS (or reboot) once after installing so the `DISPLAY` launch agent is registered.
 3. **Allow container connections:** Open **XQuartz -> Settings (`Cmd + ,`) -> Security** and check **Allow connections from network clients**, then restart XQuartz.
 4. **Clipboard sync (recommended):** Under **XQuartz -> Settings -> Pasteboard**, enable **Update Pasteboard when CLIPBOARD changes** so macOS `Cmd+C` works with EOF `Paste` buttons.
+| `v0.1.71.20261130-1314` | 2026-11-30 13:14 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |

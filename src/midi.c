@@ -4,6 +4,7 @@
 #include "note.h"
 #include "beat.h"
 #include "midi.h"
+extern int eof_cataras_ignoresavewarning;
 #include "midi_data_import.h"
 #include "midi_import.h"	//For eof_parse_var_len()
 #include "mix.h"	//For eof_set_seek_position()
@@ -4505,7 +4506,7 @@ void eof_check_vocals(EOF_SONG* sp, char *fixvoxpitches, char *fixvoxphrases)
 			eof_pen_visible = 0;
 			eof_show_mouse(screen);
 			eof_clear_input();
-			if(alert(NULL, "Write pitchless lyrics as playable freestyle?", NULL, "&Yes", "&No", 'y', 'n') == 1)
+			if(eof_cataras_ignoresavewarning || alert(NULL, "Write pitchless lyrics as playable freestyle?", NULL, "&Yes", "&No", 'y', 'n') == 1)
 			{	//If user opts to have the lyrics corrected, update the fixvoxpitches variable
 				*fixvoxpitches = 1;
 			}
@@ -4526,7 +4527,7 @@ void eof_check_vocals(EOF_SONG* sp, char *fixvoxpitches, char *fixvoxphrases)
 			eof_pen_visible = 0;
 			eof_show_mouse(screen);
 			eof_clear_input();
-			if(alert(NULL, "Add MIDI phrases for lyrics/percussions not in lyric phrases?", NULL, "&Yes", "&No", 'y', 'n') == 1)
+			if(eof_cataras_ignoresavewarning || alert(NULL, "Add MIDI phrases for lyrics/percussions not in lyric phrases?", NULL, "&Yes", "&No", 'y', 'n') == 1)
 			{	//If user opts to have missing lyric phrases inserted
 				*fixvoxphrases = 1;
 			}
