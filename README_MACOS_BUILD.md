@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.104.20261213-1522` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.105.20261213-1555` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -260,3 +260,4 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.102.20261207-0321` | 2026-12-07 03:21 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_ogg_arg.sh,../apply_utf8_lyric_fix.sh,../build.sh,menu/song.c.bak |
 | `v0.1.103.20261207-0328` | 2026-12-07 03:28 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
 | `v0.1.104.20261213-1522` | 2026-12-13 15:22 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.105.20261213-1555` | 2026-12-13 15:55 | macOS Cocoa arm64 | ../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
