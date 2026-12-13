@@ -64,7 +64,7 @@ void set_default_controller_config(void)
 	eof_drums.delay = 0;
 }
 
-char eof_dlcm_mac[1024]="~/t/0", eof_dlcm_pc[1024]="C:\\t\\0", eof_dlcm_remote[1024]="\\\\192.168.1.100\\t\\0", eof_dlcm_nas[1024]="\\\\192.168.1.33\\t\\0", eof_dlcm_temppath[1024]="/Volumes/Kits_Software/t/0";
+char eof_dlcm_mac[1024]="~/t/0", eof_dlcm_pc[1024]="C:\\t\\0", eof_dlcm_remote[1024]="\\\\192.168.1.100\\t\\0", eof_dlcm_nas[1024]="\\\\192.168.1.33\\t\\0", eof_dlcm_temppath[1024]="/Volumes/Kits_Software/0/0_intheworks";
 void eof_load_config(char * fn)
 {
 	char gp_drum_mappings[1024] = {0};
@@ -403,7 +403,7 @@ void eof_load_config(char * fn)
 	(void) ustrzcpy(eof_dlcm_pc, sizeof(eof_dlcm_pc), get_config_string("paths", "dlcm_PC", "C:\\t\\0"));
 	(void) ustrzcpy(eof_dlcm_remote, sizeof(eof_dlcm_remote), get_config_string("paths", "dlcm_Remote", "\\\\192.168.1.100\\t\\0"));
 	(void) ustrzcpy(eof_dlcm_nas, sizeof(eof_dlcm_nas), get_config_string("paths", "dlcm_NAS", "\\\\192.168.1.33\\t\\0"));
-	(void) ustrzcpy(eof_dlcm_temppath, sizeof(eof_dlcm_temppath), get_config_string("paths", "dlcm_TempPath", "/Volumes/Kits_Software/t/0"));
+	(void) ustrzcpy(eof_dlcm_temppath, sizeof(eof_dlcm_temppath), get_config_string("paths", "dlcm_TempPath", "/Volumes/Kits_Software/0/0_intheworks"));
 
 	/* read editor settings */
 	(void) ustrzcpy(eof_last_frettist, sizeof(eof_last_frettist), get_config_string("editor", "frettist", ""));

@@ -442,6 +442,9 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 		for(i = 0; i < 21; i++) {
 			const char *val = get_config_string("CDLC", tkeys[i], "");
 			if(!val[0] && legacy[i][0]) val = get_config_string("CDLC", legacy[i], "");
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 17:05 CET] Default empty Version to eof_default_version (0.1)
+			if(!val[0] && i == 0) val = (eof_default_version[0] ? eof_default_version : "0.1");
+// [END Gemini4Hydrogen&catara | 2026-12-13 17:05 CET]
 			if(!val[0] && i == 2) val = eof_filename;
 			if(!val[0] && i == 18) val = dt;
 			if(!val[0] && i == 19) val = da;
@@ -608,7 +611,9 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_text_proc, 12, 366, 166, 12, 0, 0, 0, 0, 0, 0, "PackageDetails", NULL, NULL },
 	{ eof_edit_proc, 188, 362, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[16], NULL, NULL },
 	{ d_agup_push_proc, 424, 362, 44, 18, 0, 0, 0, 0, 16, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
-	{ d_agup_text_proc, 12, 387, 166, 12, 0, 0, 0, 0, 0, 0, "CF_Author", NULL, NULL },
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 17:05 CET]
+	{ d_agup_text_proc, 12, 387, 166, 12, 0, 0, 0, 0, 0, 0, "CF/RB/GP_Author", NULL, NULL },
+	// [END Gemini4Hydrogen&catara | 2026-12-13 17:05 CET]
 	{ eof_edit_proc, 188, 383, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[17], NULL, NULL },
 	{ d_agup_push_proc, 424, 383, 44, 18, 0, 0, 0, 0, 17, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
 	{ d_agup_check_proc, 608, 26, 198, 16, 0, 0, 0, 0, 1, 0, "SaveInVerisonInfo", NULL, NULL },
