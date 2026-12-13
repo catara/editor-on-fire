@@ -255,7 +255,7 @@ static bool update_native_menu(int m)
 		}
 		if(a4_menu_item_data[m].menu_item->flags & D_SELECTED)
 		{
-			new_flags |= ALLEGRO_MENU_ITEM_CHECKED;
+			new_flags |= ALLEGRO_MENU_ITEM_CHECKBOX | ALLEGRO_MENU_ITEM_CHECKED;
 		}
 		al_set_menu_item_flags(native_menu[0], m, new_flags);
 		update = true;

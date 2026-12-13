@@ -245,6 +245,97 @@ DEBUG_DUMP_LYRICS();
 	return 1;	 		//Return finished EOF lyric structure
 }
 
+static void eof_sanitize_utf8_lyrics(char *str)
+{
+	unsigned char *src;
+	unsigned char *dst;
+
+	if(!str)
+		return;
+
+	src = (unsigned char *)str;
+	dst = (unsigned char *)str;
+
+	/* Strip UTF-8 BOM (EF BB BF) if present */
+	if(src[0] == 0xEF && src[1] == 0xBB && src[2] == 0xBF)
+	{
+		src += 3;
+	}
+
+	while(*src)
+	{
+		/* 3-byte UTF-8 punctuation (E2 80 XX) */
+		if(src[0] == 0xE2 && src[1] == 0x80 && src[2] != '\0')
+		{
+			switch(src[2])
+			{
+				case 0x98: /* Left single quote */
+				case 0x99: /* Right single quote / smart apostrophe */
+				case 0x9A: /* Single low-9 quote */
+					*dst++ = '\'';
+					src += 3;
+					continue;
+				case 0x9C: /* Left double quote */
+				case 0x9D: /* Right double quote */
+				case 0x9E: /* Double low-9 quote */
+					*dst++ = '"';
+					src += 3;
+					continue;
+				case 0x93: /* En dash */
+				case 0x94: /* Em dash */
+					*dst++ = '-';
+					src += 3;
+					continue;
+				case 0xA6: /* Horizontal ellipsis */
+					*dst++ = '.';
+					*dst++ = '.';
+					*dst++ = '.';
+					src += 3;
+					continue;
+			}
+		}
+		/* 2-byte UTF-8 NBSP (C2 A0) */
+		else if(src[0] == 0xC2 && src[1] == 0xA0)
+		{
+			*dst++ = ' ';
+			src += 2;
+			continue;
+		}
+		/* 2-byte UTF-8 Latin-1 Supplement (C3 XX) for Rocksmith XML compatibility */
+		else if(src[0] == 0xC3 && src[1] != '\0')
+		{
+			char rep = 0;
+			switch(src[1])
+			{
+				case 0x80: case 0x81: case 0x82: case 0x83: case 0x84: case 0x85: rep = 'A'; break;
+				case 0x87: rep = 'C'; break;
+				case 0x88: case 0x89: case 0x8A: case 0x8B: rep = 'E'; break;
+				case 0x8C: case 0x8D: case 0x8E: case 0x8F: rep = 'I'; break;
+				case 0x91: rep = 'N'; break;
+				case 0x92: case 0x93: case 0x94: case 0x95: case 0x96: case 0x98: rep = 'O'; break;
+				case 0x99: case 0x9A: case 0x9B: case 0x9C: rep = 'U'; break;
+				case 0x9D: rep = 'Y'; break;
+				case 0xA0: case 0xA1: case 0xA2: case 0xA3: case 0xA4: case 0xA5: rep = 'a'; break;
+				case 0xA7: rep = 'c'; break;
+				case 0xA8: case 0xA9: case 0xAA: case 0xAB: rep = 'e'; break;
+				case 0xAC: case 0xAD: case 0xAE: case 0xAF: rep = 'i'; break;
+				case 0xB1: rep = 'n'; break;
+				case 0xB2: case 0xB3: case 0xB4: case 0xB5: case 0xB6: case 0xB8: rep = 'o'; break;
+				case 0xB9: case 0xBA: case 0xBB: case 0xBC: rep = 'u'; break;
+				case 0xBD: case 0xBF: rep = 'y'; break;
+			}
+			if(rep)
+			{
+				*dst++ = rep;
+				src += 2;
+				continue;
+			}
+		}
+		*dst++ = *src++;
+	}
+	*dst = '\0';
+}
+
 int EOF_TRANSFER_FROM_LC(EOF_VOCAL_TRACK * tp, unsigned dest_set, struct _LYRICSSTRUCT_ * lp)
 {
 	struct Lyric_Line *curline;	//Conductor of the lyric line linked list
@@ -299,6 +390,8 @@ int EOF_TRANSFER_FROM_LC(EOF_VOCAL_TRACK * tp, unsigned dest_set, struct _LYRICS
 			else
 			{	//ustrcpy() should be avoided for this purpose because it drops extended ASCII characters
 				(void) strncpy(temp->text, curpiece->lyric, sizeof(temp->text) - 1);
+				temp->text[sizeof(temp->text) - 1] = '\0';
+				eof_sanitize_utf8_lyrics(temp->text);
 			}
 
 			if((curpiece->next == NULL) && startfound)

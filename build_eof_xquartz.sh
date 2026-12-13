@@ -135,3 +135,12 @@ if os.path.exists(rf):
 print(f"Updated README_MACOS_BUILD.md -> {ver}")
 '
 # [END gemini&catara]
+
+# [BEGIN Gemini4Hydrogen&catara | 2026-12-05 23:38 CET] Launch built app when --run is passed
+for arg in "$@"; do
+  if [ "$arg" = "--run" ]; then
+    echo "Launching built app (--run)..."
+    killall -9 eof 2>/dev/null || true; open "$HOME/Desktop/EOF-XQuartz.app"
+  fi
+done
+# [END Gemini4Hydrogen&catara | 2026-12-05 23:38 CET]

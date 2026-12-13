@@ -1,5 +1,11 @@
 #include <unistd.h>
 char eof_stemroller_path[512] = "";
+char eof_stemroller_pc_path[512] = "";
+char eof_ultrastar_creator_path[512] = "";
+char eof_ultrastar_creator_pc_path[512] = "";
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-05 23:38 CET] Default initial project Version placeholder (0.1)
+char eof_default_version[64] = "0.1";
+// [END Gemini4Hydrogen&catara | 2026-12-05 23:38 CET]
 #include <allegro.h>
 #include <ctype.h>	//For isdigit(), isspace()
 #include <math.h>	//For sqrt()
@@ -301,6 +307,10 @@ void eof_load_config(char * fn)
 			? "/Applications/Rocksmith/StemRoller.app" : "/Applications/StemRoller.app";
 		const char *sr_cfg = get_config_string("preferences", "stemroller_path", sr_def);
 		snprintf(eof_stemroller_path, sizeof(eof_stemroller_path), "%s", sr_cfg ? sr_cfg : sr_def);
+		snprintf(eof_stemroller_pc_path, sizeof(eof_stemroller_pc_path), "%s", get_config_string("preferences", "stemroller_pc_path", "C:\\Programs\\StemRoller\\StemRoller.exe"));
+		snprintf(eof_ultrastar_creator_path, sizeof(eof_ultrastar_creator_path), "%s", get_config_string("preferences", "ultrastar_creator_path", "/Applications/Rocksmith/UltraStar-Creator.app"));
+		snprintf(eof_ultrastar_creator_pc_path, sizeof(eof_ultrastar_creator_pc_path), "%s", get_config_string("preferences", "ultrastar_creator_pc_path", "C:\\Programs\\UltraStar Creator\\usc.exe"));
+		snprintf(eof_default_version, sizeof(eof_default_version), "%s", get_config_string("preferences", "default_version", "0.1"));
 	}
 	eof_rocksmith_focus = get_config_int("preferences", "eof_rocksmith_focus", 1);
 	// [END Gemini4Hydrogen&catara | 2026-11-26 03:28 CET]
@@ -877,6 +887,10 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_auto_show_waveform", eof_auto_show_waveform);
 	set_config_int("preferences", "cataras-ignoresavewarning", eof_cataras_ignoresavewarning);
 	set_config_string("preferences", "stemroller_path", eof_stemroller_path);
+	set_config_string("preferences", "stemroller_pc_path", eof_stemroller_pc_path);
+	set_config_string("preferences", "ultrastar_creator_path", eof_ultrastar_creator_path);
+	set_config_string("preferences", "ultrastar_creator_pc_path", eof_ultrastar_creator_pc_path);
+	set_config_string("preferences", "default_version", eof_default_version);
 	set_config_int("preferences", "eof_rocksmith_focus", eof_rocksmith_focus);
 	set_config_int("preferences", "eof_render_2_lyric_preview_lines", eof_render_2_lyric_preview_lines);
 	set_config_int("preferences", "eof_render_grid_lines", eof_render_grid_lines);

@@ -195,15 +195,15 @@ MENU eof_filtered_track_menu[EOF_SCRATCH_MENU_SIZE];	//This will be built by eof
 
 MENU eof_track_rocksmith_arrangement_menu[] =
 {
-	{"&Undefined", eof_track_rocksmith_arrangement_undefined, NULL, 0, NULL},
-	{"&Combo", eof_track_rocksmith_arrangement_combo, NULL, 0, NULL},
-	{"&Rhythm", eof_track_rocksmith_arrangement_rhythm, NULL, 0, NULL},
-	{"&Lead", eof_track_rocksmith_arrangement_lead, NULL, 0, NULL},
-	{"&Bass", eof_track_rocksmith_arrangement_bass, NULL, 0, NULL},
+	{"&Undefined", eof_track_rocksmith_arrangement_undefined, NULL, D_USER, NULL},
+	{"&Combo", eof_track_rocksmith_arrangement_combo, NULL, D_USER, NULL},
+	{"&Rhythm", eof_track_rocksmith_arrangement_rhythm, NULL, D_USER, NULL},
+	{"&Lead", eof_track_rocksmith_arrangement_lead, NULL, D_USER, NULL},
+	{"&Bass", eof_track_rocksmith_arrangement_bass, NULL, D_USER, NULL},
 	{"", NULL, NULL, 0, NULL},
-	{"&Normal", eof_menu_track_rs_normal_arrangement, NULL, 0, NULL},
-	{"B&Onus", eof_menu_track_rs_bonus_arrangement, NULL, 0, NULL},
-	{"&Alternate", eof_menu_track_rs_alternate_arrangement, NULL, 0, NULL},
+	{"&Normal", eof_menu_track_rs_normal_arrangement, NULL, D_USER, NULL},
+	{"&Bonus", eof_menu_track_rs_bonus_arrangement, NULL, D_USER, NULL},
+	{"&Alternate", eof_menu_track_rs_alternate_arrangement, NULL, D_USER, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -293,11 +293,11 @@ void eof_prepare_track_menu(void)
 			{	//For each of the arrangement types
 				if(eof_song->pro_guitar_track[tracknum]->arrangement == i)
 				{	//If the active track is set to this arrangement type
-					eof_track_rocksmith_arrangement_menu[i].flags = D_SELECTED;	//Check it
+					eof_track_rocksmith_arrangement_menu[i].flags = D_USER | D_SELECTED;	//Check it
 				}
 				else
 				{	//Otherwise uncheck it
-					eof_track_rocksmith_arrangement_menu[i].flags = 0;
+					eof_track_rocksmith_arrangement_menu[i].flags = D_USER;
 				}
 			}
 			if(!eof_write_rs_files)
@@ -305,18 +305,18 @@ void eof_prepare_track_menu(void)
 				eof_track_rocksmith_arrangement_menu[1].flags |= D_DISABLED;	//Disable the "Combo" arrangement type option
 			}
 
-			eof_track_rocksmith_arrangement_menu[6].flags = eof_track_rocksmith_arrangement_menu[7].flags = eof_track_rocksmith_arrangement_menu[8].flags = 0;
+			eof_track_rocksmith_arrangement_menu[6].flags = eof_track_rocksmith_arrangement_menu[7].flags = eof_track_rocksmith_arrangement_menu[8].flags = D_USER;
 			if(eof_song->track[eof_selected_track]->flags & EOF_TRACK_FLAG_RS_BONUS_ARR)
 			{	//If the active track has the RS bonus arrangement flag
-				eof_track_rocksmith_arrangement_menu[7].flags = D_SELECTED;	//Track>Rocksmith>Arrangement type>Bonus
+				eof_track_rocksmith_arrangement_menu[7].flags = D_USER | D_SELECTED;	//Track>Rocksmith>Arrangement type>Bonus
 			}
 			else if(eof_song->track[eof_selected_track]->flags & EOF_TRACK_FLAG_RS_ALT_ARR)
 			{	//If the active track has the RS alternate arrangement flag
-				eof_track_rocksmith_arrangement_menu[8].flags = D_SELECTED;	//Track>Rocksmith>Arrangement type>Alternate
+				eof_track_rocksmith_arrangement_menu[8].flags = D_USER | D_SELECTED;	//Track>Rocksmith>Arrangement type>Alternate
 			}
 			else
 			{	//The active track is a normal RS arrangement
-				eof_track_rocksmith_arrangement_menu[6].flags = D_SELECTED;	//Track>Rocksmith>Arrangement type>Normal
+				eof_track_rocksmith_arrangement_menu[6].flags = D_USER | D_SELECTED;	//Track>Rocksmith>Arrangement type>Normal
 			}
 		}
 		else
@@ -3085,6 +3085,8 @@ int eof_track_rocksmith_arrangement_set(unsigned char num)
 		eof_song->track[eof_selected_track]->flags &= ~EOF_TRACK_FLAG_RS_PICKED_BASS;	//Clear the picked bass flag
 	}
 	eof_build_arrangement_string(eof_song, eof_selected_track);	//Track the last-set arrangement type for this track to store in the config file
+	eof_prepare_track_menu();
+	eof_update_native_menus();
 	return 1;
 }
 

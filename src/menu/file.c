@@ -4717,7 +4717,7 @@ int eof_save_helper_checks(void)
 						phrasechange = 1;	//This beat indicates a phrase change
 				}
 
-				if(sectionchange || phrasechange)
+				if(!eof_cataras_ignoresavewarning && (sectionchange || phrasechange))
 				{	//If the section or phrase changes during the course of the note
 					eof_2d_render_top_option = 9;					//Change the user preference to render RS phrases and sections at the top of the piano roll
 					eof_seek_and_render_position(ctr, tp->note[ctr2]->type, tp->note[ctr2]->pos);	//Render the track so the user can see where the correction needs to be made

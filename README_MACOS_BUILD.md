@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.73.20261130-1802` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.104.20261213-1522` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -213,6 +213,14 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.69.20261130-1238` | 2026-11-30 12:38 | macOS Cocoa arm64 | Reposition `Song Title`, `Artist`, and `Album` `Paste` buttons above their input boxes in `Song Properties` so they never disappear on redraw. |
 | `v0.1.70.20261130-1245` | 2026-11-30 12:45 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
 
+### Recent Fork Additions (2026-12-05 23:38 CET)
+- **Native Cocoa Arrangement Checkmarks (`src/menu/track.c`):** Added `D_USER` toggleable flags to all items in `eof_track_rocksmith_arrangement_menu` (`Undefined`, `Combo`, `Rhythm`, `Lead`, `Bass`, `Normal`, `Bonus`, `Alternate`) so macOS displays native menu checkmarks across every option.
+- **Default Project Version & `eof.cfg` Placeholder (`src/config.h`, `src/config.c`, `src/menu/song.c`):** Added `default_version = 0.1` in `eof.cfg` (`[preferences]`) and initialized empty `Version` fields in `eof_cdlc_meta_rw` / `eof_cdlc_on_project_create` to `eof_default_version`.
+- **Metadata Label & Remote Default (`src/menu/song.c`):** Renamed the `CF_Author` UI label to `CF/RB/GP_Author` (preserving the `CF_Author` INI key) and prioritized `dlcm_TempPath` first when defaulting `SaveRemotelyPath`.
+- **Automatic RS Phrase Creation in `DefT` (`src/editor.c`):** Updated `DefT` (`Default Tones & Sections`) to automatically add a default `intro` RS phrase across all tracks when no RS phrases exist so checklist item `1/10 a. Sections & phrases` passes automatically.
+- **Save Warning Suppression (`src/menu/file.c`):** Extended `cataras-ignoresavewarning = 1` to automatically select **No** on the RS phrase/section boundary crossing and fret hand position save warnings.
+- **Startup Auto-Resume Resilience & `--run` Flag (`src/main.c`, `build_eof_cocoa.sh`, `build_eof_xquartz.sh`, `build.sh`):** Prevented stale/corrupt auto-resumed `.eof` paths from blocking startup, and added `--run` CLI support to all build scripts to launch the built app immediately after building.
+
 ### XQuartz Setup (Required for `EOF-XQuartz.app`)
 1. **Install XQuartz:** Run `brew install --cask xquartz` (or download from the official XQuartz GitHub releases).
 2. **Log out & back in:** Log out of macOS (or reboot) once after installing so the `DISPLAY` launch agent is registered.
@@ -221,3 +229,34 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.71.20261130-1314` | 2026-11-30 13:14 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
 | `v0.1.72.20261130-1759` | 2026-11-30 17:59 | macOS Cocoa arm64 | Add emerald Save (quick save) and orange Export (10-point RS quality checklist a-j with Remote copy & StemRoller launcher) toolbar buttons |
 | `v0.1.73.20261130-1802` | 2026-11-30 18:02 | macOS Cocoa arm64 | Fix RS Export Quality Checklist light-gray row contrast, 1/10-10/10 ordering, and inline OK criteria explanations |
+| `v0.1.74.20261130-2108` | 2026-11-30 21:08 | macOS Cocoa arm64 | Sync macOS native menu checkmarks (Track > Rocksmith > Arrangement type) live on track switches and menu changes |
+| `v0.1.75.20261130-2111` | 2026-11-30 21:11 | macOS Cocoa arm64 | Recognize EOF_BASS_ARRANGEMENT (arr == 4) in RS Export Quality Checklist track role check |
+| `v0.1.76.20261130-2116` | 2026-11-30 21:16 | macOS Cocoa arm64 | Show failing track names on NOK for checks a, b, c, and g in RS Export Quality Checklist |
+| `v0.1.77.20261130-2121` | 2026-11-30 21:21 | macOS Cocoa arm64 | Add Yes/No confirmation dialog showing source and destination paths before Copy Remote |
+| `v0.1.78.20261130-2140` | 2026-11-30 21:40 | macOS Cocoa arm64 | Add live xN item count multiplier badges next to all 5 sepBy(";") multi-value fields in CDLC Meta dialog |
+| `v0.1.79.20261130-2143` | 2026-11-30 21:43 | macOS Cocoa arm64 | Add live xN item count multiplier badges next to all 5 sepBy(";") multi-value fields in CDLC Meta dialog |
+| `v0.1.80.20261130-2146` | 2026-11-30 21:46 | macOS Cocoa arm64 | Preserve original PackageDate from notes.eof creation date and keep UpdateDate blank until updated on a subsequent date |
+| `v0.1.81.20261130-2150` | 2026-11-30 21:50 | macOS Cocoa arm64 | Add live BPM display button to top toolbar that opens custom BPM Change dialog on click |
+| `v0.1.82.20261130-2328` | 2026-11-30 23:28 | macOS Cocoa arm64 | Add Language (ISO-2: EN, DE, IT, JP, FR, SP, RO) dropdown button to CDLC Meta Properties dialog and persist in cdlc_meta.ini |
+| `v0.1.83.20261205-2003` | 2026-12-05 20:03 | macOS Cocoa arm64 | Ensure /opt/homebrew/bin is on PATH for oggenc and allow Add Silence on audio-less charts |
+| `v0.1.84.20261205-2007` | 2026-12-05 20:07 | macOS Cocoa arm64 | Add error dialog with Open Log button whenever Add Leading Silence fails |
+| `v0.1.85.20261205-2035` | 2026-12-05 20:35 | macOS Cocoa arm64 | Add error dialog with Open Log button whenever Add Leading Silence fails |
+| `v0.1.86.20261205-2050` | 2026-12-05 20:50 | macOS Cocoa arm64 | Add UltraStar Creator button next to StemRoller and persist Mac/PC paths for both tools in eof.cfg |
+| `v0.1.87.20261205-2053` | 2026-12-05 20:53 | macOS Cocoa arm64 | Add UltraStar Creator button next to StemRoller and persist Mac/PC paths for both tools in eof.cfg |
+| `v0.1.88.20261205-2056` | 2026-12-05 20:56 | macOS Cocoa arm64 | Add UltraStar Creator button next to StemRoller and Mac/PC config paths |
+| `v0.1.89.20261205-2117` | 2026-12-05 21:17 | macOS Cocoa arm64 | Fix macOS native menu checkmarks for Rocksmith arrangement type and fix Bonus menu capitalization |
+| `v0.1.90.20261205-2122` | 2026-12-05 21:22 | macOS Cocoa arm64 | Enable native macOS menu checkboxes on all Rocksmith arrangement type items |
+| `v0.1.91.20261205-2127` | 2026-12-05 21:27 | macOS Cocoa arm64 | Default new project Version to 0.1 with eof.cfg placeholder and rename CF_Author label to CF/RB/GP_Author |
+| `v0.1.92.20261205-2133` | 2026-12-05 21:33 | macOS Cocoa arm64 | Default SaveRemotelyPath to dlcm_TempPath from eof.cfg first |
+| `v0.1.93.20261205-2147` | 2026-12-05 21:47 | macOS Cocoa arm64 | Auto-add default RS phrase in DefT when missing so Sections & Phrases checklist passes |
+| `v0.1.94.20261205-2212` | 2026-12-05 22:12 | macOS Cocoa arm64 | Auto-select No on RS phrase/section boundary save warning when cataras-ignoresavewarning=1 |
+| `v0.1.95.20261205-2218` | 2026-12-05 22:18 | macOS Cocoa arm64 | Restore arpeggio save warning so cataras-ignoresavewarning only skips the requested warnings |
+| `v0.1.96.20261205-2218` | 2026-12-05 22:18 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,config.h,editor.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../build.sh |
+| `v0.1.97.20261205-2218` | 2026-12-05 22:18 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,config.h,editor.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../build.sh |
+| `v0.1.98.20261205-2233` | 2026-12-05 22:33 | macOS Cocoa arm64 | Ignore stale auto-resume last song path on startup if file fails to load |
+| `v0.1.99.20261205-2328` | 2026-12-05 23:28 | macOS Cocoa arm64 | Default Version to eof_default_version (0.1) in eof_cdlc_meta_rw for all new project creation flows |
+| `v0.1.100.20261205-2340` | 2026-12-05 23:40 | macOS Cocoa arm64 | Merge 7 upstream commits from raynebc/editor-on-fire:master |
+| `v0.1.101.20261207-0308` | 2026-12-07 03:08 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.102.20261207-0321` | 2026-12-07 03:21 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_ogg_arg.sh,../apply_utf8_lyric_fix.sh,../build.sh,menu/song.c.bak |
+| `v0.1.103.20261207-0328` | 2026-12-07 03:28 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.104.20261213-1522` | 2026-12-13 15:22 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |

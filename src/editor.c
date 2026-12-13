@@ -4653,8 +4653,15 @@ static void eof_apply_default_rs_tones(void) {
 	if(active_count == 0) { allegro_message("No populated Pro Guitar/Bass tracks found."); return; }
 	for(t = 0; t < 5; t++)
 		if(tr_first_note[t] != ULONG_MAX && tr_first_note[t] > earliest_note_pos && tr_first_note[t] < second_note_pos) second_note_pos = tr_first_note[t];
-	for(ev = 0; ev < eof_song->text_events; ev++)
-		if(eof_song->text_event[ev] && (eof_song->text_event[ev]->flags & EOF_EVENT_FLAG_RS_SECTION)) { has_rs_sections = 1; break; }
+	int has_rs_phrases = 0;
+	unsigned long first_rs_section_beat = ULONG_MAX;
+	for(ev = 0; ev < eof_song->text_events; ev++) {
+		if(eof_song->text_event[ev] && (eof_song->text_event[ev]->flags & EOF_EVENT_FLAG_RS_SECTION)) {
+			has_rs_sections = 1;
+			if(eof_song->text_event[ev]->pos < first_rs_section_beat) first_rs_section_beat = eof_song->text_event[ev]->pos;
+		}
+		if(eof_song->text_event[ev] && (eof_song->text_event[ev]->flags & EOF_EVENT_FLAG_RS_PHRASE)) has_rs_phrases = 1;
+	}
 	if(has_rs_sections) {
 		strncat(summary, "\nSections skipped (existing RS sections found):\n", sizeof(summary) - strlen(summary) - 1);
 		for(ev = 0; ev < eof_song->text_events; ev++) {
@@ -4681,7 +4688,13 @@ static void eof_apply_default_rs_tones(void) {
 			strncat(summary, sline, sizeof(summary) - strlen(summary) - 1);
 		}
 	}
-	if(!actions_needed) strncat(summary, "\nNo changes needed (all tones & sections already present).", sizeof(summary) - strlen(summary) - 1);
+	if(!has_rs_phrases && eof_song->beats > 0) {
+		unsigned long phr_beat = (first_rs_section_beat != ULONG_MAX && first_rs_section_beat < eof_song->beats) ? first_rs_section_beat : eof_find_nearest_beat_index(earliest_tone_pos);
+		char pline[256]; actions_needed++;
+		snprintf(pline, sizeof(pline), "\n[+] Phrase 'intro' (All Tracks) @ beat %lu (%lums)\n", phr_beat + 1, eof_song->beat[phr_beat]->pos);
+		strncat(summary, pline, sizeof(summary) - strlen(summary) - 1);
+	}
+	if(!actions_needed) strncat(summary, "\nNo changes needed (all tones, sections & phrases already present).", sizeof(summary) - strlen(summary) - 1);
 	eof_cursor_visible = 0; eof_pen_visible = 0; eof_render();
 	{
 		DIALOG confirm_dlg[5] = {
@@ -4717,6 +4730,11 @@ static void eof_apply_default_rs_tones(void) {
 			unsigned long solo_beat = eof_find_nearest_beat_index(lead_note_pos);
 			(void) eof_song_add_text_event(eof_song, solo_beat, "solo", 0, EOF_EVENT_FLAG_RS_SECTION, 0);
 		}
+		eof_sort_events(eof_song);
+	}
+	if(!has_rs_phrases && eof_song->beats > 0) {
+		unsigned long phr_beat = (first_rs_section_beat != ULONG_MAX && first_rs_section_beat < eof_song->beats) ? first_rs_section_beat : eof_find_nearest_beat_index(earliest_tone_pos);
+		(void) eof_song_add_text_event(eof_song, phr_beat, "intro", 0, EOF_EVENT_FLAG_RS_PHRASE, 0);
 		eof_sort_events(eof_song);
 	}
 	eof_fix_window_title();
@@ -6826,6 +6844,17 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 				int w1 = 48, w2 = 38, i;
 				int bx2 = eof_screen_width - (13 * (w2 + 2)) - 4;
 				int bx1 = bx2 - (6 * (w1 + 2)) - 6;
+				{
+					char bpm_lbl[24] = "BPM:--";
+					int bxp = bx1 - 68;
+					if(eof_song && eof_selected_beat < eof_song->beats && eof_song->beat[eof_selected_beat]->ppqn > 0) {
+						double cur_bpm = 60000000.0 / (double)eof_song->beat[eof_selected_beat]->ppqn;
+						snprintf(bpm_lbl, sizeof(bpm_lbl), "%.2fBPM", cur_bpm);
+					}
+					rectfill(eof_screen, bxp, 3, bxp + 64, 21, makecol(55, 55, 65));
+					rect(eof_screen, bxp, 3, bxp + 64, 21, eof_color_white);
+					textout_centre_ex(eof_screen, font, bpm_lbl, bxp + 32, 8, eof_color_cyan, -1);
+				}
 				for(i = 0; i < 6; i++) {
 					char lbl[24]; int tr = trs[i], hn = (eof_song && tr > 0 && eof_get_track_size_all(eof_song, tr) > 0) ? 1 : 0, x1 = bx1 + i * (w1 + 2);
 					int col = (tr > 0 && eof_selected_track == tr) ? eof_color_green : (hn ? makecol(40, 105, 175) : makecol(60, 60, 60));
@@ -8466,6 +8495,7 @@ void eof_editor_logic_common(void)
 		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 5}, i;
 		int bx2 = eof_screen_width - (13 * 40) - 4, bx1 = bx2 - (6 * 50) - 6;
 		if((mouse_b & 1) && eof_scaled_mouse_y >= 3 && eof_scaled_mouse_y <= 21) {
+			if(eof_scaled_mouse_x >= bx1 - 68 && eof_scaled_mouse_x <= bx1 - 4) rs_btn = 30;
 			for(i = 0; i < 6; i++) if(eof_scaled_mouse_x >= bx1 + i*50 && eof_scaled_mouse_x <= bx1 + i*50 + 48) rs_btn = i;
 			for(i = 0; i < 13; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 10 + i;
 		} else if(rs_btn >= 0) {
@@ -8483,6 +8513,7 @@ void eof_editor_logic_common(void)
 			else if(act == 21) (void)eof_menu_file_quick_save();
 			else if(act == 22) (void)eof_menu_rocksmith_export_checklist();
 			else if(act == 19) (void)eof_menu_song_add_silence();
+			else if(act == 30) (void)eof_menu_beat_bpm_change();
 			else if(act == 20) { if(eof_selected_track == 6) (void)eof_menu_file_lyrics_import(); else (void)eof_menu_file_gp_import(); }
 		}
 	}

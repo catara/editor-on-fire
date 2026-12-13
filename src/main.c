@@ -3119,6 +3119,7 @@ void eof_logic(void)
 
 	#ifdef ALLEGRO_LEGACY
 		eof_handle_native_menu_clicks();
+		eof_prepare_menus();
 		eof_update_native_menus();
 	#endif
 }
@@ -5245,15 +5246,17 @@ int eof_initialize(int argc, char * argv[])
 	}
 
 	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:32 CET] Auto-load previous .eof song if no CLI arg passed */
+	int eof_auto_resumed = 0;
 	{
 		static char last_eof_buf[1024] = {0};
-		static char *fake_argv[2] = {NULL, last_eof_buf};
+		static char *fake_argv[2] = {NULL, NULL};
+		fake_argv[1] = last_eof_buf;
 		if(argc <= 1) {
 			eof_get_last_song_path(last_eof_buf, sizeof(last_eof_buf));
 			if(last_eof_buf[0] && exists(last_eof_buf)) {
 				fake_argv[0] = argv[0];
 				argc = 2;
-				argv = fake_argv;
+				argv = fake_argv; eof_auto_resumed = 1;
 			}
 		}
 	}
@@ -5284,6 +5287,10 @@ int eof_initialize(int argc, char * argv[])
 				}
 				else
 				{
+					if(eof_auto_resumed) {
+						eof_log("\tAuto-resume project failed to load; ignoring stale last_song path.", 1);
+						continue;
+					}
 					allegro_message("Unable to load project. File could be corrupt!");
 					return 0;
 				}
@@ -6013,6 +6020,7 @@ void eof_set_2D_lane_positions(unsigned long track)
 }
 
 unsigned int eof_log_id = 0;
+char eof_active_log_path[1024] = "eof.log";
 void eof_start_logging(void)
 {
 	char log_filename[1024] = {0};
@@ -6041,6 +6049,8 @@ void eof_start_logging(void)
 			}
 		}
 		#endif
+		strncpy(eof_active_log_path, log_filename, sizeof(eof_active_log_path) - 1);
+		eof_active_log_path[sizeof(eof_active_log_path) - 1] = 0;
 		eof_log_fp = fopen(log_filename, "w");
 
 		if(eof_log_fp == NULL)
@@ -6077,6 +6087,22 @@ void eof_start_logging(void)
 		}
 		#endif
 	}
+}
+
+void eof_open_log_file(void)
+{
+	char cmd[1200];
+	if(eof_log_fp) fflush(eof_log_fp);
+#ifdef ALLEGRO_MACOSX
+	snprintf(cmd, sizeof(cmd), "open -t \"%s\"", eof_active_log_path);
+	(void)system(cmd);
+#elif defined(ALLEGRO_WINDOWS)
+	snprintf(cmd, sizeof(cmd), "notepad \"%s\"", eof_active_log_path);
+	(void)system(cmd);
+#else
+	snprintf(cmd, sizeof(cmd), "xdg-open \"%s\" &", eof_active_log_path);
+	(void)system(cmd);
+#endif
 }
 
 void eof_stop_logging(void)
@@ -6269,6 +6295,14 @@ static void eof_idle_logic(void)
 
 int main(int argc, char * argv[])
 {
+#ifdef ALLEGRO_MACOSX
+	{
+		const char *old_path = getenv("PATH");
+		char new_path[2048];
+		snprintf(new_path, sizeof(new_path), "/opt/homebrew/bin:/usr/local/bin:%s", old_path ? old_path : "/usr/bin:/bin");
+		setenv("PATH", new_path, 1);
+	}
+#endif
 	#ifdef ALLEGRO_LEGACY
 		ALLEGRO_TIMER * timer = NULL;
 		ALLEGRO_EVENT_QUEUE * queue = NULL;
