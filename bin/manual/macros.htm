@@ -57,7 +57,7 @@ Any line in notes.panel.txt that begins with a semicolon ; will be treated as a 
 
 <h1>Conditional macros</h1>
 <blockquote>
-There are times where you may want to only display a certain piece of content under certain conditions.  For example, say you only wanted to print the shortcuts for toggling cymbal status when the drum track was active.  You could do this by adding the following text to the notes.panel.txt file:
+There are times where you may want to only display a certain piece of content under certain conditions.  For example, say you only wanted to print the shortcuts for toggling cymbal status when a drum track was active.  You could do this by adding the following text to the notes.panel.txt file:
 <table border="1" cellpadding="3">
 <tbody>
 <tr>
@@ -89,7 +89,7 @@ An even more complicated use of conditional macros is printing text when the con
 <table border="1" cellpadding="3">
 <tbody>
 <tr>
-<td><b>%COUNT_NOTES_SELECTED%</b> <b>%IF_IS_VOCAL_TRACK%</b>Lyrics<b>%ELSE%</b>Notes<b>%ENDIF%</b> are selected.</td>
+<td><b>%SELECTED_NOTE_COUNT%</b> <b>%IF_IS_VOCAL_TRACK%</b>Lyrics<b>%ELSE%</b>Notes<b>%ENDIF%</b> are selected.</td>
 </tr>
 </tbody>
 </table>
@@ -354,7 +354,7 @@ See the detailed explanation earlier in this document for instructions on how to
 </tr>
 <tr>
 <td>%IF_TRACK_DIFF_HAS_INVALID_DRUM_CHORDS%</td>
-<td>Evaluates as true if the drum track is active and the active difficulty has at least one chord that is unplayable in a Rock Band style game (which has no support for mechanisms like hi hat pedals) in that it requires more than two hands to play.</td>
+<td>Evaluates as true if a drum track is active and the active difficulty has at least one chord that is unplayable in a Rock Band style game (which has no support for mechanisms like hi hat pedals) in that it requires more than two hands to play.  The BRE tab is exempted from this check because this tab traditionally defines drum fill and big rock ending markers using 5 note chords and doesn't actually define playable content.</td>
 </tr>
 <tr>
 <td>%IF_NONZERO_MIDI_DELAY%</td>
@@ -641,7 +641,7 @@ See the detailed explanation earlier in this document for instructions on how to
 <td>Evaluates as true if any beat in the project has a tempo higher than the specified [NUMBER] of beats per minute, in which case the %FIRST_BEAT_EXCEEDING_TEMPO% macro will print the location of the first offending beat.</td>
 </tr>
 <tr>
-<td>%IF_ACTIVE_TRACK_ANY_FHP_EXCEEDS_[NUMBER]%</td>
+<td>%IF_ACTIVE_TRACK_RS_ANY_FHP_EXCEEDS_[NUMBER]%</td>
 <td>Evaluates as true if the active pro guitar track has any fret hand positions higher than the specified fret [NUMBER], in which case the %RS_FIRST_FHP_EXCEEDING_NUMBER% macro will print the location of the first offending fret hand position.  If a fret hand position in an inactive track meets this condition, %IF_INACTIVE_TRACKS_HAVE_RS_ERRORS% will evaluate as true.</td>
 </tr>
 <tr>
@@ -1290,7 +1290,7 @@ These macros are "expanded" into (replaced with) appropriate text which is print
 <td>Prints the number of the note that is at the seek position and would be altered by various modifications in Feedback input mode.  If Feedback input mode is not in use or if the seek position is not at a note position, "None" is printed.</td>
 </tr>
 <tr>
-<td>%COUNT_NOTES_SELECTED%</td>
+<td>%SELECTED_NOTE_COUNT%</td>
 <td>Prints the number of selected notes that are in the active track difficulty.</td>
 </tr>
 <tr>

@@ -105,7 +105,7 @@
 #define EOF_NOTE_TFLAG_ARP              4	//This flag will represent a note that is within an arpeggio, for RS export of arpeggio/handshape phrases as handshape tags
 #define EOF_NOTE_TFLAG_HAND             8	//This flag will represent a note that is within a handshape phrase, which is treated as a variation of an arpeggio, affecting export to RS2 XML
 #define EOF_NOTE_TFLAG_ARP_FIRST       16	//This flag will represent a note that is the first note within its arpeggio phrase
-#define EOF_NOTE_TFLAG_SORT            32	//This flag is applied to selected notes by eof_track_sort_notes() to allow it to recreate the note selection after sorting
+#define EOF_NOTE_TFLAG_SELECTED         32	//This flag is applied to selected notes by eof_track_sort_notes() to allow it to recreate the note selection after sorting
 #define EOF_NOTE_TFLAG_GHOST_HS        64	//This flag will represent a note that is added during RS2 export that is observed during the chord list building and handshape exports, but ignored otherwise
 #define EOF_NOTE_TFLAG_TWIN           128	//This flag will represent a note that is either the original or ghost gem-less clone of a partial ghosted chord that is created during RS2 export
 #define EOF_NOTE_TFLAG_COMBINE        256	//This flag will represent a note that was marked as ignored because its sustain is to be combined with that of a chordnote during RS2 export
@@ -770,9 +770,16 @@ void *eof_track_add_create_note(EOF_SONG *sp, unsigned long track, unsigned char
 	///The notes are not automatically sorted, the calling function can assume that the last note in the array is the newly-added note
 	//Automatic flags will be applied appropriately (ie. crazy status for all notes in PART KEYS)
 	//text is used to initialize the note name or lyric text, and may be NULL
+unsigned long eof_backup_note_selection(void);
+	//For each note in the track referenced by eof_selection.track, sets or clears the EOF_NOTE_TFLAG_SELECTED temporary flag to reflect which notes are currently selected
+	//Returns the number of notes found to be selected, or 0 upon error
+unsigned long eof_restore_note_selection(void);
+	//For each note in the track referenced by eof_selection.track, sets or clears the note's status in eof_selection.multi[] to reflect which notes have the EOF_NOTE_TFLAG_SELECTED temporary flag set
+	//The EOF_NOTE_TFLAG_SELECTED temporary flag is NOT cleared from all notes in the target track, so that the notes being sorted multiple times doesn't invalidate the temporary flag
+	//Returns the number of notes found to be selected, or 0 upon error
 void eof_track_sort_notes(EOF_SONG *sp, unsigned long track);
-	//Calls the appropriate sort function for the specified track.  eof_selection.multi[] is preserved before the sort and recreated afterward, since sorting invalidates
-	// the selection array due to note numbering being changed
+	//Calls the appropriate sort function for the specified track.  eof_selection.multi[] is preserved before the sort and recreated afterward if the specified track
+	// is the one containing selected notes, since sorting invalidates the selection array due to note numbering being changed
 	//Functions that depend on notes being sorted should be able to expect that notes are sorted primarily by timestamp (ascending order) and secondarily by difficulty number (ascending order)
 int eof_song_qsort_phrase_sections(const void * e1, const void * e2);	//A generic qsort comparitor that will sort phrase sections into chronological order by start position only
 long eof_track_fixup_previous_note(EOF_SONG *sp, unsigned long track, unsigned long note);	//Returns the note/lyric one before the specified note/lyric number that is in the same difficulty, or -1 if there is none
@@ -832,7 +839,7 @@ int eof_menu_section_mark(unsigned long section_type);
 	//Performs the logic to mark/re-mark sections that is common among solo, star power, etc. sections
 void eof_enforce_midi_section_endings(int silent);
 	//Examines all sections in all tracks and for those that export to MIDI, ensures that each section ends at least 1ms after all notes beginning within the section's start and end positions
-	//This is to ensure that Clone Hero processes the section as expected
+	//This is to ensure that Clone Hero and YARG process the section as expected where within EOF, any note starting during the section (start and end timestamps being inclusive) is within the section's scope
 	//If a section would have been extended by 1ms but couldn't because it would then include a note that wasn't originally in the section, that note is highlighted
 	//If silent is zero, a dialog message is displayed to the user explaining the outcome of this function
 
@@ -1358,7 +1365,7 @@ int eof_pro_guitar_note_derive_string_fingering(EOF_SONG *sp, unsigned long trac
 	//Returns 1 if the fingering is explicitly defined (and does not conflict with any arpeggio/handshape or FHP in effect at the note's start position) or if it is not defined and that is permissible (open note or muted note)
 	//Returns 0 if no fingering can be defined or derived
 	//Returns -1 if the note is supposed to be played open but has a defined fingering
-	//Returns -2 if the note conflicts with the active FHP (ie. has defined fingering that contradicts the active FHP by going below the FHP or defines use of the index finger at a fret higher than the FHP)
+	//Returns -2 if the note conflicts with the active FHP (ie. has defined fretting/fingering that contradicts the active FHP by going below the FHP or defines use of the index finger at a fret higher than the FHP)
 	//Returns -3 if the note conflicts with the active arpeggio/handshape by having a gem that isn't in the base chord
 	//Returns -4 if the note conflicts with the active arpeggio/handshape by having a gem with a fret that differs from the base chord's fret for that string
 	//Returns -5 if the note conflicts with the active arpeggio/handshape by having a gem with a fingering that differs from the base chord's fingering for that string
@@ -1375,6 +1382,7 @@ void eof_song_reapply_all_dynamic_highlighting(void);
 
 unsigned long eof_find_note_at_pos(EOF_SONG *sp, unsigned long track, unsigned char diff, unsigned long pos);
 	//Checks each note in the specified track difficulty and returns the index of the first one that is at the specified timestamp
+	//If diff is 0xFF, the index of the first note found at the specified position in ANY difficulty is returned
 	//ULONG_MAX is returned if there is no matching note or upon error
 unsigned long eof_find_note_before_pos(EOF_SONG *sp, unsigned long track, unsigned char diff, unsigned long pos);
 	//Checks each note in the specified track difficulty and returns the index of the last note immdiately before the specified timestamp

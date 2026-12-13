@@ -27,6 +27,33 @@
 
 #define TEXT_PANEL_BUFFER_SIZE 2047
 
+///Logic to count the number of times a string comparison had to be performed to render the notes panel, to measure optimizations
+///#define EOF_NOTES_COUNT
+#ifdef EOF_NOTES_COUNT
+
+unsigned long eof_string_comparison_count;	//A counter to be reset at the beginning of rendering a panel
+char *strcasestr_spec_count(char *str1,const char *str2)
+{
+	eof_string_comparison_count++;
+	return strcasestr_spec(str1, str2);
+}
+#define strcasestr_spec(str1, str2) strcasestr_spec_count(str1, str2)
+
+int ustricmp_count(char *s1, char *s2)
+{
+	eof_string_comparison_count++;
+	return ustricmp(s1, s2);
+}
+#define ustricmp(s1, s2) ustricmp_count(s1, s2)
+
+char *strcasestr_normal_count(char *str1,const char *str2)
+{
+	eof_string_comparison_count++;
+	return strcasestr_normal(str1, str2);
+}
+#define strcasestr_normal(str1, str2) strcasestr_normal_count(str1, str2)
+#endif
+
 char eof_notes_macro_note_occurs_before_millis[50];
 char eof_notes_macro_pitched_slide_missing_linknext[50];
 char eof_notes_macro_note_starting_on_tone_change[100];
@@ -56,10 +83,20 @@ char eof_notes_macro_harm1_lyric_line_has_overdrive[50];
 char eof_notes_macro_harm3_lyric_line[50];
 char eof_notes_macro_lyric_not_covered_in_prev_vocal_set[50];
 char eof_notes_macro_ir_comments_defined[50];
+char eof_notes_macro_invalid_drum_chord_warning[50];
+char eof_notes_macro_invalid_drum_chord[50];
+char eof_notes_macro_drum_fill_missing_end_note[50];
 char eof_notes_inactive_track_has_rs_warnings = 0;
 char eof_notes_inactive_track_has_rs_errors = 0;
 
 unsigned long eof_notes_macro_number_non_grid_snapped_notes = 0;	//Stores the number of non-grid snapped notes as determined during the last processing of the %IF_TRACK_HAS_UNSNAPPED_NOTES% macro
+int eof_notes_macro_note_subceeding_fhp_result = 0, eof_notes_macro_note_exceeding_fhp_result = 0;	//Allow the results of the IF_ACTIVE_TRACK_RS_ANY_NOTE_SUBCEEDS_FHP and IF_ACTIVE_TRACK_RS_ANY_NON_TAP_NOTE_EXCEEDS_FHP_BY_ macros to be processed together in a combined loop by PREPROCESS_RS_FHP_CHECKS for reduced overhead
+unsigned long eof_notes_macro_preprocess_rs_fhp_checks_target_fret = 0;	//Store the parameter to PREPROCESS_RS_FHP_CHECKS_# so if the IF_ACTIVE_TRACK_RS_ANY_NON_TAP_NOTE_EXCEEDS_FHP_BY_# macro is used with a different value, it can be processed again
+
+int eof_notes_macro_slide_exceeding_fret_result = 0, eof_notes_macro_pitched_slide_missing_end_fret_result = 0, eof_notes_macro_pitched_slide_missing_linknext_result = 0;	//Allow the results of the IF_ACTIVE_TRACK_RS_ANY_SLIDES_EXCEED_FRET_#, IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_END_FRET and IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_LINKNEXT macros to be processed together in a combined loop by PREPROCESS_RS_SLIDE_CHECKS_ for reduced overhead
+unsigned long eof_notes_macro_preprocess_rs_slide_checks_target_fret = 0;	//Store the parameter to PREPROCESS_RS_SLIDE_CHECKS_# so if the IF_ACTIVE_TRACK_RS_ANY_SLIDES_EXCEED_FRET_# macro is used with a different value, it can be processed again (ie. RS1 limit check versus RS2 limit check)
+
+int eof_notes_macro_bend_missing_strength_result = 0, eof_notes_macro_open_note_bend_result = 0, eof_notes_macro_technique_missing_sustain_result = 0;	//Allow the results of the IF_ACTIVE_TRACK_RS_ANY_BENDS_LACK_STRENGTH_DEFINITION, IF_ACTIVE_TRACK_RS_ANY_OPEN_NOTES_BEND and IF_ACTIVE_TRACK_RS_ANY_TECHNIQUES_MISSING_SUSTAIN macros to be processed together in a combined loop by PREPROCESS_RS_OTHER_TECHNIQUE_CHECKS for reduced overhead
 
 EOF_TEXT_PANEL *eof_create_text_panel(char *filename, int builtin)
 {
@@ -435,19 +472,51 @@ int eof_expand_notes_window_text(char *src_buffer, char *dest_buffer, unsigned l
 
 int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
 {
-	unsigned long tracknum, tracksize, ctr, bitmask, pixelcount, count = 0, totalnotecount = 0;
-	EOF_PHRASE_SECTION *phraseptr;
+	unsigned long tracknum, tracksize, ctr, bitmask, pixelcount, count = 0;
 	char album_art_filename[1024];
-	char *count_string, *color_string, *gem_string, *status_string;
+	char *count_string, *color_string;
 	EOF_PRO_GUITAR_TRACK *tp = NULL;
-	EOF_VOCAL_TRACK *vp = NULL;
-	double percent;
-	unsigned long min = 0, sec, ms;
+	unsigned long min = 0;
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
 
 	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
 		return 0;	//Invalid parameters
 	if(!eof_song)
 		return 0;	//No chart loaded
+
+
+	///CONDITIONAL MACROS
+	///The conditional macro handling requires that all conditional macros other than %ELSE% and %ENDIF% begin with %IF_
+	if(strcasestr_normal(macro, "IF_") == macro)
+	{	//If this macro begins with "IF_" (case insensitive), it is a conditional macro
+		return eof_expand_notes_window_conditional_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the conditional macro processing function handle it
+	}
+
+	///SEEK EXPANSION MACROS
+	if(strcasestr_spec(macro, "SEEK_"))
+	{	//If this macro contains "SEEK_"
+		return eof_expand_notes_window_seek_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the seek macro processing function handle it
+	}
+
+	///ROCKSMITH EXPANSION MACROS
+	if(strcasestr_spec(macro, "RS_"))
+	{	//If this macro contains "RS_"
+		return eof_expand_notes_window_rs_macro(macro, dest_buffer, dest_buffer_size, panel);		//Let the Rocksmith macro processing function handle it
+	}
+
+	///LYRIC EXPANSION MACROS
+	if(strcasestr_spec(macro, "_LYRIC"))
+	{	//If this macro contains "_LYRIC"
+		return eof_expand_notes_window_lyric_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the lyric macro processing function handle it
+	}
+
+	///COUNT EXPANSION MACROS
+	if(strcasestr_spec(macro, "_COUNT"))
+	{	//If this macro contains "_COUNT"
+		return eof_expand_notes_window_count_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the count macro processing function handle it
+	}
 
 	if(eof_selected_beat >= eof_song->beats)
 		eof_selected_beat = 0;	//If eof_selected_beat had become invalid, select the first beat
@@ -455,16 +524,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 	tracksize = eof_get_track_size(eof_song, eof_selected_track);
 	if(eof_track_is_pro_guitar_track(eof_song, eof_selected_track))
 		tp = eof_song->pro_guitar_track[tracknum];	//If the active track is a pro guitar track, cache the pointer to the track data
-	else if(eof_vocals_selected)
-		vp = eof_song->vocal_track[0];	//If the vocal track is active, cache the pointer to the track data
-
-
-	///CONDITIONAL TEST MACROS
-	///The conditional macro handling requires that all conditional macros other than %ELSE% and %ENDIF% begin with %IF_
-	if(strcasestr_normal(macro, "IF_") == macro)
-	{	//If this macro begins with "IF_" (case insensitive), it is a conditional macro
-		return eof_expand_notes_window_conditional_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the conditional macro processing function handle it
-	}
 
 	if((eof_log_level > 2) && !panel->logged)
 	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
@@ -881,41 +940,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//Track solo count
-	if(!ustricmp(macro, "TRACK_SOLO_COUNT"))
-	{
-		count = eof_get_num_solos(eof_song, eof_selected_track);
-		if(count)
-		{	//If there are any solos in the active track
-			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
-	//Track solo count
-	if(!ustricmp(macro, "TRACK_SOLO_NOTE_COUNT"))
-	{
-		count = eof_count_track_num_notes_with_tflag(EOF_NOTE_TFLAG_SOLO_NOTE);
-
-		if(count)
-		{	//If there are any solo notes in the active track
-			if(tracksize)
-			{	//Redundant check to satisfy Coverity
-				percent = (double)count * 100.0 / tracksize;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
 	//Track solo note stats
 	if(!ustricmp(macro, "TRACK_SOLO_NOTE_STATS"))
 	{
@@ -935,68 +959,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//Track star power count
-	if(!ustricmp(macro, "TRACK_SP_COUNT"))
-	{
-		count = eof_get_num_star_power_paths(eof_song, eof_selected_track);
-		if(count)
-		{	//If there are any star power sections in the active track
-			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
-	//Track star power note count
-	if(!ustricmp(macro, "TRACK_SP_NOTE_COUNT"))
-	{
-		count = eof_count_track_num_notes_with_flag(EOF_NOTE_FLAG_SP);
-
-		if(count)
-		{	//If there are any star power sections in the active track
-			if(tracksize)
-			{	//Redundant check to satisfy Coverity
-				percent = (double)count * 100.0 / tracksize;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
-	//Star power lyric line count
-	if(!ustricmp(macro, "SP_LYRIC_LINE_COUNT"))
-	{
-		unsigned long linecount;
-
-		linecount = eof_get_num_lyric_sections(eof_song, EOF_TRACK_VOCALS);	//Redundantly check that this isn't zero to resolve a false positive in Coverity
-		for(ctr = 0; ctr < linecount; ctr++)
-		{	//For each lyric line
-			EOF_PHRASE_SECTION *ptr = eof_get_lyric_section(eof_song, EOF_TRACK_VOCALS, ctr);
-
-			if(ptr && (ptr->flags & EOF_LYRIC_LINE_FLAG_OVERDRIVE))
-			{	//If the lyric line was found and it has overdrive status
-				count++;
-			}
-		}
-		if(count && linecount)
-		{
-			percent = (double)count * 100.0 / linecount;
-			snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
 	//Track star power note stats
 	if(!ustricmp(macro, "TRACK_SP_NOTE_STATS"))
 	{
@@ -1008,41 +970,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		if(count && spcount)
 		{	//If there are any star power notes in the active track
 			snprintf(dest_buffer, dest_buffer_size, "%lu/%lu/%.2f (min/max/mean)", min, max, (double)count/spcount);
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
-	//Track slider count
-	if(!ustricmp(macro, "TRACK_SLIDER_COUNT"))
-	{
-		count = eof_get_num_sliders(eof_song, eof_selected_track);
-		if(count)
-		{	//If there are any slider sections in the active track
-			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
-	//Track slider note count
-	if(!ustricmp(macro, "TRACK_SLIDER_NOTE_COUNT"))
-	{
-		count = eof_count_track_num_notes_with_flag(EOF_GUITAR_NOTE_FLAG_IS_SLIDER);
-
-		if(count)
-		{	//If there are any slider sections in the active track
-			if(tracksize)
-			{	//Redundant check to satisfy Coverity
-				percent = (double)count * 100.0 / tracksize;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
-			}
 		}
 		else
 		{
@@ -1169,53 +1096,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//Seek position's beat number
-	if(!ustricmp(macro, "SEEK_POS_BEAT"))
-	{
-		unsigned long beatnum = eof_get_beat(eof_song, EOF_SEEK_POS);
-
-		if(beatnum < eof_song->beats)
-		{	//The seek position is between the first and last beats
-			snprintf(dest_buffer, dest_buffer_size, "%lu", beatnum);
-		}
-		else
-		{
-			dest_buffer[0] = '\0';
-		}
-		return 1;
-	}
-
-	//Seek position's measure number
-	if(!ustricmp(macro, "SEEK_POS_BEAT_MEASURE"))
-	{
-		unsigned long beatnum = eof_get_beat(eof_song, EOF_SEEK_POS);
-
-		if(beatnum < eof_song->beats)
-		{	//The seek position is between the first and last beats
-			if(eof_song->beat[beatnum]->has_ts)
-				snprintf(dest_buffer, dest_buffer_size, "%lu", eof_song->beat[beatnum]->measurenum);
-			else
-				snprintf(dest_buffer, dest_buffer_size, "(TS undef)");
-		}
-
-		return 1;
-	}
-
-	//Seek position's beat's position in measure
-	if(!ustricmp(macro, "SEEK_POS_BEAT_POSITION_IN_MEASURE"))
-	{
-		unsigned long beatnum = eof_get_beat(eof_song, EOF_SEEK_POS);
-
-		if(beatnum < eof_song->beats)
-		{	//The seek position is between the first and last beats
-			if(eof_song->beat[beatnum]->has_ts)
-				snprintf(dest_buffer, dest_buffer_size, "(Beat %u/%u)", eof_song->beat[beatnum]->beat_within_measure + 1, eof_song->beat[beatnum]->num_beats_in_measure);
-			else
-				snprintf(dest_buffer, dest_buffer_size, "(TS undef)");
-		}
-		return 1;
-	}
-
 	//Selected note/lyric
 	if(!ustricmp(macro, "SELECTED_NOTE"))
 	{
@@ -1286,38 +1166,11 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//Selected note/lyric value/tone
-	if(!ustricmp(macro, "SELECTED_LYRIC_TONE_NAME"))
-	{
-		if(eof_vocals_selected && (eof_selection.current < tracksize))
-		{
-			unsigned char tone = eof_get_note_note(eof_song, eof_selected_track, eof_selection.current);
-
-			if(tone)
-			{
-				snprintf(dest_buffer, dest_buffer_size, "%s", eof_get_tone_name(tone));
-				return 1;
-			}
-		}
-		snprintf(dest_buffer, dest_buffer_size, "None");
-		return 1;
-	}
-
 	//Hover note
 	if(!ustricmp(macro, "HOVER_NOTE"))
 	{
 		if(eof_hover_note >= 0)
 			snprintf(dest_buffer, dest_buffer_size, "%d", eof_hover_note);
-		else
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		return 1;
-	}
-
-	//Seek hover note (the note at which the seek position is if Feedback input mode is in effect)
-	if(!ustricmp(macro, "SEEK_HOVER_NOTE"))
-	{
-		if(eof_seek_hover_note >= 0)
-			snprintf(dest_buffer, dest_buffer_size, "%d", eof_seek_hover_note);
 		else
 			snprintf(dest_buffer, dest_buffer_size, "None");
 		return 1;
@@ -1559,73 +1412,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//Seek position (honoring the seek timing format specified in user preferences)
-	if(!ustricmp(macro, "SEEK_POSITION"))
-	{
-		if(!eof_display_seek_pos_in_seconds)
-		{	//If the seek position is to be displayed as minutes:seconds.milliseconds
-			eof_build_mmssms_string(EOF_SEEK_POS, NULL, NULL, NULL, dest_buffer);
-		}
-		else
-		{	//If the seek position is to be displayed as seconds
-			ms = (EOF_SEEK_POS) % 1000;
-			sec = (EOF_SEEK_POS) / 1000;
-			snprintf(dest_buffer, dest_buffer_size, "%lu.%03lus", sec, ms);
-		}
-		return 1;
-	}
-
-	//Seek position in seconds.milliseconds format
-	if(!ustricmp(macro, "SEEK_POSITION_SEC"))
-	{
-		sec = (EOF_SEEK_POS) / 1000;
-		ms = (EOF_SEEK_POS) % 1000;
-		snprintf(dest_buffer, dest_buffer_size, "%lu.%03lus", sec, ms);
-
-		return 1;
-	}
-
-	//Seek position in minutes:seconds.milliseconds format
-	if(!ustricmp(macro, "SEEK_POSITION_MIN_SEC"))
-	{
-		eof_notes_panel_print_time(EOF_SEEK_POS, dest_buffer, 0);	//Print in mm:ss.ms format
-
-		return 1;
-	}
-
-	//Seek position as a percentage of the chart's total length
-	if(!ustricmp(macro, "SEEK_POSITION_PERCENT"))
-	{
-		percent = (double)(EOF_SEEK_POS) * 100.0 / eof_chart_length;
-		snprintf(dest_buffer, dest_buffer_size, "%.2f", percent);
-
-		return 1;
-	}
-
-	//Number of notes selected
-	if(!ustricmp(macro, "COUNT_NOTES_SELECTED"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%lu", eof_count_selected_and_unselected_notes(NULL));	//Count the number of selected notes, don't track the count of notes in the active track difficulty
-
-		return 1;
-	}
-
-	//Number of notes in active track difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT"))
-	{
-		count = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);
-		snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-		return 1;
-	}
-
-	//Number of notes in the flattened active track difficulty
-	if(!ustricmp(macro, "TRACK_FLATTENED_DIFF_NOTE_COUNT"))
-	{
-		count = eof_get_track_flattened_diff_size(eof_song, eof_selected_track, eof_note_type);
-		snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-		return 1;
-	}
-
 	//The defined start point
 	if(!ustricmp(macro, "START_POINT"))
 	{
@@ -1734,26 +1520,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//The number of beats in the project
-	if(!ustricmp(macro, "BEAT_COUNT"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%lu", eof_song->beats - 1);
-		return 1;
-	}
-
-	//The number of beats in the project
-	if(!ustricmp(macro, "MEASURE_COUNT"))
-	{
-		unsigned long measurecount = eof_get_measure(0, 1);	//Count the number of measures
-
-		if(measurecount)
-			snprintf(dest_buffer, dest_buffer_size, "%lu", measurecount);
-		else
-			snprintf(dest_buffer, dest_buffer_size, "(No TS)");
-
-		return 1;
-	}
-
 	//The current minimum note distance setting
 	if(!ustricmp(macro, "NOTE_GAP"))
 	{
@@ -1805,553 +1571,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		{
 			snprintf(dest_buffer, dest_buffer_size, "(Unnamed)");
 		}
-		return 1;
-	}
-
-	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific gem count
-	count_string = strcasestr_spec(macro, "TRACK_DIFF_NUMBER_NOTES_WITH_GEM_COUNT_");	//Get a pointer to the text that would be the gem count
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long gemcount;
-
-		if(eof_read_macro_number(count_string, &gemcount))
-		{	//If the gem count was successfully parsed
-			count = eof_count_num_notes_with_gem_count(gemcount);		//Determine how many such notes are in the active track difficulty
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{	//If there's at least one note in the active track difficulty
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-			return 1;
-		}
-	}
-
-	//Display the number of notes in the active track difficulty with a specific gem combination
-	gem_string = strcasestr_spec(macro, "TRACK_DIFF_NOTE_COUNT_INSTANCES_");	//Get a pointer to the text that is expected to be the gem combination
-	if(gem_string)
-	{
-		unsigned char gems, toms, cymbals;
-
-		if(eof_read_macro_gem_designations(gem_string, &gems, &toms, &cymbals))
-		{	//If the gem designations were successfully parsed
-			count = eof_count_num_notes_with_gem_designation(gems, toms, cymbals);		//Determine how many such notes are in the active track difficulty
-			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-
-			return 1;
-		}
-	}
-
-	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific gem combination
-	gem_string = strcasestr_spec(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_INSTANCES_");	//Get a pointer to the text that is expected to be the gem combination
-	if(gem_string)
-	{
-		unsigned char gems, cymbals, toms;
-
-		if(eof_read_macro_gem_designations(gem_string, &gems, &toms, &cymbals))
-		{	//If the gem designations were successfully parsed
-			count = eof_count_num_notes_with_gem_designation(gems, toms, cymbals);		//Determine how many such notes are in the active track difficulty
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{	//If there's at least one note in the active track difficulty
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-
-			return 1;
-		}
-	}
-
-	//Display the number of open chords (and the corresponding percentage that is of all notes) in the active pro guitar track difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_OPEN_CHORDS"))
-	{
-		if(tp)
-		{	//If a pro guitar track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tp->notes; ctr++)
-				{	//For each note in the pro guitar track
-					if((tp->note[ctr]->type == eof_note_type) && eof_pro_guitar_note_is_open_chord(tp, ctr))
-						count++;	//Count the number of notes in the active difficulty that are open chords
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of barre chords (and the corresponding percentage that is of all notes) in the active pro guitar track difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_BARRE_CHORDS"))
-	{
-		if(tp)
-		{	//If a pro guitar track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tp->notes; ctr++)
-				{	//For each note in the pro guitar track
-					if((tp->note[ctr]->type == eof_note_type) && eof_pro_guitar_note_is_barre_chord(tp, ctr))
-						count++;	//Count the number of notes in the active difficulty that are barre chords
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of fully string muted notes/chords (and the corresponding percentage that is of all notes) in the active pro guitar track difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_STRING_MUTES"))
-	{
-		if(tp)
-		{	//If a pro guitar track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each note in the track
-					if((eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type) && eof_is_string_muted(eof_song, eof_selected_track, ctr))
-						count++;	//Count the number of notes in the active difficulty that are fully string muted
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes containing expert+ bass drum (and the corresponding percentage that is of all notes) in the active expert drum difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_EXPERT_PLUS_BASS"))
-	{
-		if((eof_note_type == EOF_NOTE_AMAZING) && (eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR))
-		{	//If the expert difficulty in either drum track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each note in the track
-					if((eof_get_note_type(eof_song, eof_selected_track, ctr) == EOF_NOTE_AMAZING) && (eof_get_note_note(eof_song, eof_selected_track, ctr) & 1))
-					{	//If the note is in the expert difficulty and has a gem on lane 1 (bass drum)
-						if(eof_get_note_flags(eof_song, eof_selected_track, ctr) & EOF_DRUM_NOTE_FLAG_DBASS)
-						{	//If the note has the expert+ double bass status
-							count++;
-						}
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes containing cymbal drum notes (and the corresponding percentage that is of all notes) in the active drum difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_CYMBALS"))
-	{
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
-		{	//If a drum track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each note in the track
-					if((eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type) && (eof_note_is_cymbal(eof_song, eof_selected_track, ctr)))
-					{	//If the note is in the active difficulty and has a cymbal
-						count++;
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "None");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes containing mine dance notes (and the corresponding percentage that is of all notes) in the active dance difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_MINES"))
-	{
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DANCE_TRACK_BEHAVIOR)
-		{	//If a dance track is active
-			unsigned long totalgemcount = 0, minegemcount = 0;
-			double percent2;
-
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each note in the track
-					if(eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type)
-					{	//If the note is in the active difficulty
-						unsigned char minemask = eof_get_note_mine(eof_song, eof_selected_track, ctr);
-						unsigned char notemask = eof_get_note_note(eof_song, eof_selected_track, ctr);
-						minemask &= notemask;	//Set minemask to reflect only mine gems
-						if(minemask)
-						{	//If this note has at least one mine gem
-							count++;
-							minegemcount += eof_note_count_colors_bitmask(minemask);	//Count the number of individual mine gems
-						}
-						totalgemcount += eof_note_count_colors_bitmask(notemask);	//Count the number of all note gems
-					}
-				}
-			}
-			if(totalnotecount && totalgemcount)
-			{	//If the number of notes and gems were suitably counted
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				percent2 = (double)minegemcount * 100.0 / (double)totalgemcount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%), %lu gems (~%lu%%)", count, (unsigned long)(percent + 0.5), minegemcount, (unsigned long)(percent2 + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "None");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes containing roll dance notes (and the corresponding percentage that is of all notes) in the active dance difficulty
-	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_ROLLS"))
-	{
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DANCE_TRACK_BEHAVIOR)
-		{	//If a dance track is active
-			unsigned long totalgemcount = 0, rollgemcount = 0;
-			double percent2;
-
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each note in the track
-					if(eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type)
-					{	//If the note is in the active difficulty
-						unsigned char rollmask = eof_get_note_roll(eof_song, eof_selected_track, ctr);
-						unsigned char notemask = eof_get_note_note(eof_song, eof_selected_track, ctr);
-						rollmask &= notemask;	//Set rollmask to reflect only roll gems
-						if(rollmask)
-						{	//If this note has at least one roll gem
-							count++;
-							rollgemcount += eof_note_count_colors_bitmask(rollmask);	//Count the number of individual roll gems
-						}
-						totalgemcount += eof_note_count_colors_bitmask(notemask);	//Count the number of all note gems
-					}
-				}
-			}
-			if(totalnotecount && totalgemcount)
-			{	//If the number of notes and gems were suitably counted
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				percent2 = (double)rollgemcount * 100.0 / (double)totalgemcount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%), %lu gems (~%lu%%)", count, (unsigned long)(percent + 0.5), rollgemcount, (unsigned long)(percent2 + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "None");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes containing all of one or more statuses (and the corresponding percentage that is of all notes) in the active track difficulty
-	status_string = strcasestr_spec(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_STATUS_");	//Get a pointer to the text that is expected to be the status list
-	if(status_string)
-	{
-		unsigned long flaglist = 0;
-
-		totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-		if(totalnotecount)
-		{
-			if(tp)
-			{	//If a pro guitar track is active
-				if(strcasestr_normal(status_string, "UP_STRUM"))
-					flaglist |= EOF_PRO_GUITAR_NOTE_FLAG_UP_STRUM;		//Evaluate up strum status
-				if(strcasestr_normal(status_string, "MID_STRUM"))
-					flaglist |= EOF_PRO_GUITAR_NOTE_FLAG_MID_STRUM;	//Evaluate mid strum status
-				if(strcasestr_normal(status_string, "DOWN_STRUM"))
-					flaglist |= EOF_PRO_GUITAR_NOTE_FLAG_DOWN_STRUM;	//Evaluate down strum status
-			}
-			else if(eof_track_is_beatable_mode(eof_song, eof_selected_track))
-			{	//If a BEATABLE track is active
-				if(strcasestr_normal(status_string, "LSNAP"))
-					flaglist |= EOF_BEATABLE_NOTE_FLAG_LSNAP;		//Evaluate left snap status
-				if(strcasestr_normal(status_string, "RSNAP"))
-					flaglist |= EOF_BEATABLE_NOTE_FLAG_RSNAP;		//Evaluate right snap status
-			}
-
-			for(ctr = 0; ctr < tracksize; ctr++)
-			{	//For each note in the track
-				if((eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type) && (((eof_get_note_flags(eof_song, eof_selected_track, ctr) & flaglist) == flaglist)))
-				{	//If the note is in the active difficulty and has all of the specified statuses
-					count++;
-				}
-			}
-			percent = (double)count * 100.0 / (double)totalnotecount;
-			snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of pitched lyrics (and the corresponding percentage that is of all notes) in the active vocal track
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_PITCHED_LYRIC"))
-	{
-		if(vp)
-		{	//If the vocal track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each lyric in the track
-					if(eof_lyric_is_pitched(vp, ctr))
-					{	//If the lyric has a valid pitch and isn't freestyle
-						count++;
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of unpitched lyrics (and the corresponding percentage that is of all notes) in the active vocal track
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_UNPITCHED_LYRIC"))
-	{
-		if(vp)
-		{	//If the vocal track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < vp->lyrics; ctr++)
-				{	//For each lyric in the track
-					if(vp->lyric[ctr]->note == 0)
-					{	//If the lyric has no defined pitch
-						count++;
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of vocal percussion lyrics (and the corresponding percentage that is of all notes) in the active vocal track
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_PERCUSSION_LYRIC"))
-	{
-		if(vp)
-		{	//If the vocal track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < vp->lyrics; ctr++)
-				{	//For each lyric in the track
-					if(vp->lyric[ctr]->note == EOF_LYRIC_PERCUSSION)
-					{	//If the lyric is percussion
-						count++;
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of freestyle lyrics (and the corresponding percentage that is of all notes) in the active vocal track
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_FREESTYLE_LYRIC"))
-	{
-		if(vp)
-		{	//If the vocal track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			(void) eof_count_selected_and_unselected_notes(&totalnotecount);			//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each lyric in the track
-					if(eof_lyric_is_freestyle(vp, ctr) == 1)
-					{	//If the lyric has a freestyle marker (# or ^)
-						count++;
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of pitch shifts (and the corresponding percentage that is of all notes) in the active vocal track
-	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_PITCH_SHIFT_LYRIC"))
-	{
-		if(vp)
-		{	//If the vocal track is active
-			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
-			if(totalnotecount)
-			{
-				for(ctr = 1; ctr < vp->lyrics; ctr++)
-				{	//For each lyric in the track after the first
-					if(vp->lyric[ctr]->text[0] == '+')
-					{	//If the lyric's text begins with a + sign
-						count++;
-					}
-				}
-				percent = (double)count * 100.0 / (double)totalnotecount;
-				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific pitch
-	count_string = strcasestr_spec(macro, "COUNT_LYRICS_WITH_PITCH_NUMBER_");	//Get a pointer to the text that would be the pitch
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long pitch;
-
-		if(vp)
-		{	//If the vocal track is active
-			if(eof_read_macro_number(count_string, &pitch))
-			{	//If the pitch number was successfully parsed
-				for(ctr = 0; ctr < tracksize; ctr++)
-				{	//For each lyric
-					if(eof_get_note_note(eof_song, eof_selected_track, ctr) == pitch)
-					{	//If the lyric has the target pitch
-						count++;
-					}
-				}
-				snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-
-		return 1;
-	}
-
-	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific pitch
-	if(strcasestr_spec(macro, "TRACK_COUNT_HIGHLIGHTED_NOTES"))
-	{
-		for(ctr = 0; ctr < tracksize; ctr++)
-		{	//For each note in the active track
-			if(eof_note_is_highlighted(eof_song, eof_selected_track, ctr))
-				count++;	//Count the number of highlighted notes
-		}
-		snprintf(dest_buffer, dest_buffer_size, "%lu", count);
-
 		return 1;
 	}
 
@@ -2408,41 +1627,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	//The effective note per second rate of the current grid snap at the current seek position
-	if(!ustricmp(macro, "GRID_SNAP_SEEK_POS_LENGTH_NPS"))
-	{
-		unsigned long pos = EOF_SEEK_POS;
-
-		if((eof_snap_mode != EOF_SNAP_OFF) && (pos < eof_song->beat[eof_song->beats - 1]->pos))
-		{	//If grid snap is enabled and the seek position is before the last beat marker
-			EOF_SNAP_DATA temp = {0, 0.0, 0, 0.0, 0, 0, 0, 0.0, {0.0}, {0.0}, 0, 0, 0, 0};
-			unsigned long beat;
-
-			beat = eof_get_beat(eof_song, pos);		//Find which beat the seek position is in
-			if(eof_beat_num_valid(eof_song, beat))
-			{	//If the beat was found
-				eof_snap_logic(&temp, eof_song->beat[beat]->pos);	//Find grid snap length (in ms) starting at this beat
-				if(temp.snap_length)
-				{	//If the grid snap length was found
-					snprintf(dest_buffer, dest_buffer_size, "%.2fms , %.2fNPS", temp.snap_length, 1000.0 / temp.snap_length);
-				}
-				else
-				{
-					snprintf(dest_buffer, dest_buffer_size, "(Error)");
-				}
-			}
-			else
-			{
-				snprintf(dest_buffer, dest_buffer_size, "(Error)");
-			}
-		}
-		else
-		{
-			snprintf(dest_buffer, dest_buffer_size, "None");
-		}
-		return 1;
-	}
-
 	//The status of the phase cancellation option
 	if(!ustricmp(macro, "PHASE_CANCELLATION"))
 	{
@@ -2454,150 +1638,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 	if(!ustricmp(macro, "CENTER_ISOLATION"))
 	{
 		snprintf(dest_buffer, dest_buffer_size, "%s", (eof_center_isolation ? "On" : "Off"));
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined star power phrase
-	if(!ustricmp(macro, "SEEK_SP_STATUS") || !ustricmp(macro, "SEEK_SP_STATUS_CONDITIONAL"))
-	{
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_SP_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr)
-		{	//If the seek position is within a star power phrase
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within SP phrase (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_SP_STATUS"))
-		{	//If this isn't %SEEK_SP_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within an SP phrase");
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined lyric line
-	if(!ustricmp(macro, "SEEK_LYRIC_LINE_STATUS") || !ustricmp(macro, "SEEK_LYRIC_LINE_STATUS_CONDITIONAL"))
-	{
-		phraseptr = eof_get_section_instance_at_pos(eof_song, EOF_TRACK_VOCALS, EOF_LYRIC_PHRASE_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr)
-		{	//If the seek position is within a lyric line
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within lyric line (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_LYRIC_LINE_STATUS"))
-		{	//If this isn't %SEEK_LYRIC_LINE_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a lyric line");
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined slider phrase
-	if(!ustricmp(macro, "SEEK_SLIDER_STATUS") || !ustricmp(macro, "SEEK_SLIDER_STATUS_CONDITIONAL"))
-	{
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_SLIDER_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr)
-		{	//If the seek position is within a slider phrase
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within slider phrase (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_SLIDER_STATUS"))
-		{	//If this isn't %SEEK_SLIDER_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a slider phrase");
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined solo phrase
-	if(!ustricmp(macro, "SEEK_SOLO_STATUS") || !ustricmp(macro, "SEEK_SOLO_STATUS_CONDITIONAL"))
-	{
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_SOLO_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr)
-		{	//If the seek position is within a solo phrase
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within solo phrase (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_SOLO_STATUS"))
-		{	//If this isn't %SEEK_SOLO_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a solo phrase");
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined trill (special drum roll) phrase
-	if(!ustricmp(macro, "SEEK_TRILL_STATUS") || !ustricmp(macro, "SEEK_TRILL_STATUS_CONDITIONAL"))
-	{
-		char *phrasename1 = "trill phrase";
-		char *phrasename2 = "special drum roll";
-		char *effectivephrasename = phrasename1;
-
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
-		{	//If the active track is a drum track
-			effectivephrasename = phrasename2;
-		}
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_TRILL_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr)
-		{	//If the seek position is within a trill phrase
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within %s (%lums - %lums)", effectivephrasename, phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_TRILL_STATUS"))
-		{	//If this isn't %SEEK_TRILL_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a %s", effectivephrasename);
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined tremolo (drum roll) phrase
-	if(!ustricmp(macro, "SEEK_TREMOLO_STATUS") || !ustricmp(macro, "SEEK_TREMOLO_STATUS_CONDITIONAL"))
-	{
-		char *phrasename1 = "tremolo phrase";
-		char *phrasename2 = "drum roll";
-		char *effectivephrasename = phrasename1;
-
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
-		{	//If the active track is a drum track
-			effectivephrasename = phrasename2;
-		}
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_TREMOLO_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr)
-		{	//If the seek position is within a trill phrase
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within %s (%lums - %lums)", effectivephrasename, phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_TREMOLO_STATUS"))
-		{	//If this isn't %SEEK_TREMOLO_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a %s", effectivephrasename);
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined arpeggio phrase
-	if(!ustricmp(macro, "SEEK_ARPEGGIO_STATUS") || !ustricmp(macro, "SEEK_ARPEGGIO_STATUS_CONDITIONAL"))
-	{
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_ARPEGGIO_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr && !(phraseptr->flags & EOF_RS_ARP_HANDSHAPE))
-		{	//If the seek position is within a arpeggio phrase and is NOT marked as a handshape
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within arpeggio (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_ARPEGGIO_STATUS"))
-		{	//If this isn't %SEEK_ARPEGGIO_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within an arpeggio");
-		}
-		return 1;
-	}
-
-	//The status of whether the seek position is within a defined handshape phrase
-	if(!ustricmp(macro, "SEEK_HANDSHAPE_STATUS") || !ustricmp(macro, "SEEK_HANDSHAPE_STATUS_CONDITIONAL"))
-	{
-		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_ARPEGGIO_SECTION, EOF_SEEK_POS);
-		dest_buffer[0] = '\0';
-		if(phraseptr && (phraseptr->flags & EOF_RS_ARP_HANDSHAPE))
-		{	//If the seek position is within a arpeggio phrase and that phrase has the flag to indicate it is a handshape
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos within handshape (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
-		}
-		else if(!ustricmp(macro, "SEEK_HANDSHAPE_STATUS"))
-		{	//If this isn't %SEEK_HANDSHAPE_STATUS_CONDITIONAL%
-			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a handshape");
-		}
 		return 1;
 	}
 
@@ -2644,177 +1684,6 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	if(!ustricmp(macro, "PRINT_LYRIC_LINE_COUNT_STRING"))
-	{
-		if(eof_song)
-		{
-			if(eof_song->vocal_track[0]->lines == 1)
-				snprintf(dest_buffer, dest_buffer_size, "1 lyric line is defined.");
-			else
-				snprintf(dest_buffer, dest_buffer_size, "%lu lyric lines are defined.", eof_song->vocal_track[0]->lines);
-		}
-		return 1;
-	}
-
-	if(!ustricmp(macro, "PRINT_RB_SECTION_COUNT_STRING"))
-	{
-		if(eof_song)
-		{
-			count = eof_count_rockband_sections();
-			if(count == 1)
-				snprintf(dest_buffer, dest_buffer_size, "1 section is defined.");
-			else
-				snprintf(dest_buffer, dest_buffer_size, "%lu sections are defined.", count);
-		}
-		return 1;
-	}
-
-	if(!ustricmp(macro, "PRINT_IR_SECTION_COUNT_STRING"))
-	{
-		if(eof_song)
-		{
-			count = eof_count_immerrock_sections();
-			if(count == 1)
-				snprintf(dest_buffer, dest_buffer_size, "1 section is defined.");
-			else
-				snprintf(dest_buffer, dest_buffer_size, "%lu sections are defined.", count);
-		}
-		return 1;
-	}
-
-	if(!ustricmp(macro, "PRINT_RS_SECTION_COUNT_STRING"))
-	{
-		if(eof_song)
-		{
-			for(ctr = 0; ctr < eof_song->beats; ctr++)
-			{	//For each beat in the chart
-				if(eof_song->beat[ctr]->contained_rs_section_event >= 0)
-				{	//If this beat has a Rocksmith section
-					count++;	//Update Rocksmith section instance counter
-				}
-			}
-			if(count == 1)
-				snprintf(dest_buffer, dest_buffer_size, "1 / 100 sections is defined.");
-			else
-				snprintf(dest_buffer, dest_buffer_size, "%lu / 100 sections are defined.", count);
-		}
-		return 1;
-	}
-
-	if(!ustricmp(macro, "PRINT_IR_MISSING_FINGERING_COUNT_STRING"))
-	{
-		unsigned long total = 0;
-		count = eof_count_immerrock_chords_missing_fingering(&total);
-		if(total == 1)
-			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chord is missing finger placement.", count, total);
-		else
-			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chords are missing finger placement.", count, total);
-		return 1;
-	}
-
-	if(!ustricmp(macro, "PRINT_RS_MISSING_FINGERING_COUNT_STRING"))
-	{
-		unsigned long total = 0;
-		count = eof_count_immerrock_chords_missing_fingering(&total);
-		if(total == 1)
-			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chord is missing finger definition", count, total);
-		else
-			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chords are missing finger definition", count, total);
-		return 1;
-	}
-
-	if(!ustricmp(macro, "SEEK_RB_SECTION_CONDITIONAL"))
-	{
-		unsigned long index = 0;
-
-		if(eof_lookup_effective_rockband_section_at_pos(eof_song, EOF_SEEK_POS, eof_selected_track, 0, 0, &index))
-		{	//if a section name was found to be in effect at the seek position
-			snprintf(dest_buffer, dest_buffer_size, "%s", eof_song->text_event[index]->text);
-		}
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "SEEK_IR_SECTION_CONDITIONAL"))
-	{
-		char section[50];
-
-		if(eof_lookup_immerrock_effective_section_at_pos(eof_song, EOF_SEEK_POS, section, sizeof(section)))
-		{	//If a section name was found to be in effect at the seek position
-			snprintf(dest_buffer, dest_buffer_size, "%s", section);
-		}
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "SEEK_RS_SECTION_CONDITIONAL"))
-	{
-		char section[50];
-
-		if(eof_lookup_rocksmith_effective_section_at_pos(eof_song, EOF_SEEK_POS, section, sizeof(section)))
-		{	//If a section name was found to be in effect at the seek position
-			snprintf(dest_buffer, dest_buffer_size, "%s", section);
-		}
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_NOTE_OCCURRING_BEFORE_MILLIS"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_occurs_before_millis);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_PITCHED_SLIDE_LACKING_LINKNEXT"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_pitched_slide_missing_linknext);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_TONE_CHANGE_STARTING_ON_A_NOTE"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_starting_on_tone_change);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_NOTE_SUBCEEDING_FHP"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_subceeding_fhp);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_NON_TAP_NOTE_EXCEEDING_FHP"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_exceeding_fhp);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_PITCHED_SLIDE_LACKING_END_FRET"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_pitched_slide_missing_end_fret);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_BEND_LACKING_STRENGTH_DEFINITION"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_bend_missing_strength);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_OPEN_NOTE_WITH_BEND"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_open_note_bend);
-
-		return 1;
-	}
-
 	if(!ustricmp(macro, "LEFT_CLICK_X_COORD"))
 	{
 		snprintf(dest_buffer, dest_buffer_size, "%d", eof_click_x);
@@ -2843,138 +1712,12 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	if(!ustricmp(macro, "RS_FIRST_FHP_EXCEEDING_NUMBER"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_fhp_exceeding_number);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_NOTE_EXCEEDING_FRET"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_exceeding_fret);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_NOTE_EXCEEDING_DIFF"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_exceeding_diff);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_SLIDE_EXCEEDING_FRET"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_slide_exceeding_fret);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_EXTENDING_OUTSIDE_LINE"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_extending_outside_line);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_TECHNIQUE_MISSING_SUSTAIN"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_technique_missing_sustain);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_NOTE_NAME_MAJ_CONFLICT"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_name_maj_conflict);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_FINGER_VIOLATION"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_finger_violations);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "RS_FIRST_FINGER_VIOLATION_REASON"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_finger_violations_reason);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_WITH_NON_ASCII"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_with_non_ascii);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_OUTSIDE_LINE"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_outside_line);
-
-		return 1;
-	}
-
 	if(!ustricmp(macro, "IR_TRACK_EFFECTIVE_HAND_MODE"))
 	{
 		if(tp)
 		{	//If a pro guitar track is active
 			snprintf(dest_buffer, dest_buffer_size, "%s", eof_pro_guitar_track_find_effective_hand_mode_change(tp, EOF_SEEK_POS, NULL, NULL) ? "String" : "Chord");
 		}
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "PRINT_TRACK_UNSNAPPED_NOTE_COUNT"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "This track has %lu non grid snapped note%s", eof_notes_macro_number_non_grid_snapped_notes, eof_notes_macro_number_non_grid_snapped_notes > 1 ? "s" : "");
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_LINE_BEGINNING_WITH_LOWERCASE"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_line_beginning_with_lowercase);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_LINE_EXCEEDING_LENGTH"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_line_exceeding_length);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_CONTAINING_UNWANTED_PUNCTUATION"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_line_contains_unwanted_punct);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_HARM1_LYRIC_LINE_WITH_OVERDRIVE"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_harm1_lyric_line_has_overdrive);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_HARM3_LYRIC_LINE"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_harm3_lyric_line);
-
-		return 1;
-	}
-
-	if(!ustricmp(macro, "FIRST_LYRIC_NOT_COVERED_IN_PREV_VOCAL_SET"))
-	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_not_covered_in_prev_vocal_set);
 
 		return 1;
 	}
@@ -2986,9 +1729,23 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 		return 1;
 	}
 
-	if(!ustricmp(macro, "RS_FIRST_TECH_NOTE_LACKING_TARGET"))
+	if(!ustricmp(macro, "FIRST_INVALID_DRUM_CHORD_WARNING"))
 	{
-		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_tech_note_missing_target);
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_invalid_drum_chord_warning);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_INVALID_DRUM_CHORD"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_invalid_drum_chord);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_DRUM_FILL_MISSING_END_NOTE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_drum_fill_missing_end_note);
 
 		return 1;
 	}
@@ -3142,27 +1899,47 @@ int eof_expand_notes_window_macro(char *macro, char *dest_buffer, unsigned long 
 	}
 	///END OF DEBUGGING MACROS
 
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
+
 	return 0;	//Macro not supported
 }
 
 int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
 {
-	unsigned long tracknum, tracksize, ctr, ctr2, ctr3, notectr, lead = 0, rhythm = 0, bass = 0, stringnum, bitmask, diff, count = 0;
-	int retval = 2;	//Consider this false unless an offending instance in the active track is found
+	unsigned long tracknum, tracksize, ctr, ctr2, ctr3, notectr, lead = 0, rhythm = 0, bass = 0, diff, count = 0;
 	char album_art_filename[1024], name_buffer[101];
 	char *count_string, *name_string;
-	char restore_tech_view = 0;			//If tech view is in effect, it is temporarily disabled so that the correct note set can be examined
 	EOF_PRO_GUITAR_TRACK *tp = NULL;
-	EOF_RS_TECHNIQUES tech = {0};
 	char time_string[15] = {0};
 	EOF_LYRIC *lyricptr;
 	EOF_PHRASE_SECTION *lineptr;
-	char voxtracknames[4][9] = {"", "HARM1: ", "HARM2: ", "HARM3: "};	//The vocal set to cite for lyric problems
+	char voxtracknames[4][10] = {"VOCALS: ", "HARM1: ", "HARM2: ", "HARM3: "};	//The vocal set to cite for lyric problems
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
 
 	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
 		return 0;	//Invalid parameters
 	if(!eof_song)
 		return 0;	//No chart loaded
+
+	///CONDITIONAL ROCKSMITH MACROS
+	if(strcasestr_spec(macro, "_RS"))
+	{	//If this macro contains "_RS"
+		return eof_expand_notes_window_conditional_rs_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the Rocksmith conditional macro processing function handle it
+	}
+
+	///CONDITIONAL TRACK MACROS
+	if(strcasestr_spec(macro, "_TRACK"))
+	{	//If this macro contains "_TRACK"
+		return eof_expand_notes_window_conditional_track_macro(macro, dest_buffer, dest_buffer_size, panel);	//Let the track conditional macro processing function handle it
+	}
 
 	if(eof_selected_beat >= eof_song->beats)
 		eof_selected_beat = 0;	//If eof_selected_beat had become invalid, select the first beat
@@ -3227,240 +2004,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 				dest_buffer[0] = '\0';
 				return 3;	//True
 			}
-		}
-
-		return 2;	//False
-	}
-
-	//The vocal track is active
-	if(!ustricmp(macro, "IF_IS_VOCAL_TRACK"))
-	{
-		if(eof_vocals_selected)
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//The active track is a legacy guitar track
-	if(!ustricmp(macro, "IF_IS_LEGACY_GUITAR_TRACK"))
-	{
-		if(eof_track_is_legacy_guitar(eof_song, eof_selected_track))
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//A pro guitar track is active
-	if(!ustricmp(macro, "IF_IS_PRO_GUITAR_TRACK"))
-	{
-		if(tp)
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//One of the drum tracks is active
-	if(!ustricmp(macro, "IF_IS_DRUM_TRACK"))
-	{
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//The Phase Shift drum track is active
-	if(!ustricmp(macro, "IF_IS_PS_DRUM_TRACK"))
-	{
-		if(eof_selected_track == EOF_TRACK_DRUM_PS)
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//The bonus pro guitar track is active
-	if(!ustricmp(macro, "IF_IS_BONUS_PRO_GUITAR_TRACK"))
-	{
-		if(eof_selected_track == EOF_TRACK_PRO_GUITAR_B)
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//A GHL format track is active
-	if(!ustricmp(macro, "IF_IS_GHL_TRACK"))
-	{
-		if(eof_track_is_ghl_mode(eof_song, eof_selected_track))
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//A non GHL mode legacy guitar track
-	if(!ustricmp(macro, "IF_IS_FIVE_BUTTON_GUITAR_TRACK"))
-	{
-		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) && (eof_song->track[eof_selected_track]->track_behavior != EOF_PRO_GUITAR_TRACK_BEHAVIOR) && !eof_track_is_ghl_mode(eof_song, eof_selected_track))
-		{	//If the active track is a guitar track, but not a pro guitar track and not a GHL track
-			if(!eof_track_is_ghl_mode(eof_song, eof_selected_track) && (!eof_track_is_pro_guitar_track(eof_song, eof_selected_track)))
-			{	//If it's not a GHL track or a pro guitar track
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
-	//A GHL mode legacy guitar track or a pro guitar track is active
-	if(!ustricmp(macro, "IF_IS_NON_FIVE_BUTTON_GUITAR_TRACK"))
-	{
-		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) && (eof_track_is_ghl_mode(eof_song, eof_selected_track) || tp))
-		{	//If the active track is a guitar track and it's either a GHL track or a pro guitar track
-			if(eof_track_is_ghl_mode(eof_song, eof_selected_track) || (eof_track_is_pro_guitar_track(eof_song, eof_selected_track)))
-			{
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
-	//A non GHL mode legacy guitar track, or the keys track
-	if(!ustricmp(macro, "IF_IS_FIVE_BUTTON_GUITAR_OR_KEYS_TRACK"))
-	{
-		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_PRO_GUITAR_TRACK_BEHAVIOR) || (eof_selected_track == EOF_TRACK_KEYS))
-		{	//If the active track is a guitar track, or the keys track
-			if(!eof_track_is_ghl_mode(eof_song, eof_selected_track) && (!eof_track_is_pro_guitar_track(eof_song, eof_selected_track)))
-			{	//If it's not a GHL track or a pro guitar track
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
-	//A legacy, GHL or pro guitar track is active
-	if(!ustricmp(macro, "IF_IS_ANY_GUITAR_TRACK"))
-	{
-		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_PRO_GUITAR_TRACK_BEHAVIOR))
-		{	//If the active track is a guitar track
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//A track that is compatible with Rock Band 3 is active
-	if(!ustricmp(macro, "IF_IS_ANY_ROCK_BAND_3_TRACK"))
-	{
-		if(eof_track_is_rock_band_3_compatible(eof_song, eof_selected_track))
-		{	//If the active track is compatible with Rock Band 3
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//A Rock Band 3 guitar pro guitar track is active
-	if(!ustricmp(macro, "IF_IS_ROCK_BAND_3_PRO_GUITAR_TRACK"))
-	{
-		if((eof_selected_track == EOF_TRACK_PRO_GUITAR) || (eof_selected_track == EOF_TRACK_PRO_GUITAR_22))
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//A Rock Band 3 bass pro guitar track is active
-	if(!ustricmp(macro, "IF_IS_ROCK_BAND_3_PRO_BASS_TRACK"))
-	{
-		if((eof_selected_track == EOF_TRACK_PRO_BASS) || (eof_selected_track == EOF_TRACK_PRO_BASS_22))
-		{
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//If the active track's lane count is a specific number
-	count_string = strcasestr_spec(macro, "IF_TRACK_LANE_COUNT_IS_");	//Get a pointer to the text that would be the difficulty number
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long lanecount;
-
-		if(eof_track_is_legacy_track(eof_song, eof_selected_track) || eof_track_is_pro_guitar_track(eof_song, eof_selected_track))
-		{	//If a legacy or pro guitar track is active
-			if(eof_read_macro_number(count_string, &lanecount))
-			{	//If the lane count number was successfully parsed
-				if(eof_count_track_lanes(eof_song, eof_selected_track) == lanecount)
-				{	//If the number is the active track's lane count
-					dest_buffer[0] = '\0';
-					return 3;	//True
-				}
-			}
-		}
-
-		return 2;	//False
-	}
-
-	//A track that is in BEATABLE mode is active
-	if(!ustricmp(macro, "IF_IS_BEATABLE_TRACK"))
-	{
-		if(eof_track_is_beatable_mode(eof_song, eof_selected_track))
-		{	//If the active track is in BEATABLE mode
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//The dance track is active
-	if(!ustricmp(macro, "IF_IS_DANCE_TRACK"))
-	{
-		if(eof_selected_track == EOF_TRACK_DANCE)
-		{	//If the active track is the dance track
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//The keys track is active
-	if(!ustricmp(macro, "IF_IS_KEYS_TRACK"))
-	{
-		if(eof_selected_track == EOF_TRACK_KEYS)
-		{	//If the active track is the dance track
-			dest_buffer[0] = '\0';
-			return 3;	//True
 		}
 
 		return 2;	//False
@@ -3843,162 +2386,10 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	//If the active difficulty has notes with a specific gem count
-	count_string = strcasestr_spec(macro, "IF_TRACK_DIFF_HAS_NOTES_WITH_GEM_COUNT_");	//Get a pointer to the text that would be the gem count
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long gemcount;
-
-		if(eof_read_macro_number(count_string, &gemcount))
-		{	//If the gem count was successfully parsed
-			if(eof_count_num_notes_with_gem_count(gemcount))
-			{	//If there's at least one note in this track difficulty with the specified number of gems
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_TRACK_DIFF_HAS_INVALID_DRUM_CHORDS"))
-	{
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
-		{	//If either drum track is active
-			for(ctr = 0; ctr < tracksize; ctr++)
-			{	//For each note in the track
-				if(eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type)
-				{	//If the note is in the active difficulty
-					unsigned char mask = eof_get_note_note(eof_song, eof_selected_track, ctr);
-
-					mask &= ~1;	//Clear any gem on lane 1, since it is not played with the players hands
-					if(eof_note_count_colors_bitmask(mask) > 2)
-					{	//If this drum note would take more than two hands to play
-						dest_buffer[0] = '\0';
-						return 3;	//True
-					}
-				}
-			}
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_NONZERO_MIDI_DELAY"))
 	{
 		if(eof_song->beat[0]->pos != 0)
 		{	//If the first beat marker is at any timestamp other than 0ms
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_TRACK_HAS_NO_SOLOS"))
-	{
-		if(!eof_get_num_solos(eof_song, eof_selected_track))
-		{	//If there are no solos in the active track
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_TRACK_HAS_NO_STAR_POWER"))
-	{
-		if(eof_selected_track == EOF_TRACK_VOCALS)
-		{	//The vocals track handles star power on a per lyric line basis
-			for(ctr = 0; ctr < eof_get_num_lyric_sections(eof_song, eof_selected_track); ctr++)
-			{	//For each lyric line
-				EOF_PHRASE_SECTION *ptr = eof_get_lyric_section(eof_song, eof_selected_track, ctr);
-
-				if(ptr && (ptr->flags & EOF_LYRIC_LINE_FLAG_OVERDRIVE))
-				{	//If the lyric line was found and it has overdrive status
-					return 2;	//False
-				}
-			}
-		}
-		else if(eof_get_num_star_power_paths(eof_song, eof_selected_track))
-		{	//If there are star power phrases in the active track
-			return 2;	//False
-		}
-
-		dest_buffer[0] = '\0';
-		return 3;	//True
-	}
-
-	if(!ustricmp(macro, "IF_TRACK_HAS_NO_SLIDERS"))
-	{
-		if(!eof_get_num_sliders(eof_song, eof_selected_track))
-		{	//If there are no sliders in the active track
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//If the active drum track has no expert+ bass notes
-	if(!ustricmp(macro, "IF_TRACK_HAS_NO_EXPERT_PLUS_BASS"))
-	{
-		unsigned long i;
-
-		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
-		{	//If this is a drum track
-			for(i = 0; i < tracksize; i++)
-			{	//For each note in the track
-				if((eof_get_note_type(eof_song, eof_selected_track, i) == EOF_NOTE_AMAZING) && (eof_get_note_note(eof_song, eof_selected_track, i) & 1))
-				{	//If the note is in the expert difficulty and has a gem on lane 1 (bass drum)
-					if(eof_get_note_flags(eof_song, eof_selected_track, i) & EOF_DRUM_NOTE_FLAG_DBASS)
-					{	//If the note has the expert+ double bass status
-						return 2;	//False
-					}
-				}
-			}
-		}
-
-		//No expert+ bass notes were found
-		dest_buffer[0] = '\0';
-		return 3;	//True
-	}
-
-	//If the active track has no defined difficulty
-	if(!ustricmp(macro, "IF_TRACK_DIFFICULTY_UNDEFINED"))
-	{
-		if(eof_song->track[eof_selected_track]->difficulty == 0xFF)
-		{	//If the difficulty level of this track is not defined
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//If the active track has no defined difficulty
-	if(!ustricmp(macro, "IF_ANY_TRACK_DIFFICULTY_UNDEFINED"))
-	{
-		for(ctr = 1; ctr < eof_song->tracks; ctr++)
-		{	//For each track in the project
-			if(eof_get_track_size_all(eof_song, ctr))
-			{	//If the track has any normal or tech notes
-				if(eof_song->track[ctr]->difficulty == 0xFF)
-				{	//If the difficulty level of the track is not defined
-					dest_buffer[0] = '\0';
-					return 3;	//True
-				}
-			}
-		}
-
-		return 2;	//False
-	}
-
-	//If the active track has at least one note
-	if(!ustricmp(macro, "IF_TRACK_IS_POPULATED"))
-	{
-		if(eof_get_track_size_all(eof_song, eof_selected_track))
-		{	//If the active track has any normal or tech notes
 			dest_buffer[0] = '\0';
 			return 3;	//True
 		}
@@ -4068,16 +2459,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 			return 3;	//True
 		}
 
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_TRACK_HAS_DD"))
-	{
-		if(eof_track_has_dynamic_difficulty(eof_song, eof_selected_track))
-		{	//If the active track has the difficulty limit removed
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
 		return 2;	//False
 	}
 
@@ -4184,16 +2565,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_TRACK_NUMBER_IS_DEFINED"))
-	{
-		if(eof_song && eof_check_string(eof_song->tags->tracknumber))
-		{	//If the track number string has anything other than whitespace
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_ANY_LYRIC_LINES_ARE_DEFINED"))
 	{
 		if(eof_song &&  eof_song->vocal_track[0]->lines)
@@ -4238,20 +2609,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_ACTIVE_TRACK_IS_IR_LEAD_ARRANGEMENT"))
-	{
-		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
-		{	//If the arrangement designations were determined
-			if(lead == eof_selected_track)
-			{
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_IR_RHYTHM_ARRANGEMENT_DEFINED"))
 	{
 		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
@@ -4266,39 +2623,11 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_ACTIVE_TRACK_IS_IR_RHYTHM_ARRANGEMENT"))
-	{
-		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
-		{	//If the arrangement designations were determined
-			if(rhythm == eof_selected_track)
-			{
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_IR_BASS_ARRANGEMENT_DEFINED"))
 	{
 		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
 		{	//If the arrangement designations were determined
 			if(bass)
-			{
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_ACTIVE_TRACK_IS_IR_BASS_ARRANGEMENT"))
-	{
-		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
-		{	//If the arrangement designations were determined
-			if(bass == eof_selected_track)
 			{
 				dest_buffer[0] = '\0';
 				return 3;	//True
@@ -4345,31 +2674,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_RS_SECTIONS_DEFINED"))
-	{
-		for(ctr = 0; ctr < eof_song->beats; ctr++)
-		{	//For each beat in the chart
-			if(eof_song->beat[ctr]->contained_rs_section_event >= 0)
-			{	//If this beat has a Rocksmith section
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_IR_TRACK_HAS_CHORDS_MISSING_FINGERING"))
-	{
-		if(eof_count_immerrock_chords_missing_fingering(NULL))
-		{	//If at least one chord is missing finger definitions
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_SEEK_POS_IS_IN_RB_SECTION"))
 	{
 		unsigned long index = 0;
@@ -4396,19 +2700,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_SEEK_POS_IS_IN_RS_SECTION"))
-	{
-		char section[50];
-
-		if(eof_lookup_rocksmith_effective_section_at_pos(eof_song, EOF_SEEK_POS, section, sizeof(section)))
-		{	//If a section name was found to be in effect at the seek position
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_RB_EXPORT_ENABLED"))
 	{
 		if(eof_write_rb_files)
@@ -4424,6 +2715,655 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 	{
 		if(eof_write_immerrock_files)
 		{	//If the "Save separate IMMERROCK files" export preference is enabled
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_MIN_NOTE_DISTANCE_NOT_BEAT_OR_MEASURE_BASED"))
+	{
+		if(!eof_min_note_distance_intervals || !eof_min_note_distance)
+		{	//If the minimum note distance is not in beat or measure intervals, or the interval number is zero
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_LEFT_MOUSE_BUTTON_HELD"))
+	{
+		if(!eof_lclick_released)
+		{	//If the left button is not in a released state
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_MOUSE_CONSTRAINED"))
+	{
+		if(eof_mouse_bound)
+		{	//If the mouse coordinates are constrained
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_SELECTED_BEAT_HAS_KEY_SIGNATURE"))
+	{
+		if(eof_song->beat[eof_selected_beat]->flags & EOF_BEAT_FLAG_KEY_SIG)
+		{	//If the selected beat has a defined key signature
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_FRET_VALUE_SHORTCUTS_LIMITED"))
+	{
+		if(eof_pro_guitar_fret_bitmask != 63)
+		{	//If the user has reduced the fret value shortcut bitmask from the default of all strings
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	count_string = strcasestr_spec(macro, "IF_ANY_TEMPO_SUBCEEDS_");	//Get a pointer to the text that would be the tempo (integer)
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long tempo;
+		double thistempo;
+
+		eof_notes_macro_tempo_subceeding_number[0] = '\0';	//Erase this string
+		if(eof_read_macro_number(count_string, &tempo))
+		{	//If the tempo was successfully parsed
+			for(ctr = 0; ctr < eof_song->beats; ctr++)
+			{	//For each beat in the project
+				thistempo = 60000000.0 / (double)eof_song->beat[ctr]->ppqn;
+				if((unsigned long)(thistempo + DBL_EPSILON) < tempo)
+				{	//Accounting for floating point precision limitations, if the tempo on this beat is lower than the target
+					eof_notes_panel_print_time(eof_song->beat[ctr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+					snprintf(eof_notes_macro_tempo_subceeding_number, sizeof(eof_notes_macro_tempo_subceeding_number) - 1, "Beat #%lu : pos %s : %.2fBPM", ctr, time_string, thistempo);	//Write a string identifying the offending beat
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	count_string = strcasestr_spec(macro, "IF_ANY_TEMPO_EXCEEDS_");	//Get a pointer to the text that would be the tempo (integer)
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long tempo;
+		double thistempo;
+
+		eof_notes_macro_tempo_exceeding_number[0] = '\0';	//Erase this string
+		if(eof_read_macro_number(count_string, &tempo))
+		{	//If the tempo was successfully parsed
+			for(ctr = 0; ctr < eof_song->beats; ctr++)
+			{	//For each beat in the project
+				thistempo = 60000000.0 / (double)eof_song->beat[ctr]->ppqn;
+				if((unsigned long)(thistempo + DBL_EPSILON) > tempo)
+				{	//Accounting for floating point precision limitations, if the tempo on this beat is greater than the target
+					eof_notes_panel_print_time(eof_song->beat[ctr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+					snprintf(eof_notes_macro_tempo_exceeding_number, sizeof(eof_notes_macro_tempo_exceeding_number) - 1, "Beat #%lu : pos %s : %.2fBPM", ctr, time_string, thistempo);	//Write a string identifying the offending beat
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_ANY_LYRICS_EXTEND_OUTSIDE_LINES"))
+	{
+		eof_notes_macro_lyric_extending_outside_line[0] = '\0';	//Erase this string
+		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lyrics); ctr++)
+		{	//For each lyric
+			lyricptr = eof_song->vocal_track[0]->lyric[ctr];	//Simplify
+			if(eof_rocksmith_focus && lyricptr->type)
+				continue;	//If Rocksmith focus is enabled and this lyric is in a harmony track, ignore it
+			if(lyricptr->note != EOF_LYRIC_PERCUSSION)
+			{	//If this is not a vocal percussion note
+				lineptr = eof_find_lyric_line(ctr);
+				if(lineptr)
+				{	//If this lyric begins within a lyric line
+					if(lyricptr->pos + lyricptr->length > lineptr->end_pos)
+					{	//If this lyric extends beyond the end of the lyric line it begins in
+						diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
+						eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+						snprintf(eof_notes_macro_lyric_extending_outside_line, sizeof(eof_notes_macro_lyric_extending_outside_line) - 1, "%spos %s : \"%s\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
+						dest_buffer[0] = '\0';
+						return 3;	//True
+					}
+				}
+			}
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_CHART_HAS_ANY_NOTES"))
+	{
+		if(eof_get_chart_size(eof_song))
+		{	//If any of the project's tracks have at least one note/lyric
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_TEMPO_MAP_LOCKED"))
+	{
+		if(eof_song->tags->tempo_map_locked)
+		{	//If the tempo map is locked
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_CLICK_AND_DRAG_DISABLED"))
+	{
+		if(eof_song->tags->click_drag_disabled)
+		{	//If click and drag is disabled
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A pro guitar track is active and fingering view is in effect
+	if(!ustricmp(macro, "IF_IS_FINGERING_VIEW"))
+	{
+		if(tp)
+		{
+			if(eof_fingering_view)
+			{	//If fingering view is in effect
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_ANY_LYRIC_LINES_BEGIN_WITH_LOWERCASE"))
+	{
+		eof_notes_macro_lyric_line_beginning_with_lowercase[0] = '\0';	//Erase this string
+		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
+		{	//For each lyric line
+			lineptr = &eof_song->vocal_track[0]->line[ctr];
+			if(eof_rocksmith_focus && lineptr->difficulty)
+				continue;	//If Rocksmith focus is enabled and this lyric line is in a harmony track, ignore it
+			for(ctr2 = 0; ctr2 < eof_song->vocal_track[0]->lyrics; ctr2++)
+			{	//For each lyric
+				lyricptr = eof_song->vocal_track[0]->lyric[ctr2];
+				if(lyricptr->type != lineptr->difficulty)
+					continue;	//If this lyric isn't in the same difficulty as the line being examined, skip it
+
+				if((lyricptr->pos >= lineptr->start_pos) && (lyricptr->pos <= lineptr->end_pos))
+				{	//If this is the first lyric found to be in the lyric line
+					if(islower(lyricptr->text[0]))
+					{	//If the first character in the lyric's text is a lowercase letter
+						diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
+						eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+						snprintf(eof_notes_macro_lyric_line_beginning_with_lowercase, sizeof(eof_notes_macro_lyric_line_beginning_with_lowercase) - 1, "%spos %s : \"%s\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
+						dest_buffer[0] = '\0';
+						return 3;	//True
+					}
+					break;	//Stop looking for lyrics in this line
+				}
+			}
+		}
+		return 2;	//False
+	}
+
+	count_string = strcasestr_spec(macro, "IF_ANY_LYRIC_LINE_EXCEEDS_LENGTH_");	//Get a pointer to the text that would be the line length
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long threshold_length, length;
+		char needs_space;
+
+		eof_notes_macro_lyric_line_exceeding_length[0] = '\0';	//Erase this string
+		if(eof_read_macro_number(count_string, &threshold_length))
+		{	//If the length was successfully parsed
+			for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
+			{	//For each lyric line
+				length = needs_space = 0;
+				lineptr = &eof_song->vocal_track[0]->line[ctr];
+				if(eof_rocksmith_focus && lineptr->difficulty)
+					continue;	//If Rocksmith focus is enabled and this lyric line is in a harmony track, ignore it
+
+				for(ctr2 = 0; ctr2 < eof_song->vocal_track[0]->lyrics; ctr2++)
+				{	//For each lyric
+					lyricptr = eof_song->vocal_track[0]->lyric[ctr2];
+					if(lyricptr->type != lineptr->difficulty)
+						continue;	//If this lyric isn't in the same vocal set as the line being examined, skip it
+					if(lyricptr->pos > lineptr->end_pos)
+						break;	//If this and all remaining lyrics are after the end of the lyric line, stop checking lyrics for this line
+
+					if(lyricptr->pos >= lineptr->start_pos)
+					{	//If this lyric is in the line
+						if(needs_space)
+						{	//If the previous lyric didn't end in a hyphen or equal sign, it is separated from this lyric with an implied space
+							length++;
+							needs_space = 0;	//Reset this condition
+						}
+						length += ustrlen(lyricptr->text);
+						if(!ustrchr(lyricptr->text, '-') && !ustrchr(lyricptr->text, '='))
+						{	//If this lyric contains neither a hyphen nor an equal sign
+							needs_space = 1;	//The next lyric (if any) will automatically be separated from this one by a space
+						}
+						if(ustrchr(lyricptr->text, '-'))
+						{	//If this lyric does contain a hyphen
+							length--;		//It won't be written to the lyrics as it's for grouping only, don't count it in the lyric's length
+						}
+						if(length > threshold_length)
+						{
+							diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
+							eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+							snprintf(eof_notes_macro_lyric_line_exceeding_length, sizeof(eof_notes_macro_lyric_line_exceeding_length) - 1, "%spos %s : \"...%s...\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric at the point where the limit is exceeded
+							dest_buffer[0] = '\0';
+							return 3;	//True
+						}
+					}
+				}
+			}
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_SELECTED_LYRIC_HAS_PITCH"))
+	{
+		if(eof_vocals_selected && (eof_selection.track == EOF_TRACK_VOCALS) && (eof_selection.current < tracksize))
+		{
+			unsigned long note = eof_get_note_note(eof_song, eof_selected_track, eof_selection.current);
+			if((note >= 36) && (note <= 84))
+			{	//If the lyric has a defined pitch
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+		return 2;	//False
+	}
+
+	name_string = strcasestr_spec(macro, "IF_ANY_LYRICS_CONTAIN_PUNCTUATION_EXCEPT_");	//Get a pointer to the text that would be the character list
+	if(name_string)
+	{	//If the macro is this string
+		char approved, disqualified = 0;
+
+		eof_notes_macro_lyric_line_contains_unwanted_punct[0] = '\0';	//Erase this string
+		if(eof_read_macro_string(name_string, name_buffer))
+		{	//If the character list was successfully parsed
+			for(ctr = 0; ctr < eof_song->vocal_track[0]->lyrics; ctr++)
+			{	//For each lyric
+				lyricptr = eof_song->vocal_track[0]->lyric[ctr];
+				if(eof_rocksmith_focus && lyricptr->type)
+					continue;	//If Rocksmith focus is enabled and this lyric is in a harmony track, ignore it
+				for(ctr2 = 0; lyricptr->text[ctr2] != '\0'; ctr2++)
+				{	//For each character in the lyric
+					approved = 0;
+					if(ispunct(lyricptr->text[ctr2]))
+					{	//If this character is punctuation
+						for(ctr3 = 0; name_buffer[ctr3] != '\0'; ctr3++)
+						{	//For each character in the exemption string
+							if(lyricptr->text[ctr2] == name_buffer[ctr3])
+							{	//If the character in the lyric is in the exemption string
+								approved = 1;
+								break;	//Stop checking the exemption string
+							}
+						}
+					}
+					else
+						approved = 1;
+
+					if(!approved)
+					{
+						disqualified = 1;
+						break;	//Stop checking the lyric
+					}
+				}
+
+				if(disqualified)
+				{
+					diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
+					eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+					snprintf(eof_notes_macro_lyric_line_contains_unwanted_punct, sizeof(eof_notes_macro_lyric_line_contains_unwanted_punct) - 1, "%spos %s : \"%s\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_HARM1_DEFINES_OVERDRIVE"))
+	{
+		eof_notes_macro_harm1_lyric_line_has_overdrive[0] = '\0';	//Erase this string
+		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
+		{	//For each lyric line
+			lineptr = &eof_song->vocal_track[0]->line[ctr];
+			if((lineptr->difficulty == 1) && (lineptr->flags & EOF_LYRIC_LINE_FLAG_OVERDRIVE))
+			{	//If this lyric line is in the HARM1 vocal set and has overdrive applied
+				eof_notes_panel_print_time(lineptr->start_pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+				snprintf(eof_notes_macro_harm1_lyric_line_has_overdrive, sizeof(eof_notes_macro_harm1_lyric_line_has_overdrive) - 1, "%spos %s", voxtracknames[1], time_string);	//Write a string identifying the offending lyric line
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_HARM3_DEFINES_LYRIC_LINES"))
+	{
+		eof_notes_macro_harm3_lyric_line[0] = '\0';	//Erase this string
+		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
+		{	//For each lyric line
+			lineptr = &eof_song->vocal_track[0]->line[ctr];
+			if(lineptr->difficulty == 3)
+			{	//If this lyric line is in the HARM3 vocal set
+				eof_notes_panel_print_time(lineptr->start_pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+				snprintf(eof_notes_macro_harm3_lyric_line, sizeof(eof_notes_macro_harm3_lyric_line) - 1, "%spos %s", voxtracknames[1], time_string);	//Write a string identifying the offending lyric line
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+		return 2;	//False
+	}
+
+	count_string = strcasestr_spec(macro, "IF_PREV_VOCAL_SET_DOES_NOT_COVER_ALL_LYRICS_IN_SET_");	//Get a pointer to the text that would be the target vocal set number
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long target_diff;
+
+		eof_notes_macro_lyric_not_covered_in_prev_vocal_set[0] = '\0';	//Erase this string
+		if(eof_read_macro_number(count_string, &target_diff) && (target_diff > 0) && (target_diff < 4))
+		{	//If the target vocal set number was successfully parsed and it is a valid parameter (can only target harmony vocal sets)
+			for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lyrics); ctr++)
+			{	//For each lyric
+				lyricptr = eof_song->vocal_track[0]->lyric[ctr];	//Simplify
+				if(lyricptr->type != target_diff)
+					continue;	//If this lyric isn't in the specified vocal set, skip it
+
+				for(ctr2 = 0; ctr2 < eof_song->vocal_track[0]->lines; ctr2++)
+				{	//For each lyric line
+					lineptr = &eof_song->vocal_track[0]->line[ctr2];	//Simplify
+
+					if(lineptr->difficulty != target_diff - 1)
+						continue;	//If this lyric line isn't in the vocal set number that is one lower than the target vocal set, skip it
+					if((lyricptr->pos >= lineptr->start_pos) && (lyricptr->pos <= lineptr->end_pos))
+						break;		//if this lyric is within the lower numbered vocal set's lyric line, break from loop
+				}
+				if(ctr2 >= eof_song->vocal_track[0]->lines)
+				{	//If the lyric was not found to be within the span of an appropriate lyric line
+					eof_notes_panel_print_time(lineptr->start_pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+					snprintf(eof_notes_macro_lyric_not_covered_in_prev_vocal_set, sizeof(eof_notes_macro_lyric_not_covered_in_prev_vocal_set) - 1, "%spos %s : \"%s\"", voxtracknames[target_diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_AUDIO_IS_LOADED"))
+	{
+		if(!eof_silence_loaded)	//If an OGG file is loaded
+		{
+			dest_buffer[0] = '\0';
+			return 3;		//True
+		}
+
+		return 2;	//False
+	}
+
+	//Song and track comments
+	if(!ustricmp(macro, "IF_IR_COMMENTS_DEFINED"))
+	{
+		char *value, *arrstring;
+		unsigned long index;
+
+		eof_notes_macro_ir_comments_defined[0] = '\0';		//Erase this string
+		if(eof_check_string(eof_song->tags->loading_text))
+		{	//If the project has loading text defined
+			eof_strncat(eof_notes_macro_ir_comments_defined, "Song", sizeof(eof_notes_macro_ir_comments_defined));
+			count++;
+		}
+		value = eof_find_ini_setting_tag(eof_song, &index, "Comment_Lead");
+		if(eof_check_string(value))
+		{	//If the lead track comments are defined and isn't just whitespace
+			if(count > 0)
+				arrstring = ", Lead";	//If there were other arrangements written in this list already, prepend a comma
+			else
+				arrstring = "Lead";
+
+			eof_strncat(eof_notes_macro_ir_comments_defined, arrstring, sizeof(eof_notes_macro_ir_comments_defined));
+			count++;
+		}
+		value = eof_find_ini_setting_tag(eof_song, &index, "Comment_Rhythm");
+		if(eof_check_string(value))
+		{	//If the lead track comments are defined and isn't just whitespace
+			if(count > 0)
+				arrstring = ", Rhythm";	//If there were other arrangements written in this list already, prepend a comma
+			else
+				arrstring = "Rhythm";
+
+			eof_strncat(eof_notes_macro_ir_comments_defined, arrstring, sizeof(eof_notes_macro_ir_comments_defined));
+			count++;
+		}
+		value = eof_find_ini_setting_tag(eof_song, &index, "Comment_Bass");
+		if(eof_check_string(value))
+		{	//If the lead track comments are defined and isn't just whitespace
+			if(count > 0)
+				arrstring = ", Bass";	//If there were other arrangements written in this list already, prepend a comma
+			else
+				arrstring = "Bass";
+
+			eof_strncat(eof_notes_macro_ir_comments_defined, arrstring, sizeof(eof_notes_macro_ir_comments_defined));
+			count++;
+		}
+
+		if(count)
+		{
+			dest_buffer[0] = '\0';
+			eof_strncat(eof_notes_macro_ir_comments_defined, " comments defined.", sizeof(eof_notes_macro_ir_comments_defined));
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//Dislike notes selected
+	if(!ustricmp(macro, "IF_DISLIKE_NOTES_SELECTED"))
+	{
+		if(eof_selection.track == eof_selected_track)
+		{	//If any existing note selection reflects the active track
+			for(ctr = 0; ctr < tracksize; ctr++)
+			{	//For each note in the active track
+				if(eof_selection.multi[ctr] && (eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type))
+				{	//If the note is selected and in the active track difficulty
+					for(ctr2 = ctr + 1; ctr2 < tracksize; ctr2++)
+					{	//For each remaining note in the active track
+						if(eof_selection.multi[ctr2] && (eof_get_note_type(eof_song, eof_selected_track, ctr2) == eof_note_type))
+						{	//If this remaining note is selected and in the active track difficulty
+							if(eof_note_compare(eof_song, eof_selected_track, ctr, eof_selected_track, ctr2, 1) != 0)
+							{	//If a thorough comparison of the notes find that they do not match
+								return 3;	//True
+							}
+						}
+					}
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//Notes with dislike names selected
+	if(!ustricmp(macro, "IF_DISLIKE_NOTE_NAMES_SELECTED"))
+	{
+		char *str1, *str2;
+
+		if(eof_selection.track == eof_selected_track)
+		{	//If any existing note selection reflects the active track
+			for(ctr = 0; ctr < tracksize; ctr++)
+			{	//For each note in the active track
+				if(eof_selection.multi[ctr] && (eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type))
+				{	//If the note is selected and in the active track difficulty
+					str1 = eof_get_note_name(eof_song, eof_selected_track, ctr);
+					if(eof_check_string(str1))
+					{	//If the note has a defined name that isn't just white space
+						for(ctr2 = ctr + 1; ctr2 < tracksize; ctr2++)
+						{	//For each remaining note in the active track
+							if(eof_selection.multi[ctr2] && (eof_get_note_type(eof_song, eof_selected_track, ctr2) == eof_note_type))
+							{	//If this remaining note is selected and in the active track difficulty
+								str2 = eof_get_note_name(eof_song, eof_selected_track, ctr2);
+								if(eof_check_string(str2))
+								{	//If this remaining note has a defined name that isn't just white space
+									if(strcmp(str1, str2) != 0)
+									{	//If the note names are not identical (case sensitive match)
+										return 3;	//True
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//Drum fills without a note at the end position in each of the four standard difficulties
+	if(!ustricmp(macro, "IF_ANY_DRUM_FILL_MISSING_END_NOTE"))
+	{
+		EOF_LEGACY_TRACK *dp;	//Drum track pointer
+		unsigned long coda_pos;	//Tracks whether the chart defines a coda, at which point a drum fill would be interpreted as a big rock ending instead
+
+		eof_notes_macro_drum_fill_missing_end_note[0] = '\0';		//Erase this string
+		coda_pos = eof_song_lookup_first_event_pos(eof_song, "[coda]", 0, 0xFFFF, 0);
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(!eof_track_is_drum(eof_song, ctr))
+				continue;	//Skip non drum tracks
+
+			dp = eof_song->legacy_track[eof_song->track[ctr]->tracknum];	//Simplify
+			for(ctr2 = 0; ctr2 < dp->notes; ctr2++)
+			{	//For each note in this drum track
+				char note_found[4];		//Tracks whether the applicable note was found for the current drum fill in each of the four difficulties
+				unsigned long targetpos;	//The end position of the drum fill
+
+				if(dp->note[ctr2]->pos >= coda_pos)
+					break;		//If this and all remaining notes are at/after the [coda] event, they are not drum fill markers
+				if(dp->note[ctr2]->type != EOF_NOTE_SPECIAL)
+					continue;	//If this note isn't in the BRE tab, skip it
+
+				targetpos = dp->note[ctr2]->pos + dp->note[ctr2]->length;
+				note_found[0] = note_found[1] = note_found[2] = note_found[3] = 0;	//Reset the results
+				for(ctr3 = 0; ctr3 < dp->notes; ctr3++)
+				{	//For each note in this drum track
+					if(dp->note[ctr3]->type > 3)
+						continue;	//If this isn't a note in one of the first four difficulties, skip it
+					if(dp->note[ctr3]->pos > targetpos)
+						break;		//If this and all remaining notes begin after the drum fill, stop checking the notes
+
+					if(dp->note[ctr3]->pos == targetpos)
+					{	//If this note is at the end position of the drum fill
+						note_found[dp->note[ctr3]->type] = 1;	//Track that the requisite note was found in this note's difficulty
+					}
+				}
+
+				if(!note_found[0] || !note_found[1] || !note_found[2] || !note_found[3])
+				{	//If the requisite note was not found in any of the difficulties
+					eof_notes_panel_print_time(targetpos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+					snprintf(eof_notes_macro_drum_fill_missing_end_note, sizeof(eof_notes_macro_drum_fill_missing_end_note) - 1, "%s - %s%s%s%s : pos %s", eof_song->track[ctr]->name, (!note_found[0] ? "E" : ""), (!note_found[1] ? "M" : ""), (!note_found[2] ? "H" : ""), (!note_found[3] ? "X" : ""), time_string);	//Write a string identifying the offending fill
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_conditional_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
+
+	return 0;	//Macro not supported
+}
+
+int eof_expand_notes_window_conditional_rs_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
+{
+	unsigned long tracknum, ctr, ctr2, notectr, stringnum, bitmask, count = 0;
+	int retval = 2;	//Consider this false unless an offending instance in the active track is found
+	char name_buffer[101];
+	char *count_string, *name_string;
+	char restore_tech_view = 0;			//If tech view is in effect, it is temporarily disabled so that the correct note set can be examined
+	EOF_PRO_GUITAR_TRACK *tp = NULL;
+	EOF_RS_TECHNIQUES tech = {0};
+	char time_string[15] = {0};
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
+
+	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
+		return 0;	//Invalid parameters
+	if(!eof_song)
+		return 0;	//No chart loaded
+
+	if(eof_selected_beat >= eof_song->beats)
+		eof_selected_beat = 0;	//If eof_selected_beat had become invalid, select the first beat
+	tracknum = eof_song->track[eof_selected_track]->tracknum;
+	if(eof_track_is_pro_guitar_track(eof_song, eof_selected_track))
+		tp = eof_song->pro_guitar_track[tracknum];	//If the active track is a pro guitar track, cache the pointer to the track data
+
+	if((eof_log_level > 2) && !panel->logged)
+	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tProcessing conditional Rocksmith Notes macro \"%s\"", macro);
+		eof_log(eof_log_string, 3);
+	}
+
+	if(!ustricmp(macro, "IF_RS_SECTIONS_DEFINED"))
+	{
+		for(ctr = 0; ctr < eof_song->beats; ctr++)
+		{	//For each beat in the chart
+			if(eof_song->beat[ctr]->contained_rs_section_event >= 0)
+			{	//If this beat has a Rocksmith section
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_SEEK_POS_IS_IN_RS_SECTION"))
+	{
+		char section[50];
+
+		if(eof_lookup_rocksmith_effective_section_at_pos(eof_song, EOF_SEEK_POS, section, sizeof(section)))
+		{	//If a section name was found to be in effect at the seek position
 			dest_buffer[0] = '\0';
 			return 3;	//True
 		}
@@ -4462,44 +3402,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		}
 
 		return 2;	//False
-	}
-
-	count_string = strcasestr_spec(macro, "IF_ACTIVE_TRACK_PG_NOTE_OCCURS_BEFORE_MILLIS_");	//Get a pointer to the text that would be the millisecond count
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long mscount;
-
-		eof_notes_macro_note_occurs_before_millis[0] = '\0';	//Erase this string
-		if(eof_read_macro_number(count_string, &mscount))
-		{	//If the millisecond count was successfully parsed
-			for(ctr = 1; ctr < eof_song->tracks; ctr++)
-			{	//For each track in the project
-				if(!eof_track_is_pro_guitar_track(eof_song, ctr))
-					continue;	//Skip non pro guitar tracks
-				if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
-					continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
-
-				tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
-				if(tp->pgnotes)
-				{	//If there's at least one normal note in the track
-					if(tp->pgnote[0]->pos < mscount)
-					{	//If the first normal note begins before the specified time
-						if(ctr != eof_selected_track)
-						{	//If this isn't the active track
-							eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
-							continue;	//Stop processing the rest of this track
-						}
-						eof_notes_panel_print_time(tp->pgnote[0]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-						snprintf(eof_notes_macro_note_occurs_before_millis, sizeof(eof_notes_macro_note_occurs_before_millis) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[0]->type, time_string);	//Write a string identifying the offending note
-						dest_buffer[0] = '\0';
-						retval = 3;	//True
-						break;	//Stop processing the rest of this track
-					}
-				}
-			}
-		}
-
-		return retval;
 	}
 
 	//Test this before "IF_RS_PHRASE_DEFINED_", because the latter is a substring and would be matched
@@ -4633,19 +3535,11 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_MIN_NOTE_DISTANCE_NOT_BEAT_OR_MEASURE_BASED"))
-	{
-		if(!eof_min_note_distance_intervals || !eof_min_note_distance)
-		{	//If the minimum note distance is not in beat or measure intervals, or the interval number is zero
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_LINKNEXT"))
 	{
+		if(eof_notes_macro_pitched_slide_missing_linknext_result)
+			return eof_notes_macro_pitched_slide_missing_linknext_result;	//If this result was already found with the PREPROCESS_RS_SLIDE_CHECKS macro, return the cached result
+
 		eof_notes_macro_pitched_slide_missing_linknext[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
@@ -4827,40 +3721,12 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_TRACK_HAS_NO_FHPS"))
-	{
-		if(tp)
-		{	//If the active track is a pro guitar track
-			if(tp->handpositions)
-			{	//If there is at least one fret hand position defined in this track
-				return 2;	//False
-			}
-		}
-
-		dest_buffer[0] = '\0';
-		return 3;	//True
-	}
-
-	if(!ustricmp(macro, "IF_TRACK_DIFF_HAS_NO_FHPS"))
-	{
-		if(tp)
-		{	//If the active track is a pro guitar track
-			for(ctr = 0; ctr < tp->handpositions; ctr++)
-			{	//For each fret hand position defined in this track
-				if(tp->handposition[ctr].difficulty == eof_note_type)
-				{	//If the fret hand position is in the active track difficulty
-					return 2;	//False
-				}
-			}
-		}
-
-		dest_buffer[0] = '\0';
-		return 3;	//True
-	}
-
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_NOTE_SUBCEEDS_FHP"))
 	{
 		unsigned char lowestfret, fhp;
+
+		if(eof_notes_macro_note_subceeding_fhp_result)
+			return eof_notes_macro_note_subceeding_fhp_result;	//If this result was already found with the PREPROCESS_RS_FHP_CHECKS macro, return the cached result
 
 		eof_notes_macro_note_subceeding_fhp[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
@@ -4902,38 +3768,41 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		unsigned char highestfret, fhp;
 		unsigned long fretcount;
 
+		if(!eof_read_macro_number(count_string, &fretcount))
+			return 2;	//If the fret number was not successfully parsed, cancel processing of this macro
+		if(eof_notes_macro_note_exceeding_fhp_result && (fretcount == eof_notes_macro_preprocess_rs_fhp_checks_target_fret))
+			return eof_notes_macro_note_exceeding_fhp_result;	//If this result was already found with the PREPROCESS_RS_FHP_CHECKS macro, return the cached result
+
 		eof_notes_macro_note_exceeding_fhp[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
-		if(eof_read_macro_number(count_string, &fretcount))
-		{	//If the fret count was successfully parsed
-			for(ctr = 1; ctr < eof_song->tracks; ctr++)
-			{	//For each track in the project
-				if(!eof_track_is_pro_guitar_track(eof_song, ctr))
-					continue;	//Skip non pro guitar tracks
-				if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
-					continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
 
-				tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
-				for(ctr2 = 0; ctr2 < tp->pgnotes; ctr2++)
-				{	//For each normal note in the track
-					if(!(tp->pgnote[ctr2]->flags & EOF_PRO_GUITAR_NOTE_FLAG_TAP))
-					{	//If this isn't a note with tap status
-						highestfret = eof_pro_guitar_note_highest_fret(tp, ctr2);	//Find the highest used fret for the note
-						fhp = eof_pro_guitar_track_find_effective_fret_hand_position(tp, tp->pgnote[ctr2]->type, tp->pgnote[ctr2]->pos);	//Find if there's a fret hand position in effect for the note
-						if(highestfret && fhp && (highestfret > fhp + fretcount))
-						{	//If there is a fretted string for this note, and it is exceeds the given the defined FHP (if any) by the given amount
-							if(ctr != eof_selected_track)
-							{	//If this isn't the active track
-								eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
-								break;	//Stop processing the rest of this track
-							}
-							eof_notes_panel_print_time(tp->pgnote[ctr2]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-							snprintf(eof_notes_macro_note_exceeding_fhp, sizeof(eof_notes_macro_note_exceeding_fhp) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[ctr2]->type, time_string);	//Write a string identifying the offending note
-							dest_buffer[0] = '\0';
-							retval = 3;	//True
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
+				continue;	//Skip non pro guitar tracks
+			if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+				continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
+
+			tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
+			for(ctr2 = 0; ctr2 < tp->pgnotes; ctr2++)
+			{	//For each normal note in the track
+				if(!(tp->pgnote[ctr2]->flags & EOF_PRO_GUITAR_NOTE_FLAG_TAP))
+				{	//If this isn't a note with tap status
+					highestfret = eof_pro_guitar_note_highest_fret(tp, ctr2);	//Find the highest used fret for the note
+					fhp = eof_pro_guitar_track_find_effective_fret_hand_position(tp, tp->pgnote[ctr2]->type, tp->pgnote[ctr2]->pos);	//Find if there's a fret hand position in effect for the note
+					if(highestfret && fhp && (highestfret > fhp + fretcount))
+					{	//If there is a fretted string for this note, and it is exceeds the given the defined FHP (if any) by the given amount
+						if(ctr != eof_selected_track)
+						{	//If this isn't the active track
+							eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
 							break;	//Stop processing the rest of this track
 						}
+						eof_notes_panel_print_time(tp->pgnote[ctr2]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+						snprintf(eof_notes_macro_note_exceeding_fhp, sizeof(eof_notes_macro_note_exceeding_fhp) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[ctr2]->type, time_string);	//Write a string identifying the offending note
+						dest_buffer[0] = '\0';
+						retval = 3;	//True
+						break;	//Stop processing the rest of this track
 					}
 				}
 			}
@@ -4944,6 +3813,9 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_END_FRET"))
 	{
+		if(eof_notes_macro_pitched_slide_missing_end_fret_result)
+			return eof_notes_macro_pitched_slide_missing_end_fret_result;	//If this result was already found with the PREPROCESS_RS_SLIDE_CHECKS macro, return the cached result
+
 		eof_notes_macro_pitched_slide_missing_end_fret[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
@@ -4994,6 +3866,9 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_BENDS_LACK_STRENGTH_DEFINITION"))
 	{
+		if(eof_notes_macro_bend_missing_strength_result)
+			return eof_notes_macro_bend_missing_strength_result;	//If this result was already found with the PREPROCESS_RS_OTHER_TECHNIQUE_CHECKS macro, with the same parameter, return the cached result
+
 		eof_notes_macro_bend_missing_strength[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
@@ -5047,6 +3922,9 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_OPEN_NOTES_BEND"))
 	{
+		if(eof_notes_macro_open_note_bend_result)
+			return eof_notes_macro_open_note_bend_result;	//If this result was already found with the PREPROCESS_RS_OTHER_TECHNIQUE_CHECKS macro, with the same parameter, return the cached result
+
 		eof_notes_macro_open_note_bend[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
@@ -5095,50 +3973,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return retval;
 	}
 
-	if(!ustricmp(macro, "IF_LEFT_MOUSE_BUTTON_HELD"))
-	{
-		if(!eof_lclick_released)
-		{	//If the left button is not in a released state
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_MOUSE_CONSTRAINED"))
-	{
-		if(eof_mouse_bound)
-		{	//If the mouse coordinates are constrained
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_SELECTED_BEAT_HAS_KEY_SIGNATURE"))
-	{
-		if(eof_song->beat[eof_selected_beat]->flags & EOF_BEAT_FLAG_KEY_SIG)
-		{	//If the selected beat has a defined key signature
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_FRET_VALUE_SHORTCUTS_LIMITED"))
-	{
-		if(eof_pro_guitar_fret_bitmask != 63)
-		{	//If the user has reduced the fret value shortcut bitmask from the default of all strings
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
 	count_string = strcasestr_spec(macro, "IF_RS_SECTION_COUNT_REACHES_");	//Get a pointer to the text that would be the RS section count
 	if(count_string)
 	{	//If the macro is this string
@@ -5167,57 +4001,7 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	count_string = strcasestr_spec(macro, "IF_ANY_TEMPO_SUBCEEDS_");	//Get a pointer to the text that would be the tempo (integer)
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long tempo;
-		double thistempo;
-
-		eof_notes_macro_tempo_subceeding_number[0] = '\0';	//Erase this string
-		if(eof_read_macro_number(count_string, &tempo))
-		{	//If the tempo was successfully parsed
-			for(ctr = 0; ctr < eof_song->beats; ctr++)
-			{	//For each beat in the project
-				thistempo = 60000000.0 / (double)eof_song->beat[ctr]->ppqn;
-				if((unsigned long)(thistempo + DBL_EPSILON) < tempo)
-				{	//Accounting for floating point precision limitations, if the tempo on this beat is lower than the target
-					eof_notes_panel_print_time(eof_song->beat[ctr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-					snprintf(eof_notes_macro_tempo_subceeding_number, sizeof(eof_notes_macro_tempo_subceeding_number) - 1, "Beat #%lu : pos %s : %.2fBPM", ctr, time_string, thistempo);	//Write a string identifying the offending beat
-					dest_buffer[0] = '\0';
-					return 3;	//True
-				}
-			}
-		}
-
-		return 2;	//False
-	}
-
-	count_string = strcasestr_spec(macro, "IF_ANY_TEMPO_EXCEEDS_");	//Get a pointer to the text that would be the tempo (integer)
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long tempo;
-		double thistempo;
-
-		eof_notes_macro_tempo_exceeding_number[0] = '\0';	//Erase this string
-		if(eof_read_macro_number(count_string, &tempo))
-		{	//If the tempo was successfully parsed
-			for(ctr = 0; ctr < eof_song->beats; ctr++)
-			{	//For each beat in the project
-				thistempo = 60000000.0 / (double)eof_song->beat[ctr]->ppqn;
-				if((unsigned long)(thistempo + DBL_EPSILON) > tempo)
-				{	//Accounting for floating point precision limitations, if the tempo on this beat is greater than the target
-					eof_notes_panel_print_time(eof_song->beat[ctr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-					snprintf(eof_notes_macro_tempo_exceeding_number, sizeof(eof_notes_macro_tempo_exceeding_number) - 1, "Beat #%lu : pos %s : %.2fBPM", ctr, time_string, thistempo);	//Write a string identifying the offending beat
-					dest_buffer[0] = '\0';
-					return 3;	//True
-				}
-			}
-		}
-
-		return 2;	//False
-	}
-
-	count_string = strcasestr_spec(macro, "IF_ACTIVE_TRACK_ANY_FHP_EXCEEDS_");	//Get a pointer to the text that would be the FHP value
+	count_string = strcasestr_spec(macro, "IF_ACTIVE_TRACK_RS_ANY_FHP_EXCEEDS_");	//Get a pointer to the text that would be the FHP value
 	if(count_string)
 	{	//If the macro is this string
 		unsigned long target_fhp = 0;
@@ -5336,52 +4120,55 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 	{	//If the macro is this string
 		unsigned long target_fret;
 
+		if(!eof_read_macro_number(count_string, &target_fret))
+			return 2;		//If the fret number was not successfully parsed, cancel processing of this macro
+		if(eof_notes_macro_slide_exceeding_fret_result && (eof_notes_macro_preprocess_rs_slide_checks_target_fret == target_fret))
+			return eof_notes_macro_slide_exceeding_fret_result;	//If this result was already found with the PREPROCESS_RS_SLIDE_CHECKS macro, with the same parameter, return the cached result
+
 		eof_notes_macro_slide_exceeding_fret[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
-		if(eof_read_macro_number(count_string, &target_fret))
-		{	//If the fret number was successfully parsed
-			for(ctr = 1; ctr < eof_song->tracks; ctr++)
-			{	//For each track in the project
-				if(!eof_track_is_pro_guitar_track(eof_song, ctr))
-					continue;	//Skip non pro guitar tracks
-				if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
-					continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
 
-				restore_tech_view = eof_menu_track_get_tech_view_state(eof_song, ctr);
-				eof_menu_track_set_tech_view_state(eof_song, ctr, 0);	//Disable tech view if applicable
-				tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
-				for(notectr = 0;  notectr < tp->pgnotes; notectr++)
-				{	//For each normal note in the track
-					for(stringnum = 0, bitmask = 1; stringnum < tp->numstrings; stringnum++, bitmask <<= 1)
-					{	//For each string used in this track
-						if(tp->pgnote[notectr]->note & bitmask)
-						{	//If this string is used by the note
-							//Determine techniques used by this note (including applicable technotes using this string), do NOT assume a slide end fret if none is defined
-							unsigned long retflags = eof_get_rs_techniques(eof_song, ctr, notectr, stringnum, &tech, 4, 1);
-							if(retflags & (EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_UP | EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_DOWN | EOF_PRO_GUITAR_NOTE_FLAG_UNPITCH_SLIDE))
-							{	//If the note uses slide technique on this string
-								if(((tech.slideto > 0) && (tech.slideto > target_fret)) || ((tech.unpitchedslideto > 0) && (tech.unpitchedslideto > target_fret)))
-								{	//If a pitched or unpitched slide goes above the target fret
-									if(ctr != eof_selected_track)
-									{	//If this isn't the active track
-										eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
-										notectr = tp->pgnotes;	//Set a condition to break from note loop
-										break;	//Break from string loop
-									}
-									eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-									snprintf(eof_notes_macro_slide_exceeding_fret, sizeof(eof_notes_macro_slide_exceeding_fret) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
-									dest_buffer[0] = '\0';
-									retval = 3;	//True
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
+				continue;	//Skip non pro guitar tracks
+			if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+				continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
+
+			restore_tech_view = eof_menu_track_get_tech_view_state(eof_song, ctr);
+			eof_menu_track_set_tech_view_state(eof_song, ctr, 0);	//Disable tech view if applicable
+			tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
+			for(notectr = 0;  notectr < tp->pgnotes; notectr++)
+			{	//For each normal note in the track
+				for(stringnum = 0, bitmask = 1; stringnum < tp->numstrings; stringnum++, bitmask <<= 1)
+				{	//For each string used in this track
+					if(tp->pgnote[notectr]->note & bitmask)
+					{	//If this string is used by the note
+						//Determine techniques used by this note (including applicable technotes using this string), do NOT assume a slide end fret if none is defined
+						unsigned long retflags = eof_get_rs_techniques(eof_song, ctr, notectr, stringnum, &tech, 4, 1);
+						if(retflags & (EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_UP | EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_DOWN | EOF_PRO_GUITAR_NOTE_FLAG_UNPITCH_SLIDE))
+						{	//If the note uses slide technique on this string
+							if(((tech.slideto > 0) && (tech.slideto > target_fret)) || ((tech.unpitchedslideto > 0) && (tech.unpitchedslideto > target_fret)))
+							{	//If a pitched or unpitched slide goes above the target fret
+								if(ctr != eof_selected_track)
+								{	//If this isn't the active track
+									eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
 									notectr = tp->pgnotes;	//Set a condition to break from note loop
 									break;	//Break from string loop
 								}
+								eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+								snprintf(eof_notes_macro_slide_exceeding_fret, sizeof(eof_notes_macro_slide_exceeding_fret) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+								dest_buffer[0] = '\0';
+								retval = 3;	//True
+								notectr = tp->pgnotes;	//Set a condition to break from note loop
+								break;	//Break from string loop
 							}
 						}
 					}
 				}
-				eof_menu_track_set_tech_view_state(eof_song, ctr, restore_tech_view);	//Re-enable tech view if applicable
 			}
+			eof_menu_track_set_tech_view_state(eof_song, ctr, restore_tech_view);	//Re-enable tech view if applicable
 		}
 
 		return retval;
@@ -5461,68 +4248,11 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return retval;
 	}
 
-	if(!ustricmp(macro, "IF_ANY_LYRICS_EXTEND_OUTSIDE_LINES"))
-	{
-		eof_notes_macro_lyric_extending_outside_line[0] = '\0';	//Erase this string
-		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lyrics); ctr++)
-		{	//For each lyric
-			lyricptr = eof_song->vocal_track[0]->lyric[ctr];	//Simplify
-			if(eof_rocksmith_focus && lyricptr->type)
-				continue;	//If Rocksmith focus is enabled and this lyric is in a harmony track, ignore it
-			if(lyricptr->note != EOF_LYRIC_PERCUSSION)
-			{	//If this is not a vocal percussion note
-				lineptr = eof_find_lyric_line(ctr);
-				if(lineptr)
-				{	//If this lyric begins within a lyric line
-					if(lyricptr->pos + lyricptr->length > lineptr->end_pos)
-					{	//If this lyric extends beyond the end of the lyric line it begins in
-						diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
-						eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-						snprintf(eof_notes_macro_lyric_extending_outside_line, sizeof(eof_notes_macro_lyric_extending_outside_line) - 1, "%spos %s : \"%s\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
-						dest_buffer[0] = '\0';
-						return 3;	//True
-					}
-				}
-			}
-		}
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_CHART_HAS_ANY_NOTES"))
-	{
-		if(eof_get_chart_size(eof_song))
-		{	//If any of the project's tracks have at least one note/lyric
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_TEMPO_MAP_LOCKED"))
-	{
-		if(eof_song->tags->tempo_map_locked)
-		{	//If the tempo map is locked
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_CLICK_AND_DRAG_DISABLED"))
-	{
-		if(eof_song->tags->click_drag_disabled)
-		{	//If click and drag is disabled
-			dest_buffer[0] = '\0';
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_TECHNIQUES_MISSING_SUSTAIN"))
 	{	//If the macro is this string
+		if(eof_notes_macro_technique_missing_sustain_result)
+			return eof_notes_macro_technique_missing_sustain_result;	//If this result was already found with the PREPROCESS_RS_OTHER_TECHNIQUE_CHECKS macro, with the same parameter, return the cached result
+
 		eof_notes_macro_technique_missing_sustain[0] = '\0';	//Erase this string
 		if(!eof_music_paused)
 			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
@@ -5575,8 +4305,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 	if(!ustricmp(macro, "IF_ACTIVE_TRACK_RS_ANY_NOTES_NAME_MAJ_CONFLICT"))
 	{	//If the macro is this string
 		eof_notes_macro_note_name_maj_conflict[0] = '\0';	//Erase this string
-		if(!eof_music_paused)
-			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
 		for(ctr = 1; ctr < eof_song->tracks; ctr++)
 		{	//For each track in the project
 			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
@@ -5614,8 +4342,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		unsigned char unused = 0;
 
 		eof_notes_macro_finger_violations[0] = '\0';	//Erase this string
-		if(!eof_music_paused)
-			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
 		for(ctr = 1; ctr < eof_song->tracks; ctr++)
 		{	//For each track in the project
 			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
@@ -5651,7 +4377,7 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 									snprintf(eof_notes_macro_finger_violations_reason, sizeof(eof_notes_macro_finger_violations_reason) - 1, "Open note has defined fingering");
 									break;
 								case -2:
-									snprintf(eof_notes_macro_finger_violations_reason, sizeof(eof_notes_macro_finger_violations_reason) - 1, "Defined fingering contradicts FHP");
+									snprintf(eof_notes_macro_finger_violations_reason, sizeof(eof_notes_macro_finger_violations_reason) - 1, "Defined fretting/fingering contradicts FHP");
 									break;
 								case -3:
 									snprintf(eof_notes_macro_finger_violations_reason, sizeof(eof_notes_macro_finger_violations_reason) - 1, "Contradicts handshape (uses string outside base)");
@@ -5676,21 +4402,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return retval;
 	}
 
-	//A pro guitar track is active and fingering view is in effect
-	if(!ustricmp(macro, "IF_IS_FINGERING_VIEW"))
-	{
-		if(tp)
-		{
-			if(eof_fingering_view)
-			{	//If fingering view is in effect
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-
-		return 2;	//False
-	}
-
 	//A pro guitar track is active and dynamic difficulty is in effect
 	if(!ustricmp(macro, "IF_RS_TRACK_HAS_DYNAMIC_DIFFICULTY"))
 	{
@@ -5704,6 +4415,640 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		}
 
 		return 2;	//False
+	}
+
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_conditional_rs_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
+
+	return 0;	//Macro not supported
+}
+
+int eof_expand_notes_window_conditional_track_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
+{
+	unsigned long tracknum, tracksize, ctr, lead = 0, rhythm = 0, bass = 0, diff;
+	int retval = 2;	//Consider this false unless an offending instance in the active track is found
+	char *count_string;
+	char restore_tech_view = 0;			//If tech view is in effect, it is temporarily disabled so that the correct note set can be examined
+	EOF_PRO_GUITAR_TRACK *tp = NULL;
+	char time_string[15] = {0};
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
+
+	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
+		return 0;	//Invalid parameters
+	if(!eof_song)
+		return 0;	//No chart loaded
+
+	if(eof_selected_beat >= eof_song->beats)
+		eof_selected_beat = 0;	//If eof_selected_beat had become invalid, select the first beat
+	tracknum = eof_song->track[eof_selected_track]->tracknum;
+	tracksize = eof_get_track_size(eof_song, eof_selected_track);
+	if(eof_track_is_pro_guitar_track(eof_song, eof_selected_track))
+		tp = eof_song->pro_guitar_track[tracknum];	//If the active track is a pro guitar track, cache the pointer to the track data
+
+	if((eof_log_level > 2) && !panel->logged)
+	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tProcessing conditional track Notes macro \"%s\"", macro);
+		eof_log(eof_log_string, 3);
+	}
+
+	//The vocal track is active
+	if(!ustricmp(macro, "IF_IS_VOCAL_TRACK"))
+	{
+		if(eof_vocals_selected)
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//The active track is a legacy guitar track
+	if(!ustricmp(macro, "IF_IS_LEGACY_GUITAR_TRACK"))
+	{
+		if(eof_track_is_legacy_guitar(eof_song, eof_selected_track))
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A pro guitar track is active
+	if(!ustricmp(macro, "IF_IS_PRO_GUITAR_TRACK"))
+	{
+		if(tp)
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//One of the drum tracks is active
+	if(!ustricmp(macro, "IF_IS_DRUM_TRACK"))
+	{
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//The Phase Shift drum track is active
+	if(!ustricmp(macro, "IF_IS_PS_DRUM_TRACK"))
+	{
+		if(eof_selected_track == EOF_TRACK_DRUM_PS)
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//The bonus pro guitar track is active
+	if(!ustricmp(macro, "IF_IS_BONUS_PRO_GUITAR_TRACK"))
+	{
+		if(eof_selected_track == EOF_TRACK_PRO_GUITAR_B)
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A GHL format track is active
+	if(!ustricmp(macro, "IF_IS_GHL_TRACK"))
+	{
+		if(eof_track_is_ghl_mode(eof_song, eof_selected_track))
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A non GHL mode legacy guitar track
+	if(!ustricmp(macro, "IF_IS_FIVE_BUTTON_GUITAR_TRACK"))
+	{
+		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) && (eof_song->track[eof_selected_track]->track_behavior != EOF_PRO_GUITAR_TRACK_BEHAVIOR) && !eof_track_is_ghl_mode(eof_song, eof_selected_track))
+		{	//If the active track is a guitar track, but not a pro guitar track and not a GHL track
+			if(!eof_track_is_ghl_mode(eof_song, eof_selected_track) && (!eof_track_is_pro_guitar_track(eof_song, eof_selected_track)))
+			{	//If it's not a GHL track or a pro guitar track
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//A GHL mode legacy guitar track or a pro guitar track is active
+	if(!ustricmp(macro, "IF_IS_NON_FIVE_BUTTON_GUITAR_TRACK"))
+	{
+		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) && (eof_track_is_ghl_mode(eof_song, eof_selected_track) || tp))
+		{	//If the active track is a guitar track and it's either a GHL track or a pro guitar track
+			if(eof_track_is_ghl_mode(eof_song, eof_selected_track) || (eof_track_is_pro_guitar_track(eof_song, eof_selected_track)))
+			{
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//A non GHL mode legacy guitar track, or the keys track
+	if(!ustricmp(macro, "IF_IS_FIVE_BUTTON_GUITAR_OR_KEYS_TRACK"))
+	{
+		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_PRO_GUITAR_TRACK_BEHAVIOR) || (eof_selected_track == EOF_TRACK_KEYS))
+		{	//If the active track is a guitar track, or the keys track
+			if(!eof_track_is_ghl_mode(eof_song, eof_selected_track) && (!eof_track_is_pro_guitar_track(eof_song, eof_selected_track)))
+			{	//If it's not a GHL track or a pro guitar track
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//A legacy, GHL or pro guitar track is active
+	if(!ustricmp(macro, "IF_IS_ANY_GUITAR_TRACK"))
+	{
+		if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_PRO_GUITAR_TRACK_BEHAVIOR))
+		{	//If the active track is a guitar track
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A track that is compatible with Rock Band 3 is active
+	if(!ustricmp(macro, "IF_IS_ANY_ROCK_BAND_3_TRACK"))
+	{
+		if(eof_track_is_rock_band_3_compatible(eof_song, eof_selected_track))
+		{	//If the active track is compatible with Rock Band 3
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A Rock Band 3 guitar pro guitar track is active
+	if(!ustricmp(macro, "IF_IS_ROCK_BAND_3_PRO_GUITAR_TRACK"))
+	{
+		if((eof_selected_track == EOF_TRACK_PRO_GUITAR) || (eof_selected_track == EOF_TRACK_PRO_GUITAR_22))
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//A Rock Band 3 bass pro guitar track is active
+	if(!ustricmp(macro, "IF_IS_ROCK_BAND_3_PRO_BASS_TRACK"))
+	{
+		if((eof_selected_track == EOF_TRACK_PRO_BASS) || (eof_selected_track == EOF_TRACK_PRO_BASS_22))
+		{
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//If the active track's lane count is a specific number
+	count_string = strcasestr_spec(macro, "IF_TRACK_LANE_COUNT_IS_");	//Get a pointer to the text that would be the difficulty number
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long lanecount;
+
+		if(eof_track_is_legacy_track(eof_song, eof_selected_track) || eof_track_is_pro_guitar_track(eof_song, eof_selected_track))
+		{	//If a legacy or pro guitar track is active
+			if(eof_read_macro_number(count_string, &lanecount))
+			{	//If the lane count number was successfully parsed
+				if(eof_count_track_lanes(eof_song, eof_selected_track) == lanecount)
+				{	//If the number is the active track's lane count
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//A track that is in BEATABLE mode is active
+	if(!ustricmp(macro, "IF_IS_BEATABLE_TRACK"))
+	{
+		if(eof_track_is_beatable_mode(eof_song, eof_selected_track))
+		{	//If the active track is in BEATABLE mode
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//The dance track is active
+	if(!ustricmp(macro, "IF_IS_DANCE_TRACK"))
+	{
+		if(eof_selected_track == EOF_TRACK_DANCE)
+		{	//If the active track is the dance track
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//The keys track is active
+	if(!ustricmp(macro, "IF_IS_KEYS_TRACK"))
+	{
+		if(eof_selected_track == EOF_TRACK_KEYS)
+		{	//If the active track is the dance track
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//If the active difficulty has notes with a specific gem count
+	count_string = strcasestr_spec(macro, "IF_TRACK_DIFF_HAS_NOTES_WITH_GEM_COUNT_");	//Get a pointer to the text that would be the gem count
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long gemcount;
+
+		if(eof_read_macro_number(count_string, &gemcount))
+		{	//If the gem count was successfully parsed
+			if(eof_count_num_notes_with_gem_count(gemcount))
+			{	//If there's at least one note in this track difficulty with the specified number of gems
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_DIFF_HAS_INVALID_DRUM_CHORDS"))
+	{
+		eof_notes_macro_invalid_drum_chord_warning[0] = '\0';	//Erase these strings
+		eof_notes_macro_invalid_drum_chord[0] = '\0';
+		if((eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR) && (eof_note_type != EOF_NOTE_SPECIAL))
+		{	//If either drum track is active, and the BRE difficulty (used for defining drum fills instead of playable notes) isn't active
+			for(ctr = 0; ctr < tracksize; ctr++)
+			{	//For each note in the track
+				if(eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type)
+				{	//If the note is in the active difficulty
+					unsigned char note = eof_get_note_note(eof_song, eof_selected_track, ctr);
+					unsigned char flam = eof_get_note_flam(eof_song, eof_selected_track, ctr);
+					unsigned long flags = eof_get_note_flags(eof_song, eof_selected_track, ctr);
+					unsigned char handcount = 0, footcount = 0, secondpedal = 0, specialwarning = 0;
+
+					if(note & 1)
+					{	//Bass drum
+						footcount++;
+						note &= ~1;	//Clear this bit, this gem is played with a foot and not with a hand
+						if(flam & 1)
+						{	//Bass drum flam
+							footcount++;
+							flam &= ~1;	//Clear this flam bit, this gem requires an extra foot and not a hand
+						}
+						if(flags & EOF_DRUM_NOTE_FLAG_DBASS)
+						{	//Expert+ bass drum
+							secondpedal = 1;	//Track this
+						}
+					}
+					if((note & 4) && (flags & EOF_DRUM_NOTE_FLAG_Y_CYMBAL) && (flags & EOF_DRUM_NOTE_FLAG_Y_HI_HAT_PEDAL) && !(flags & EOF_DRUM_NOTE_FLAG_Y_COMBO))
+					{	//If this is a yellow cymbal with no yellow tom, and is marked as a pedal controlled hi hat note
+						footcount++;
+						note &= ~4;	//Clear this bit, this gem is played with a foot and not with a hand
+						if(secondpedal)
+						{	//Double bass implies both feet are busy at the time, so a pedal controlled hi hat is questionable
+							specialwarning = 1;
+						}
+					}
+					if((note & 4) && (flags & EOF_DRUM_NOTE_FLAG_Y_COMBO))
+					{	//If this is a yellow cymbal+tom combo gem
+						handcount++;		//It requires another hand to play
+					}
+					if((note & 8) && (flags & EOF_DRUM_NOTE_FLAG_B_COMBO))
+					{	//If this is a blue cymbal+tom combo gem
+						handcount++;		//It requires another hand to play
+					}
+					if((note & 16) && (flags & EOF_DRUM_NOTE_FLAG_G_COMBO))
+					{	//If this is a green cymbal+tom combo gem
+						handcount++;		//It requires another hand to play
+					}
+					handcount += eof_note_count_colors_bitmask(note);	//All other drum gems are played with one hand each
+					handcount += eof_note_count_colors_bitmask(flam);	//Each drum gem that is a flam also requires a second hand to hit
+					if((handcount > 2) || (footcount > 2) || specialwarning)
+					{	//If this drum note would take more than two hands/feet to play
+						if(specialwarning)
+						{	//Warn about an implied charting error
+							snprintf(eof_notes_macro_invalid_drum_chord_warning, sizeof(eof_notes_macro_invalid_drum_chord_warning) - 1, "At least one drum chord implies using > 2 feet:");
+						}
+						else
+						{	//Warn about an overt charting error (requiring more than 2 hands or 2 feet at any one time
+							char *str1 = "hands and feet";
+							char *str2 = "hands";
+							char *str3 = "feet";
+							char *warning;
+							if(handcount > 2)
+							{
+								if(footcount > 2)
+									warning = str1;	//Warn about needing > 2 hand and > 2 feet
+								else
+									warning = str2;	//Warn about needing > 2 hands
+							}
+							else
+								warning = str3;	//Warn about needing > 2 feet
+
+							snprintf(eof_notes_macro_invalid_drum_chord_warning, sizeof(eof_notes_macro_invalid_drum_chord_warning) - 1, "At least one drum chord uses > 2 %s:", warning);
+						}
+						eof_notes_panel_print_time(eof_get_note_pos(eof_song, eof_selected_track, ctr), time_string, panel->timeformat);	//Build the timestamp in the current time format
+						snprintf(eof_notes_macro_invalid_drum_chord, sizeof(eof_notes_macro_invalid_drum_chord) - 1, "%s - diff %u : pos %s", eof_song->track[eof_selected_track]->name, eof_get_note_type(eof_song, eof_selected_track, ctr), time_string);	//Write a string identifying the offending note
+						dest_buffer[0] = '\0';
+						return 3;	//True
+					}
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_HAS_NO_SOLOS"))
+	{
+		if(!eof_get_num_solos(eof_song, eof_selected_track))
+		{	//If there are no solos in the active track
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_HAS_NO_STAR_POWER"))
+	{
+		if(eof_selected_track == EOF_TRACK_VOCALS)
+		{	//The vocals track handles star power on a per lyric line basis
+			for(ctr = 0; ctr < eof_get_num_lyric_sections(eof_song, eof_selected_track); ctr++)
+			{	//For each lyric line
+				EOF_PHRASE_SECTION *ptr = eof_get_lyric_section(eof_song, eof_selected_track, ctr);
+
+				if(ptr && (ptr->flags & EOF_LYRIC_LINE_FLAG_OVERDRIVE))
+				{	//If the lyric line was found and it has overdrive status
+					return 2;	//False
+				}
+			}
+		}
+		else if(eof_get_num_star_power_paths(eof_song, eof_selected_track))
+		{	//If there are star power phrases in the active track
+			return 2;	//False
+		}
+
+		dest_buffer[0] = '\0';
+		return 3;	//True
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_HAS_NO_SLIDERS"))
+	{
+		if(!eof_get_num_sliders(eof_song, eof_selected_track))
+		{	//If there are no sliders in the active track
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//If the active drum track has no expert+ bass notes
+	if(!ustricmp(macro, "IF_TRACK_HAS_NO_EXPERT_PLUS_BASS"))
+	{
+		unsigned long i;
+
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
+		{	//If this is a drum track
+			for(i = 0; i < tracksize; i++)
+			{	//For each note in the track
+				if((eof_get_note_type(eof_song, eof_selected_track, i) == EOF_NOTE_AMAZING) && (eof_get_note_note(eof_song, eof_selected_track, i) & 1))
+				{	//If the note is in the expert difficulty and has a gem on lane 1 (bass drum)
+					if(eof_get_note_flags(eof_song, eof_selected_track, i) & EOF_DRUM_NOTE_FLAG_DBASS)
+					{	//If the note has the expert+ double bass status
+						return 2;	//False
+					}
+				}
+			}
+		}
+
+		//No expert+ bass notes were found
+		dest_buffer[0] = '\0';
+		return 3;	//True
+	}
+
+	//If the active track has no defined difficulty
+	if(!ustricmp(macro, "IF_TRACK_DIFFICULTY_UNDEFINED"))
+	{
+		if(eof_song->track[eof_selected_track]->difficulty == 0xFF)
+		{	//If the difficulty level of this track is not defined
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	//If the active track has no defined difficulty
+	if(!ustricmp(macro, "IF_ANY_TRACK_DIFFICULTY_UNDEFINED"))
+	{
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(eof_get_track_size_all(eof_song, ctr))
+			{	//If the track has any normal or tech notes
+				if(eof_song->track[ctr]->difficulty == 0xFF)
+				{	//If the difficulty level of the track is not defined
+					dest_buffer[0] = '\0';
+					return 3;	//True
+				}
+			}
+		}
+
+		return 2;	//False
+	}
+
+	//If the active track has at least one note
+	if(!ustricmp(macro, "IF_TRACK_IS_POPULATED"))
+	{
+		if(eof_get_track_size_all(eof_song, eof_selected_track))
+		{	//If the active track has any normal or tech notes
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_HAS_DD"))
+	{
+		if(eof_track_has_dynamic_difficulty(eof_song, eof_selected_track))
+		{	//If the active track has the difficulty limit removed
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_NUMBER_IS_DEFINED"))
+	{
+		if(eof_song && eof_check_string(eof_song->tags->tracknumber))
+		{	//If the track number string has anything other than whitespace
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_ACTIVE_TRACK_IS_IR_LEAD_ARRANGEMENT"))
+	{
+		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
+		{	//If the arrangement designations were determined
+			if(lead == eof_selected_track)
+			{
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_ACTIVE_TRACK_IS_IR_RHYTHM_ARRANGEMENT"))
+	{
+		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
+		{	//If the arrangement designations were determined
+			if(rhythm == eof_selected_track)
+			{
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_ACTIVE_TRACK_IS_IR_BASS_ARRANGEMENT"))
+	{
+		if(eof_detect_immerrock_arrangements(&lead, &rhythm, &bass))
+		{	//If the arrangement designations were determined
+			if(bass == eof_selected_track)
+			{
+				dest_buffer[0] = '\0';
+				return 3;	//True
+			}
+		}
+
+		return 2;	//False
+	}
+
+	if(!ustricmp(macro, "IF_IR_TRACK_HAS_CHORDS_MISSING_FINGERING"))
+	{
+		if(eof_count_immerrock_chords_missing_fingering(NULL))
+		{	//If at least one chord is missing finger definitions
+			dest_buffer[0] = '\0';
+			return 3;	//True
+		}
+
+		return 2;	//False
+	}
+
+	count_string = strcasestr_spec(macro, "IF_ACTIVE_TRACK_PG_NOTE_OCCURS_BEFORE_MILLIS_");	//Get a pointer to the text that would be the millisecond count
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long mscount;
+
+		eof_notes_macro_note_occurs_before_millis[0] = '\0';	//Erase this string
+		if(eof_read_macro_number(count_string, &mscount))
+		{	//If the millisecond count was successfully parsed
+			for(ctr = 1; ctr < eof_song->tracks; ctr++)
+			{	//For each track in the project
+				if(!eof_track_is_pro_guitar_track(eof_song, ctr))
+					continue;	//Skip non pro guitar tracks
+				if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+					continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
+
+				tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
+				if(tp->pgnotes)
+				{	//If there's at least one normal note in the track
+					if(tp->pgnote[0]->pos < mscount)
+					{	//If the first normal note begins before the specified time
+						if(ctr != eof_selected_track)
+						{	//If this isn't the active track
+							eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
+							continue;	//Stop processing the rest of this track
+						}
+						eof_notes_panel_print_time(tp->pgnote[0]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+						snprintf(eof_notes_macro_note_occurs_before_millis, sizeof(eof_notes_macro_note_occurs_before_millis) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[0]->type, time_string);	//Write a string identifying the offending note
+						dest_buffer[0] = '\0';
+						retval = 3;	//True
+						break;	//Stop processing the rest of this track
+					}
+				}
+			}
+		}
+
+		return retval;
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_HAS_NO_FHPS"))
+	{
+		if(tp)
+		{	//If the active track is a pro guitar track
+			if(tp->handpositions)
+			{	//If there is at least one fret hand position defined in this track
+				return 2;	//False
+			}
+		}
+
+		dest_buffer[0] = '\0';
+		return 3;	//True
+	}
+
+	if(!ustricmp(macro, "IF_TRACK_DIFF_HAS_NO_FHPS"))
+	{
+		if(tp)
+		{	//If the active track is a pro guitar track
+			for(ctr = 0; ctr < tp->handpositions; ctr++)
+			{	//For each fret hand position defined in this track
+				if(tp->handposition[ctr].difficulty == eof_note_type)
+				{	//If the fret hand position is in the active track difficulty
+					return 2;	//False
+				}
+			}
+		}
+
+		dest_buffer[0] = '\0';
+		return 3;	//True
 	}
 
 	//The active track has at least one note out of grid snap
@@ -5744,230 +5089,6 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	if(!ustricmp(macro, "IF_ANY_LYRIC_LINES_BEGIN_WITH_LOWERCASE"))
-	{
-		eof_notes_macro_lyric_line_beginning_with_lowercase[0] = '\0';	//Erase this string
-		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
-		{	//For each lyric line
-			lineptr = &eof_song->vocal_track[0]->line[ctr];
-			if(eof_rocksmith_focus && lineptr->difficulty)
-				continue;	//If Rocksmith focus is enabled and this lyric line is in a harmony track, ignore it
-			for(ctr2 = 0; ctr2 < eof_song->vocal_track[0]->lyrics; ctr2++)
-			{	//For each lyric
-				lyricptr = eof_song->vocal_track[0]->lyric[ctr2];
-				if(lyricptr->type != lineptr->difficulty)
-					continue;	//If this lyric isn't in the same difficulty as the line being examined, skip it
-
-				if((lyricptr->pos >= lineptr->start_pos) && (lyricptr->pos <= lineptr->end_pos))
-				{	//If this is the first lyric found to be in the lyric line
-					if(islower(lyricptr->text[0]))
-					{	//If the first character in the lyric's text is a lowercase letter
-						diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
-						eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-						snprintf(eof_notes_macro_lyric_line_beginning_with_lowercase, sizeof(eof_notes_macro_lyric_line_beginning_with_lowercase) - 1, "%spos %s : \"%s\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
-						dest_buffer[0] = '\0';
-						return 3;	//True
-					}
-					break;	//Stop looking for lyrics in this line
-				}
-			}
-		}
-		return 2;	//False
-	}
-
-	count_string = strcasestr_spec(macro, "IF_ANY_LYRIC_LINE_EXCEEDS_LENGTH_");	//Get a pointer to the text that would be the line length
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long threshold_length, length;
-
-		eof_notes_macro_lyric_line_exceeding_length[0] = '\0';	//Erase this string
-		if(eof_read_macro_number(count_string, &threshold_length))
-		{	//If the length was successfully parsed
-			for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
-			{	//For each lyric line
-				length = 0;
-				lineptr = &eof_song->vocal_track[0]->line[ctr];
-				if(eof_rocksmith_focus && lineptr->difficulty)
-					continue;	//If Rocksmith focus is enabled and this lyric line is in a harmony track, ignore it
-
-				for(ctr2 = 0; ctr2 < eof_song->vocal_track[0]->lyrics; ctr2++)
-				{	//For each lyric
-					lyricptr = eof_song->vocal_track[0]->lyric[ctr2];
-					if(lyricptr->type != lineptr->difficulty)
-						continue;	//If this lyric isn't in the same vocal set as the line being examined, skip it
-					if(lyricptr->pos > lineptr->end_pos)
-						break;	//If this and all remaining lyrics are after the end of the lyric line, stop checking lyrics for this line
-
-					if(lyricptr->pos >= lineptr->start_pos)
-					{	//If this lyric is in the line
-						length += ustrlen(lyricptr->text);
-						if(!ustrchr(lyricptr->text, '-') && !ustrchr(lyricptr->text, '='))
-						{	//If this lyric contains neither a hyphen nor an equal sign
-							length++;	//The next lyric will automatically be separated from this one by a space
-						}
-						if(ustrchr(lyricptr->text, '-'))
-						{	//If this lyric does contain a hyphen
-							length--;		//It won't be written to the lyrics as it's for grouping only, don't count it in the lyric's length
-						}
-						if(length > threshold_length)
-						{
-							diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
-							eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-							snprintf(eof_notes_macro_lyric_line_exceeding_length, sizeof(eof_notes_macro_lyric_line_exceeding_length) - 1, "%spos %s : \"...%s...\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric at the point where the limit is exceeded
-							dest_buffer[0] = '\0';
-							return 3;	//True
-						}
-					}
-				}
-			}
-		}
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_SELECTED_LYRIC_HAS_PITCH"))
-	{
-		if(eof_vocals_selected && (eof_selection.track == EOF_TRACK_VOCALS) && (eof_selection.current < tracksize))
-		{
-			unsigned long note = eof_get_note_note(eof_song, eof_selected_track, eof_selection.current);
-			if((note >= 36) && (note <= 84))
-			{	//If the lyric has a defined pitch
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-		return 2;	//False
-	}
-
-	name_string = strcasestr_spec(macro, "IF_ANY_LYRICS_CONTAIN_PUNCTUATION_EXCEPT_");	//Get a pointer to the text that would be the character list
-	if(name_string)
-	{	//If the macro is this string
-		char approved, disqualified = 0;
-
-		eof_notes_macro_lyric_line_contains_unwanted_punct[0] = '\0';	//Erase this string
-		if(eof_read_macro_string(name_string, name_buffer))
-		{	//If the character list was successfully parsed
-			for(ctr = 0; ctr < eof_song->vocal_track[0]->lyrics; ctr++)
-			{	//For each lyric
-				lyricptr = eof_song->vocal_track[0]->lyric[ctr];
-				if(eof_rocksmith_focus && lyricptr->type)
-					continue;	//If Rocksmith focus is enabled and this lyric is in a harmony track, ignore it
-				for(ctr2 = 0; lyricptr->text[ctr2] != '\0'; ctr2++)
-				{	//For each character in the lyric
-					approved = 0;
-					if(ispunct(lyricptr->text[ctr2]))
-					{	//If this character is punctuation
-						for(ctr3 = 0; name_buffer[ctr3] != '\0'; ctr3++)
-						{	//For each character in the exemption string
-							if(lyricptr->text[ctr2] == name_buffer[ctr3])
-							{	//If the character in the lyric is in the exemption string
-								approved = 1;
-								break;	//Stop checking the exemption string
-							}
-						}
-					}
-					else
-						approved = 1;
-
-					if(!approved)
-					{
-						disqualified = 1;
-						break;	//Stop checking the lyric
-					}
-				}
-
-				if(disqualified)
-				{
-					diff = (lyricptr->type <= 3) ? lyricptr->type : 0;
-					eof_notes_panel_print_time(lyricptr->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-					snprintf(eof_notes_macro_lyric_line_contains_unwanted_punct, sizeof(eof_notes_macro_lyric_line_contains_unwanted_punct) - 1, "%spos %s : \"%s\"", voxtracknames[diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
-					dest_buffer[0] = '\0';
-					return 3;	//True
-				}
-			}
-		}
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_HARM1_DEFINES_OVERDRIVE"))
-	{
-		eof_notes_macro_harm1_lyric_line_has_overdrive[0] = '\0';	//Erase this string
-		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
-		{	//For each lyric line
-			lineptr = &eof_song->vocal_track[0]->line[ctr];
-			if((lineptr->difficulty == 1) && (lineptr->flags & EOF_LYRIC_LINE_FLAG_OVERDRIVE))
-			{	//If this lyric line is in the HARM1 vocal set and has overdrive applied
-				eof_notes_panel_print_time(lineptr->start_pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-				snprintf(eof_notes_macro_harm1_lyric_line_has_overdrive, sizeof(eof_notes_macro_harm1_lyric_line_has_overdrive) - 1, "%spos %s", voxtracknames[1], time_string);	//Write a string identifying the offending lyric line
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_HARM3_DEFINES_LYRIC_LINES"))
-	{
-		eof_notes_macro_harm3_lyric_line[0] = '\0';	//Erase this string
-		for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lines); ctr++)
-		{	//For each lyric line
-			lineptr = &eof_song->vocal_track[0]->line[ctr];
-			if(lineptr->difficulty == 3)
-			{	//If this lyric line is in the HARM3 vocal set
-				eof_notes_panel_print_time(lineptr->start_pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-				snprintf(eof_notes_macro_harm3_lyric_line, sizeof(eof_notes_macro_harm3_lyric_line) - 1, "%spos %s", voxtracknames[1], time_string);	//Write a string identifying the offending lyric line
-				dest_buffer[0] = '\0';
-				return 3;	//True
-			}
-		}
-		return 2;	//False
-	}
-
-	count_string = strcasestr_spec(macro, "IF_PREV_VOCAL_SET_DOES_NOT_COVER_ALL_LYRICS_IN_SET_");	//Get a pointer to the text that would be the target vocal set number
-	if(count_string)
-	{	//If the macro is this string
-		unsigned long target_diff;
-
-		eof_notes_macro_lyric_not_covered_in_prev_vocal_set[0] = '\0';	//Erase this string
-		if(eof_read_macro_number(count_string, &target_diff) && (target_diff > 0) && (target_diff < 4))
-		{	//If the target vocal set number was successfully parsed and it is a valid parameter (can only target harmony vocal sets)
-			for(ctr = 0; eof_song && (ctr < eof_song->vocal_track[0]->lyrics); ctr++)
-			{	//For each lyric
-				lyricptr = eof_song->vocal_track[0]->lyric[ctr];	//Simplify
-				if(lyricptr->type != target_diff)
-					continue;	//If this lyric isn't in the specified vocal set, skip it
-
-				for(ctr2 = 0; ctr2 < eof_song->vocal_track[0]->lines; ctr2++)
-				{	//For each lyric line
-					lineptr = &eof_song->vocal_track[0]->line[ctr2];	//Simplify
-
-					if(lineptr->difficulty != target_diff - 1)
-						continue;	//If this lyric line isn't in the vocal set number that is one lower than the target vocal set, skip it
-					if((lyricptr->pos >= lineptr->start_pos) && (lyricptr->pos <= lineptr->end_pos))
-						break;		//if this lyric is within the lower numbered vocal set's lyric line, break from loop
-				}
-				if(ctr2 >= eof_song->vocal_track[0]->lines)
-				{	//If the lyric was not found to be within the span of an appropriate lyric line
-					eof_notes_panel_print_time(lineptr->start_pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
-					snprintf(eof_notes_macro_lyric_not_covered_in_prev_vocal_set, sizeof(eof_notes_macro_lyric_not_covered_in_prev_vocal_set) - 1, "%spos %s : \"%s\"", voxtracknames[target_diff], time_string, lyricptr->text);	//Write a string identifying the offending lyric
-					dest_buffer[0] = '\0';
-					return 3;	//True
-				}
-			}
-		}
-		return 2;	//False
-	}
-
-	if(!ustricmp(macro, "IF_AUDIO_IS_LOADED"))
-	{
-		if(!eof_silence_loaded)	//If an OGG file is loaded
-		{
-			dest_buffer[0] = '\0';
-			return 3;		//True
-		}
-
-		return 2;	//False
-	}
-
 	//Track alternate name
 	if(!ustricmp(macro, "IF_TRACK_ALT_NAME_DEFINED"))
 	{
@@ -5980,121 +5101,1830 @@ int eof_expand_notes_window_conditional_macro(char *macro, char *dest_buffer, un
 		return 2;	//False
 	}
 
-	//Song and track comments
-	if(!ustricmp(macro, "IF_IR_COMMENTS_DEFINED"))
+	if(!ustricmp(macro, "IF_TRACK_HAS_NO_DRUM_FILLS"))
 	{
-		char *value, *arrstring;
-		unsigned long index;
+		unsigned long coda_pos = eof_song_lookup_first_event_pos(eof_song, "[coda]", 0, 0xFFFF, 0);	//Tracks whether the chart defines a coda, at which point a drum fill would be interpreted as a big rock ending instead
 
-		eof_notes_macro_ir_comments_defined[0] = '\0';		//Erase this string
-		if(eof_check_string(eof_song->tags->loading_text))
-		{	//If the project has loading text defined
-			eof_strncat(eof_notes_macro_ir_comments_defined, "Song", sizeof(eof_notes_macro_ir_comments_defined));
-			count++;
-		}
-		value = eof_find_ini_setting_tag(eof_song, &index, "Comment_Lead");
-		if(eof_check_string(value))
-		{	//If the lead track comments are defined and isn't just whitespace
-			if(count > 0)
-				arrstring = ", Lead";	//If there were other arrangements written in this list already, prepend a comma
-			else
-				arrstring = "Lead";
-
-			eof_strncat(eof_notes_macro_ir_comments_defined, arrstring, sizeof(eof_notes_macro_ir_comments_defined));
-			count++;
-		}
-		value = eof_find_ini_setting_tag(eof_song, &index, "Comment_Rhythm");
-		if(eof_check_string(value))
-		{	//If the lead track comments are defined and isn't just whitespace
-			if(count > 0)
-				arrstring = ", Rhythm";	//If there were other arrangements written in this list already, prepend a comma
-			else
-				arrstring = "Rhythm";
-
-			eof_strncat(eof_notes_macro_ir_comments_defined, arrstring, sizeof(eof_notes_macro_ir_comments_defined));
-			count++;
-		}
-		value = eof_find_ini_setting_tag(eof_song, &index, "Comment_Bass");
-		if(eof_check_string(value))
-		{	//If the lead track comments are defined and isn't just whitespace
-			if(count > 0)
-				arrstring = ", Bass";	//If there were other arrangements written in this list already, prepend a comma
-			else
-				arrstring = "Bass";
-
-			eof_strncat(eof_notes_macro_ir_comments_defined, arrstring, sizeof(eof_notes_macro_ir_comments_defined));
-			count++;
-		}
-
-		if(count)
-		{
-			dest_buffer[0] = '\0';
-			eof_strncat(eof_notes_macro_ir_comments_defined, " comments defined.", sizeof(eof_notes_macro_ir_comments_defined));
-			return 3;	//True
-		}
-
-		return 2;	//False
-	}
-
-	//Dislike notes selected
-	if(!ustricmp(macro, "IF_DISLIKE_NOTES_SELECTED"))
-	{
-		if(eof_selection.track == eof_selected_track)
-		{	//If any existing note selection reflects the active track
-			for(ctr = 0; ctr < tracksize; ctr++)
-			{	//For each note in the active track
-				if(eof_selection.multi[ctr] && (eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type))
-				{	//If the note is selected and in the active track difficulty
-					for(ctr2 = ctr + 1; ctr2 < tracksize; ctr2++)
-					{	//For each remaining note in the active track
-						if(eof_selection.multi[ctr2] && (eof_get_note_type(eof_song, eof_selected_track, ctr2) == eof_note_type))
-						{	//If this remaining note is selected and in the active track difficulty
-							if(eof_note_compare(eof_song, eof_selected_track, ctr, eof_selected_track, ctr2, 1) != 0)
-							{	//If a thorough comparison of the notes find that they do not match
-								return 3;	//True
-							}
-						}
-					}
+		if(eof_track_is_drum(eof_song, eof_selected_track))
+		{	//If a drum track is active
+			for(ctr = 0; ctr < eof_get_track_size(eof_song, eof_selected_track); ctr++)
+			{	//For each note in this drum track
+				if(eof_get_note_pos(eof_song, eof_selected_track, ctr) >= coda_pos)
+					break;	//If this and all remaining notes are at/after the [coda] event, they are not drum fill markers
+				if(eof_get_note_type(eof_song, eof_selected_track, ctr) == EOF_NOTE_SPECIAL)
+				{	//If this is a note in the BRE tab, it is a drum fill
+					return 2;	//False
 				}
 			}
 		}
+
+		dest_buffer[0] = '\0';
+		return 3;	//True
 	}
 
-	//Notes with dislike names selected
-	if(!ustricmp(macro, "IF_DISLIKE_NOTE_NAMES_SELECTED"))
+	#ifdef EOF_DEBUG
+	if(!unhandled)
 	{
-		char *str1, *str2;
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_conditional_track_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
 
-		if(eof_selection.track == eof_selected_track)
-		{	//If any existing note selection reflects the active track
-			for(ctr = 0; ctr < tracksize; ctr++)
-			{	//For each note in the active track
-				if(eof_selection.multi[ctr] && (eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type))
-				{	//If the note is selected and in the active track difficulty
-					str1 = eof_get_note_name(eof_song, eof_selected_track, ctr);
-					if(eof_check_string(str1))
-					{	//If the note has a defined name that isn't just white space
-						for(ctr2 = ctr + 1; ctr2 < tracksize; ctr2++)
-						{	//For each remaining note in the active track
-							if(eof_selection.multi[ctr2] && (eof_get_note_type(eof_song, eof_selected_track, ctr2) == eof_note_type))
-							{	//If this remaining note is selected and in the active track difficulty
-								str2 = eof_get_note_name(eof_song, eof_selected_track, ctr2);
-								if(eof_check_string(str2))
-								{	//If this remaining note has a defined name that isn't just white space
-									if(strcmp(str1, str2) != 0)
-									{	//If the note names are not identical (case sensitive match)
-										return 3;	//True
+	return 0;	//Macro not supported
+}
+
+int eof_expand_notes_window_seek_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
+{
+	EOF_PHRASE_SECTION *phraseptr;
+	double percent;
+	unsigned long sec, ms;
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
+
+	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
+		return 0;	//Invalid parameters
+	if(!eof_song)
+		return 0;	//No chart loaded
+
+	if((eof_log_level > 2) && !panel->logged)
+	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tProcessing seek Notes macro \"%s\"", macro);
+		eof_log(eof_log_string, 3);
+	}
+
+	//Seek position's beat number
+	if(!ustricmp(macro, "SEEK_POS_BEAT"))
+	{
+		unsigned long beatnum = eof_get_beat(eof_song, EOF_SEEK_POS);
+
+		if(beatnum < eof_song->beats)
+		{	//The seek position is between the first and last beats
+			snprintf(dest_buffer, dest_buffer_size, "%lu", beatnum);
+		}
+		else
+		{
+			dest_buffer[0] = '\0';
+		}
+		return 1;
+	}
+
+	//Seek position's measure number
+	if(!ustricmp(macro, "SEEK_POS_BEAT_MEASURE"))
+	{
+		unsigned long beatnum = eof_get_beat(eof_song, EOF_SEEK_POS);
+
+		if(beatnum < eof_song->beats)
+		{	//The seek position is between the first and last beats
+			if(eof_song->beat[beatnum]->has_ts)
+				snprintf(dest_buffer, dest_buffer_size, "%lu", eof_song->beat[beatnum]->measurenum);
+			else
+				snprintf(dest_buffer, dest_buffer_size, "(TS undef)");
+		}
+
+		return 1;
+	}
+
+	//Seek position's beat's position in measure
+	if(!ustricmp(macro, "SEEK_POS_BEAT_POSITION_IN_MEASURE"))
+	{
+		unsigned long beatnum = eof_get_beat(eof_song, EOF_SEEK_POS);
+
+		if(beatnum < eof_song->beats)
+		{	//The seek position is between the first and last beats
+			if(eof_song->beat[beatnum]->has_ts)
+				snprintf(dest_buffer, dest_buffer_size, "(Beat %u/%u)", eof_song->beat[beatnum]->beat_within_measure + 1, eof_song->beat[beatnum]->num_beats_in_measure);
+			else
+				snprintf(dest_buffer, dest_buffer_size, "(TS undef)");
+		}
+		return 1;
+	}
+
+	//Seek hover note (the note at which the seek position is if Feedback input mode is in effect)
+	if(!ustricmp(macro, "SEEK_HOVER_NOTE"))
+	{
+		if(eof_seek_hover_note >= 0)
+			snprintf(dest_buffer, dest_buffer_size, "%d", eof_seek_hover_note);
+		else
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		return 1;
+	}
+
+	//Seek position (honoring the seek timing format specified in user preferences)
+	if(!ustricmp(macro, "SEEK_POSITION"))
+	{
+		if(!eof_display_seek_pos_in_seconds)
+		{	//If the seek position is to be displayed as minutes:seconds.milliseconds
+			eof_build_mmssms_string(EOF_SEEK_POS, NULL, NULL, NULL, dest_buffer);
+		}
+		else
+		{	//If the seek position is to be displayed as seconds
+			ms = (EOF_SEEK_POS) % 1000;
+			sec = (EOF_SEEK_POS) / 1000;
+			snprintf(dest_buffer, dest_buffer_size, "%lu.%03lus", sec, ms);
+		}
+		return 1;
+	}
+
+	//Seek position in seconds.milliseconds format
+	if(!ustricmp(macro, "SEEK_POSITION_SEC"))
+	{
+		sec = (EOF_SEEK_POS) / 1000;
+		ms = (EOF_SEEK_POS) % 1000;
+		snprintf(dest_buffer, dest_buffer_size, "%lu.%03lus", sec, ms);
+
+		return 1;
+	}
+
+	//Seek position in minutes:seconds.milliseconds format
+	if(!ustricmp(macro, "SEEK_POSITION_MIN_SEC"))
+	{
+		eof_notes_panel_print_time(EOF_SEEK_POS, dest_buffer, 0);	//Print in mm:ss.ms format
+
+		return 1;
+	}
+
+	//Seek position as a percentage of the chart's total length
+	if(!ustricmp(macro, "SEEK_POSITION_PERCENT"))
+	{
+		percent = (double)(EOF_SEEK_POS) * 100.0 / eof_chart_length;
+		snprintf(dest_buffer, dest_buffer_size, "%.2f", percent);
+
+		return 1;
+	}
+
+	//The effective note per second rate of the current grid snap at the current seek position
+	if(!ustricmp(macro, "GRID_SNAP_SEEK_POS_LENGTH_NPS"))
+	{
+		unsigned long pos = EOF_SEEK_POS;
+
+		if((eof_snap_mode != EOF_SNAP_OFF) && (pos < eof_song->beat[eof_song->beats - 1]->pos))
+		{	//If grid snap is enabled and the seek position is before the last beat marker
+			EOF_SNAP_DATA temp = {0, 0.0, 0, 0.0, 0, 0, 0, 0.0, {0.0}, {0.0}, 0, 0, 0, 0};
+			unsigned long beat;
+
+			beat = eof_get_beat(eof_song, pos);		//Find which beat the seek position is in
+			if(eof_beat_num_valid(eof_song, beat))
+			{	//If the beat was found
+				eof_snap_logic(&temp, eof_song->beat[beat]->pos);	//Find grid snap length (in ms) starting at this beat
+				if(temp.snap_length)
+				{	//If the grid snap length was found
+					snprintf(dest_buffer, dest_buffer_size, "%.2fms , %.2fNPS", temp.snap_length, 1000.0 / temp.snap_length);
+				}
+				else
+				{
+					snprintf(dest_buffer, dest_buffer_size, "(Error)");
+				}
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "(Error)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined star power phrase
+	if(!ustricmp(macro, "SEEK_SP_STATUS") || !ustricmp(macro, "SEEK_SP_STATUS_CONDITIONAL"))
+	{
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_SP_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr)
+		{	//If the seek position is within a star power phrase
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within SP phrase (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_SP_STATUS"))
+		{	//If this isn't %SEEK_SP_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within an SP phrase");
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined slider phrase
+	if(!ustricmp(macro, "SEEK_SLIDER_STATUS") || !ustricmp(macro, "SEEK_SLIDER_STATUS_CONDITIONAL"))
+	{
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_SLIDER_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr)
+		{	//If the seek position is within a slider phrase
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within slider phrase (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_SLIDER_STATUS"))
+		{	//If this isn't %SEEK_SLIDER_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a slider phrase");
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined solo phrase
+	if(!ustricmp(macro, "SEEK_SOLO_STATUS") || !ustricmp(macro, "SEEK_SOLO_STATUS_CONDITIONAL"))
+	{
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_SOLO_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr)
+		{	//If the seek position is within a solo phrase
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within solo phrase (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_SOLO_STATUS"))
+		{	//If this isn't %SEEK_SOLO_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a solo phrase");
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined trill (special drum roll) phrase
+	if(!ustricmp(macro, "SEEK_TRILL_STATUS") || !ustricmp(macro, "SEEK_TRILL_STATUS_CONDITIONAL"))
+	{
+		char *phrasename1 = "trill phrase";
+		char *phrasename2 = "special drum roll";
+		char *effectivephrasename = phrasename1;
+
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
+		{	//If the active track is a drum track
+			effectivephrasename = phrasename2;
+		}
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_TRILL_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr)
+		{	//If the seek position is within a trill phrase
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within %s (%lums - %lums)", effectivephrasename, phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_TRILL_STATUS"))
+		{	//If this isn't %SEEK_TRILL_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a %s", effectivephrasename);
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined tremolo (drum roll) phrase
+	if(!ustricmp(macro, "SEEK_TREMOLO_STATUS") || !ustricmp(macro, "SEEK_TREMOLO_STATUS_CONDITIONAL"))
+	{
+		char *phrasename1 = "tremolo phrase";
+		char *phrasename2 = "drum roll";
+		char *effectivephrasename = phrasename1;
+
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
+		{	//If the active track is a drum track
+			effectivephrasename = phrasename2;
+		}
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_TREMOLO_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr)
+		{	//If the seek position is within a trill phrase
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within %s (%lums - %lums)", effectivephrasename, phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_TREMOLO_STATUS"))
+		{	//If this isn't %SEEK_TREMOLO_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a %s", effectivephrasename);
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined arpeggio phrase
+	if(!ustricmp(macro, "SEEK_ARPEGGIO_STATUS") || !ustricmp(macro, "SEEK_ARPEGGIO_STATUS_CONDITIONAL"))
+	{
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_ARPEGGIO_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr && !(phraseptr->flags & EOF_RS_ARP_HANDSHAPE))
+		{	//If the seek position is within a arpeggio phrase and is NOT marked as a handshape
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within arpeggio (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_ARPEGGIO_STATUS"))
+		{	//If this isn't %SEEK_ARPEGGIO_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within an arpeggio");
+		}
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined handshape phrase
+	if(!ustricmp(macro, "SEEK_HANDSHAPE_STATUS") || !ustricmp(macro, "SEEK_HANDSHAPE_STATUS_CONDITIONAL"))
+	{
+		phraseptr = eof_get_section_instance_at_pos(eof_song, eof_selected_track, EOF_ARPEGGIO_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr && (phraseptr->flags & EOF_RS_ARP_HANDSHAPE))
+		{	//If the seek position is within a arpeggio phrase and that phrase has the flag to indicate it is a handshape
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within handshape (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_HANDSHAPE_STATUS"))
+		{	//If this isn't %SEEK_HANDSHAPE_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a handshape");
+		}
+		return 1;
+	}
+
+	if(!ustricmp(macro, "SEEK_RB_SECTION_CONDITIONAL"))
+	{
+		unsigned long index = 0;
+
+		if(eof_lookup_effective_rockband_section_at_pos(eof_song, EOF_SEEK_POS, eof_selected_track, 0, 0, &index))
+		{	//if a section name was found to be in effect at the seek position
+			snprintf(dest_buffer, dest_buffer_size, "%s", eof_song->text_event[index]->text);
+		}
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "SEEK_IR_SECTION_CONDITIONAL"))
+	{
+		char section[50];
+
+		if(eof_lookup_immerrock_effective_section_at_pos(eof_song, EOF_SEEK_POS, section, sizeof(section)))
+		{	//If a section name was found to be in effect at the seek position
+			snprintf(dest_buffer, dest_buffer_size, "%s", section);
+		}
+
+		return 1;
+	}
+
+	//The status of whether the seek position is within a defined lyric line
+	if(!ustricmp(macro, "SEEK_LYRIC_LINE_STATUS") || !ustricmp(macro, "SEEK_LYRIC_LINE_STATUS_CONDITIONAL"))
+	{
+		phraseptr = eof_get_section_instance_at_pos(eof_song, EOF_TRACK_VOCALS, EOF_LYRIC_PHRASE_SECTION, EOF_SEEK_POS);
+		dest_buffer[0] = '\0';
+		if(phraseptr)
+		{	//If the seek position is within a lyric line
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos within lyric line (%lums - %lums)", phraseptr->start_pos, phraseptr->end_pos);
+		}
+		else if(!ustricmp(macro, "SEEK_LYRIC_LINE_STATUS"))
+		{	//If this isn't %SEEK_LYRIC_LINE_STATUS_CONDITIONAL%
+			snprintf(dest_buffer, dest_buffer_size, "Seek pos is not within a lyric line");
+		}
+		return 1;
+	}
+
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_seek_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
+
+	return 0;	//Macro not supported
+}
+
+int eof_expand_notes_window_rs_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
+{
+	unsigned long ctr, ctr2, bitmask, count = 0, notectr, stringnum;
+	char time_string[15] = {0};
+	char *count_string;
+	EOF_PRO_GUITAR_TRACK *tp = NULL;
+	EOF_RS_TECHNIQUES tech = {0};
+	unsigned char restore_tech_view;
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
+
+	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
+		return 0;	//Invalid parameters
+	if(!eof_song)
+		return 0;	//No chart loaded
+
+	if((eof_log_level > 2) && !panel->logged)
+	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tProcessing Rocksmith Notes macro \"%s\"", macro);
+		eof_log(eof_log_string, 3);
+	}
+
+
+	///PROCESSING MACROS
+	//Process the IF_ACTIVE_TRACK_RS_ANY_NOTE_SUBCEEDS_FHP and IF_ACTIVE_TRACK_RS_ANY_NON_TAP_NOTE_EXCEEDS_FHP_BY_# macros together in a combined loop to reduce overhead
+	count_string = strcasestr_spec(macro, "PREPROCESS_RS_FHP_CHECKS_");	//Get a pointer to the text that would be the fret count
+	if(count_string)
+	{	//If the macro is this string
+		unsigned char lowestfret, highestfret, fhp, fhp_looked_up;
+		unsigned long fretcount;
+		unsigned char subceed_check_complete = 0, exceed_check_complete = 0;
+
+		if(!eof_music_paused)
+			return 1;	//If the chart is not paused, cancel processing of this processing intensive macro
+		if(!eof_read_macro_number(count_string, &fretcount))
+			return 1;	//If the number could not be parsed, cancel this processing
+
+		eof_notes_macro_preprocess_rs_fhp_checks_target_fret = fretcount;	//Remember this so IF_ACTIVE_TRACK_RS_ANY_NON_TAP_NOTE_EXCEEDS_FHP_BY_# can tell if it can used the cached result
+		eof_notes_macro_note_subceeding_fhp_result = eof_notes_macro_note_exceeding_fhp_result = 2;	//Unless found otherwise, both test results will be presumed false
+		eof_notes_macro_note_subceeding_fhp[0] = '\0';	//Erase these strings
+		eof_notes_macro_note_exceeding_fhp[0] = '\0';
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
+				continue;	//Skip non pro guitar tracks
+			if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+				continue;	//If any Rocksmith warnings have already been found for inactive tracks, and this isn't the active track, skip processing it
+
+			tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
+			for(ctr2 = 0; ctr2 < tp->pgnotes; ctr2++)
+			{	//For each normal note in the track
+				fhp_looked_up = 0;
+
+				//Perform the subceed check if it's incomplete, cache the effective FHP
+				if(!subceed_check_complete || (ctr != eof_selected_track))
+				{	//If the IF_ACTIVE_TRACK_RS_ANY_NOTE_SUBCEEDS_FHP check isn't completed (or no inactive track has triggered the check conditions)
+					lowestfret = eof_pro_guitar_note_lowest_fret(tp, ctr2);	//Find the lowest used fret for the note
+					fhp = eof_pro_guitar_track_find_effective_fret_hand_position(tp, tp->pgnote[ctr2]->type, tp->pgnote[ctr2]->pos);	//Find if there's a fret hand position in effect for the note
+					fhp_looked_up = 1;
+
+					if(lowestfret && fhp && (lowestfret < fhp))
+					{	//If there is a fretted string for this note, and it is below the defined FHP (if any)
+						if(ctr != eof_selected_track)
+						{	//If this isn't the active track
+							eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
+							break;	//Stop processing the rest of this track
+						}
+						eof_notes_panel_print_time(tp->pgnote[ctr2]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+						snprintf(eof_notes_macro_note_subceeding_fhp, sizeof(eof_notes_macro_note_subceeding_fhp) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[ctr2]->type, time_string);	//Write a string identifying the offending note
+						subceed_check_complete = 1;
+						eof_notes_macro_note_subceeding_fhp_result = 3;	//True
+					}
+				}
+
+				//Perform the exceed check if it's incomplete
+				if(!exceed_check_complete || (ctr != eof_selected_track))
+				{	//If the IF_ACTIVE_TRACK_RS_ANY_NON_TAP_NOTE_EXCEEDS_FHP_BY_# check isn't completed (or no inactive track has triggered the check conditions)
+					if(!(tp->pgnote[ctr2]->flags & EOF_PRO_GUITAR_NOTE_FLAG_TAP))
+					{	//If this isn't a note with tap status
+						highestfret = eof_pro_guitar_note_highest_fret(tp, ctr2);	//Find the highest used fret for the note
+						if(!fhp_looked_up)
+						{	//If the effective FHP wasn't cached from the subceed test
+							fhp = eof_pro_guitar_track_find_effective_fret_hand_position(tp, tp->pgnote[ctr2]->type, tp->pgnote[ctr2]->pos);	//Find if there's a fret hand position in effect for the note
+						}
+						if(highestfret && fhp && (highestfret > fhp + fretcount))
+						{	//If there is a fretted string for this note, and it is exceeds the given the defined FHP (if any) by the given amount
+							if(ctr != eof_selected_track)
+							{	//If this isn't the active track
+								eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
+								break;	//Stop processing the rest of this track
+							}
+							eof_notes_panel_print_time(tp->pgnote[ctr2]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+							snprintf(eof_notes_macro_note_exceeding_fhp, sizeof(eof_notes_macro_note_exceeding_fhp) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[ctr2]->type, time_string);	//Write a string identifying the offending note
+							exceed_check_complete = 1;
+							eof_notes_macro_note_exceeding_fhp_result = 3;	//True
+						}
+					}
+				}
+
+				if((ctr == eof_selected_track) && subceed_check_complete && exceed_check_complete)
+					break;	//If both checks were completed for the active track, stop processing the rest of this track
+			}
+		}
+
+		dest_buffer[0] = '\0';
+		return 1;
+	}
+
+	//Process the IF_ACTIVE_TRACK_RS_ANY_SLIDES_EXCEED_FRET_#, IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_END_FRET and IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_LINKNEXT macros together in a combined loop to reduce overhead
+	count_string = strcasestr_spec(macro, "PREPROCESS_RS_SLIDE_CHECKS_");	//Get a pointer to the text that would be the fret number
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long target_fret;
+		unsigned char exceed_check_complete = 0, end_fret_check_complete = 0, linknext_check_complete = 0;
+
+		if(!eof_music_paused)
+			return 1;	//If the chart is not paused, cancel processing of this processing intensive macro
+		if(!eof_read_macro_number(count_string, &target_fret))
+			return 1;	//If the number could not be parsed, cancel this processing
+
+		eof_notes_macro_preprocess_rs_slide_checks_target_fret = target_fret;	//Remember this so IF_ACTIVE_TRACK_RS_ANY_SLIDES_EXCEED_FRET_# can tell if it can used the cached result
+		eof_notes_macro_slide_exceeding_fret_result = eof_notes_macro_pitched_slide_missing_end_fret_result = eof_notes_macro_pitched_slide_missing_linknext_result = 2;	//Unless found otherwise, all test results will be presumed false
+		eof_notes_macro_slide_exceeding_fret[0] = '\0';			//Erase these strings
+		eof_notes_macro_pitched_slide_missing_end_fret[0] = '\0';
+		eof_notes_macro_pitched_slide_missing_linknext[0] = '\0';
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
+				continue;	//Skip non pro guitar tracks
+			if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+				continue;	//If any Rocksmith errors have already been found for inactive tracks, and this isn't the active track, skip processing it
+
+			restore_tech_view = eof_menu_track_get_tech_view_state(eof_song, ctr);
+			eof_menu_track_set_tech_view_state(eof_song, ctr, 0);	//Disable tech view if applicable
+			tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
+			for(notectr = 0;  notectr < tp->pgnotes; notectr++)
+			{	//For each normal note in the track
+				for(stringnum = 0, bitmask = 1; stringnum < tp->numstrings; stringnum++, bitmask <<= 1)
+				{	//For each string used in this track
+					if(tp->pgnote[notectr]->note & bitmask)
+					{	//If this string is used by the note
+						//Determine techniques used by this note (including applicable technotes using this string), do NOT assume a slide end fret if none is defined
+						unsigned long retflags = eof_get_rs_techniques(eof_song, ctr, notectr, stringnum, &tech, 4, 1);
+
+						//Perform the exceed check if it's incomplete
+						if(!exceed_check_complete || (ctr != eof_selected_track))
+						{	//If the IF_ACTIVE_TRACK_RS_ANY_SLIDES_EXCEED_FRET_# check isn't completed (or no inactive track has triggered the check conditions)
+							if(retflags & (EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_UP | EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_DOWN | EOF_PRO_GUITAR_NOTE_FLAG_UNPITCH_SLIDE))
+							{	//If the note uses slide technique on this string
+								if(((tech.slideto > 0) && (tech.slideto > target_fret)) || ((tech.unpitchedslideto > 0) && (tech.unpitchedslideto > target_fret)))
+								{	//If a pitched or unpitched slide goes above the target fret
+									if(ctr != eof_selected_track)
+									{	//If this isn't the active track
+										eof_notes_inactive_track_has_rs_errors = 1;	//Track that an inactive track has a Rocksmith error
+										notectr = tp->pgnotes;	//Set a condition to break from note loop
+										break;	//Break from string loop
+									}
+									eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+									snprintf(eof_notes_macro_slide_exceeding_fret, sizeof(eof_notes_macro_slide_exceeding_fret) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+									exceed_check_complete = 1;
+									eof_notes_macro_slide_exceeding_fret_result = 3;	//True
+								}
+							}
+						}
+
+						//Perform the end fret check if it's incomplete
+						if(!end_fret_check_complete || (ctr != eof_selected_track))
+						{	//If the IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_END_FRET check isn't completed (or no inactive track has triggered the check conditions)
+							if(retflags & (EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_UP | EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_DOWN))
+							{	//If the note uses slide technique on this string
+								if(tech.slideto < 0)
+								{	//If no end of slide position is actually defined
+									if(ctr != eof_selected_track)
+									{	//If this isn't the active track
+										eof_notes_inactive_track_has_rs_warnings = 1;	//Track that an inactive track has a Rocksmith warning
+										notectr = tp->pgnotes;	//Set a condition to break from the note loop
+										break;	//Break from string loop
+									}
+									eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+									snprintf(eof_notes_macro_pitched_slide_missing_end_fret, sizeof(eof_notes_macro_pitched_slide_missing_end_fret) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+									end_fret_check_complete = 1;
+									eof_notes_macro_pitched_slide_missing_end_fret_result = 3;	//True
+								}
+							}
+						}
+
+						//Perform the linknext check if it's incomplete
+						if(!linknext_check_complete || (ctr != eof_selected_track))
+						{	//If the IF_ACTIVE_TRACK_RS_ANY_PITCHED_SLIDES_LACK_LINKNEXT check isn't completed (or no inactive track has triggered the check conditions)
+							if((tech.slideto > 0) && !tech.linknext)
+							{	//If this string of the note slides to a fret, but does not have linknext status
+								if(ctr != eof_selected_track)
+								{	//If this isn't the active track
+									eof_notes_inactive_track_has_rs_warnings = 1;	//Track that an inactive track has a Rocksmith warning
+									notectr = tp->pgnotes;	//Set a condition to break from the note loop
+									break;	//Break from string loop
+								}
+								eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+								snprintf(eof_notes_macro_pitched_slide_missing_linknext, sizeof(eof_notes_macro_pitched_slide_missing_linknext) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+								linknext_check_complete = 1;
+								eof_notes_macro_pitched_slide_missing_linknext_result = 3;	//True
+							}
+						}
+					}
+
+					if((ctr == eof_selected_track) && exceed_check_complete && end_fret_check_complete && linknext_check_complete)
+						break;	//If all checks were completed for the active track, stop processing the rest of the strings for this note
+				}//For each string used in this track
+
+				if((ctr == eof_selected_track) && exceed_check_complete && end_fret_check_complete && linknext_check_complete)
+					break;	//If all checks were completed for the active track, stop processing the rest of the notes for this track
+				if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+					break;	//If any Rocksmith errors have just been found for inactive tracks, and this isn't the active track, stop processing this track
+			}//For each normal note in the track
+			eof_menu_track_set_tech_view_state(eof_song, ctr, restore_tech_view);	//Re-enable tech view if applicable
+		}
+
+		dest_buffer[0] = '\0';
+		return 1;
+	}
+
+	//Process the IF_ACTIVE_TRACK_RS_ANY_BENDS_LACK_STRENGTH_DEFINITION, IF_ACTIVE_TRACK_RS_ANY_OPEN_NOTES_BEND and IF_ACTIVE_TRACK_RS_ANY_TECHNIQUES_MISSING_SUSTAIN macros together in a combined loop to reduce overhead
+	if(!ustricmp(macro, "PREPROCESS_RS_OTHER_TECHNIQUE_CHECKS"))
+	{
+		unsigned char bend_strength_check_complete = 0, open_bend_check_complete = 0, sustain_check_complete = 0;
+
+		eof_notes_macro_bend_missing_strength_result = eof_notes_macro_open_note_bend_result = eof_notes_macro_technique_missing_sustain_result = 2;	//Unless found otherwise, all test results will be presumed false
+		eof_notes_macro_bend_missing_strength[0] = '\0';	//Erase these strings
+		eof_notes_macro_open_note_bend[0] = '\0';
+		eof_notes_macro_technique_missing_sustain[0] = '\0';
+		if(!eof_music_paused)
+			return 2;	//If the chart is not paused, cancel processing of this processing intensive macro
+		for(ctr = 1; ctr < eof_song->tracks; ctr++)
+		{	//For each track in the project
+			if(!eof_track_is_pro_guitar_track(eof_song, ctr))
+				continue;	//Skip non pro guitar tracks
+			if(eof_notes_inactive_track_has_rs_warnings && (ctr != eof_selected_track))
+				continue;	//If any Rocksmith warnings have already been found for inactive tracks, and this isn't the active track, skip processing it
+
+			restore_tech_view = eof_menu_track_get_tech_view_state(eof_song, ctr);
+			eof_menu_track_set_tech_view_state(eof_song, ctr, 0);	//Disable tech view if applicable
+			tp = eof_song->pro_guitar_track[eof_song->track[ctr]->tracknum];	//Simplify
+			for(notectr = 0;  notectr < tp->pgnotes; notectr++)
+			{	//For each normal note in the track
+				for(stringnum = 0, bitmask = 1; stringnum < tp->numstrings; stringnum++, bitmask <<= 1)
+				{	//For each string used in this track
+					if(tp->pgnote[notectr]->note & bitmask)
+					{	//If this string is used by the note
+						//Determine techniques used by this note (including applicable technotes using this string)
+						unsigned long retflags = eof_get_rs_techniques(eof_song, ctr, notectr, stringnum, &tech, 4, 1);
+
+						//Perform the bend strength check if it's incomplete
+						if(!bend_strength_check_complete || (ctr != eof_selected_track))
+						{	//If the IF_ACTIVE_TRACK_RS_ANY_BENDS_LACK_STRENGTH_DEFINITION check isn't completed (or no inactive track has triggered the check conditions)
+							if(tp->pgnote[notectr]->frets[stringnum])
+							{	//If the string is not an open note
+								if(retflags & EOF_PRO_GUITAR_NOTE_FLAG_BEND)
+								{	//If the note uses bend technique on this string
+									if((tech.bend == 0) && (tech.bend_defined == 0))
+									{	//If no bend strength is actually defined (allowing for a bend strength of zero having been defined)
+										if(ctr != eof_selected_track)
+										{	//If this isn't the active track
+											eof_notes_inactive_track_has_rs_warnings = 1;	//Track that an inactive track has a Rocksmith warning
+											notectr = tp->pgnotes;	//Set a condition to break from note loop
+											break;	//Break from string loop
+										}
+										eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+										snprintf(eof_notes_macro_bend_missing_strength, sizeof(eof_notes_macro_bend_missing_strength) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+										bend_strength_check_complete = 1;
+										eof_notes_macro_bend_missing_strength_result = 3;	//True
 									}
 								}
 							}
 						}
+
+						//Perform the open bend check if it's incomplete
+						if(!open_bend_check_complete || (ctr != eof_selected_track))
+						{	//If the IF_ACTIVE_TRACK_RS_ANY_OPEN_NOTES_BEND check isn't completed (or no inactive track has triggered the check conditions)
+							if(tp->pgnote[notectr]->frets[stringnum] == 0)
+							{	//If the string is an open note
+								if(retflags & EOF_PRO_GUITAR_NOTE_FLAG_BEND)
+								{	//If the note uses bend technique on this string
+									if(ctr != eof_selected_track)
+									{	//If this isn't the active track
+										eof_notes_inactive_track_has_rs_warnings = 1;	//Track that an inactive track has a Rocksmith warning
+										notectr = tp->pgnotes;	//Set a condition to break from note loop
+										break;	//Break from string loop
+									}
+									eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+									snprintf(eof_notes_macro_open_note_bend, sizeof(eof_notes_macro_open_note_bend) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+									open_bend_check_complete = 1;
+									eof_notes_macro_open_note_bend_result = 3;	//True
+								}
+							}
+						}
+
+						//Perform the notes with technique missing sustain check if it's incomplete
+						if(!sustain_check_complete || (ctr != eof_selected_track))
+						{	//If the IF_ACTIVE_TRACK_RS_ANY_TECHNIQUES_MISSING_SUSTAIN check isn't completed (or no inactive track has triggered the check conditions)
+							if(retflags & (EOF_PRO_GUITAR_NOTE_FLAG_BEND | EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_UP | EOF_PRO_GUITAR_NOTE_FLAG_SLIDE_DOWN | EOF_PRO_GUITAR_NOTE_FLAG_UNPITCH_SLIDE | EOF_PRO_GUITAR_NOTE_FLAG_VIBRATO | EOF_NOTE_FLAG_IS_TREMOLO))
+							{	//If this string uses any techniques that require sustain
+								if(tech.length < 5)
+								{	//If the gem for this string would export without at least 5ms of sustain (any amount of sustain less than 5ms was considered as likely to be mis-read by the game's pitch detection)
+									if(ctr != eof_selected_track)
+									{	//If this isn't the active track
+										eof_notes_inactive_track_has_rs_warnings = 1;	//Track that an inactive track has a Rocksmith warning
+										notectr = tp->pgnotes;	//Set a condition to break from note loop
+										break;	//Break from string loop
+									}
+									eof_notes_panel_print_time(tp->pgnote[notectr]->pos, time_string, panel->timeformat);	//Build the timestamp in the current time format
+									snprintf(eof_notes_macro_technique_missing_sustain, sizeof(eof_notes_macro_technique_missing_sustain) - 1, "%s - diff %u : pos %s", eof_song->track[ctr]->name, tp->pgnote[notectr]->type, time_string);	//Write a string identifying the offending note
+									sustain_check_complete = 1;
+									eof_notes_macro_technique_missing_sustain_result = 3;	//True
+								}
+							}
+						}
+					}
+
+					if((ctr == eof_selected_track) && bend_strength_check_complete && open_bend_check_complete && sustain_check_complete)
+						break;	//If all checks were completed for the active track, stop processing the rest of the strings for this note
+				}//For each string used in this track
+
+				if((ctr == eof_selected_track) && bend_strength_check_complete && open_bend_check_complete && sustain_check_complete)
+					break;	//If all checks were completed for the active track, stop processing the rest of the notes for this track
+				if(eof_notes_inactive_track_has_rs_errors && (ctr != eof_selected_track))
+					break;	//If any Rocksmith errors have just been found for inactive tracks, and this isn't the active track, stop processing this track
+			}
+			eof_menu_track_set_tech_view_state(eof_song, ctr, restore_tech_view);	//Re-enable tech view if applicable
+		}
+
+		dest_buffer[0] = '\0';
+		return 1;
+	}
+
+
+	///Other macros
+	if(!ustricmp(macro, "PRINT_RS_SECTION_COUNT_STRING"))
+	{
+		if(eof_song)
+		{
+			for(ctr = 0; ctr < eof_song->beats; ctr++)
+			{	//For each beat in the chart
+				if(eof_song->beat[ctr]->contained_rs_section_event >= 0)
+				{	//If this beat has a Rocksmith section
+					count++;	//Update Rocksmith section instance counter
+				}
+			}
+			if(count == 1)
+				snprintf(dest_buffer, dest_buffer_size, "1 / 100 sections is defined.");
+			else
+				snprintf(dest_buffer, dest_buffer_size, "%lu / 100 sections are defined.", count);
+		}
+		return 1;
+	}
+
+	if(!ustricmp(macro, "PRINT_RS_MISSING_FINGERING_COUNT_STRING"))
+	{
+		unsigned long total = 0;
+		count = eof_count_immerrock_chords_missing_fingering(&total);
+		if(total == 1)
+			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chord is missing finger definition", count, total);
+		else
+			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chords are missing finger definition", count, total);
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_NOTE_OCCURRING_BEFORE_MILLIS"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_occurs_before_millis);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_PITCHED_SLIDE_LACKING_LINKNEXT"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_pitched_slide_missing_linknext);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_TONE_CHANGE_STARTING_ON_A_NOTE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_starting_on_tone_change);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_NOTE_SUBCEEDING_FHP"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_subceeding_fhp);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_NON_TAP_NOTE_EXCEEDING_FHP"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_exceeding_fhp);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_PITCHED_SLIDE_LACKING_END_FRET"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_pitched_slide_missing_end_fret);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_BEND_LACKING_STRENGTH_DEFINITION"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_bend_missing_strength);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_OPEN_NOTE_WITH_BEND"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_open_note_bend);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_FHP_EXCEEDING_NUMBER"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_fhp_exceeding_number);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_NOTE_EXCEEDING_FRET"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_exceeding_fret);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_NOTE_EXCEEDING_DIFF"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_exceeding_diff);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_SLIDE_EXCEEDING_FRET"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_slide_exceeding_fret);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_TECHNIQUE_MISSING_SUSTAIN"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_technique_missing_sustain);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_NOTE_NAME_MAJ_CONFLICT"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_note_name_maj_conflict);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_FINGER_VIOLATION"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_finger_violations);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_FINGER_VIOLATION_REASON"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_finger_violations_reason);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "RS_FIRST_TECH_NOTE_LACKING_TARGET"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_tech_note_missing_target);
+
+		return 1;
+	}
+
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_rs_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
+
+	return 0;	//Macro not supported
+}
+
+int eof_expand_notes_window_lyric_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
+{
+	unsigned long tracksize, ctr, count = 0, totalnotecount = 0;
+	char *count_string;
+	EOF_VOCAL_TRACK *vp = NULL;
+	double percent;
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
+
+	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
+		return 0;	//Invalid parameters
+	if(!eof_song)
+		return 0;	//No chart loaded
+
+	if((eof_log_level > 2) && !panel->logged)
+	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tProcessing Lyric Notes macro \"%s\"", macro);
+		eof_log(eof_log_string, 3);
+	}
+
+	if(eof_selected_beat >= eof_song->beats)
+		eof_selected_beat = 0;	//If eof_selected_beat had become invalid, select the first beat
+	tracksize = eof_get_track_size(eof_song, eof_selected_track);
+	if(eof_vocals_selected)
+		vp = eof_song->vocal_track[0];	//If the vocal track is active, cache the pointer to the track data
+
+	//Star power lyric line count
+	if(!ustricmp(macro, "SP_LYRIC_LINE_COUNT"))
+	{
+		unsigned long linecount;
+
+		linecount = eof_get_num_lyric_sections(eof_song, EOF_TRACK_VOCALS);	//Redundantly check that this isn't zero to resolve a false positive in Coverity
+		for(ctr = 0; ctr < linecount; ctr++)
+		{	//For each lyric line
+			EOF_PHRASE_SECTION *ptr = eof_get_lyric_section(eof_song, EOF_TRACK_VOCALS, ctr);
+
+			if(ptr && (ptr->flags & EOF_LYRIC_LINE_FLAG_OVERDRIVE))
+			{	//If the lyric line was found and it has overdrive status
+				count++;
+			}
+		}
+		if(count && linecount)
+		{
+			percent = (double)count * 100.0 / linecount;
+			snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Selected note/lyric value/tone
+	if(!ustricmp(macro, "SELECTED_LYRIC_TONE_NAME"))
+	{
+		if(eof_vocals_selected && (eof_selection.current < tracksize))
+		{
+			unsigned char tone = eof_get_note_note(eof_song, eof_selected_track, eof_selection.current);
+
+			if(tone)
+			{
+				snprintf(dest_buffer, dest_buffer_size, "%s", eof_get_tone_name(tone));
+				return 1;
+			}
+		}
+		snprintf(dest_buffer, dest_buffer_size, "None");
+		return 1;
+	}
+
+	//Display the number of pitched lyrics (and the corresponding percentage that is of all notes) in the active vocal track
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_PITCHED_LYRIC"))
+	{
+		if(vp)
+		{	//If the vocal track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each lyric in the track
+					if(eof_lyric_is_pitched(vp, ctr))
+					{	//If the lyric has a valid pitch and isn't freestyle
+						count++;
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of unpitched lyrics (and the corresponding percentage that is of all notes) in the active vocal track
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_UNPITCHED_LYRIC"))
+	{
+		if(vp)
+		{	//If the vocal track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < vp->lyrics; ctr++)
+				{	//For each lyric in the track
+					if(vp->lyric[ctr]->note == 0)
+					{	//If the lyric has no defined pitch
+						count++;
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of vocal percussion lyrics (and the corresponding percentage that is of all notes) in the active vocal track
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_PERCUSSION_LYRIC"))
+	{
+		if(vp)
+		{	//If the vocal track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < vp->lyrics; ctr++)
+				{	//For each lyric in the track
+					if(vp->lyric[ctr]->note == EOF_LYRIC_PERCUSSION)
+					{	//If the lyric is percussion
+						count++;
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of freestyle lyrics (and the corresponding percentage that is of all notes) in the active vocal track
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_FREESTYLE_LYRIC"))
+	{
+		if(vp)
+		{	//If the vocal track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			(void) eof_count_selected_and_unselected_notes(&totalnotecount);			//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each lyric in the track
+					if(eof_lyric_is_freestyle(vp, ctr) == 1)
+					{	//If the lyric has a freestyle marker (# or ^)
+						count++;
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of pitch shifts (and the corresponding percentage that is of all notes) in the active vocal track
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_PITCH_SHIFT_LYRIC"))
+	{
+		if(vp)
+		{	//If the vocal track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 1; ctr < vp->lyrics; ctr++)
+				{	//For each lyric in the track after the first
+					if(vp->lyric[ctr]->text[0] == '+')
+					{	//If the lyric's text begins with a + sign
+						count++;
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "PRINT_LYRIC_LINE_COUNT_STRING"))
+	{
+		if(eof_song)
+		{
+			if(eof_song->vocal_track[0]->lines == 1)
+				snprintf(dest_buffer, dest_buffer_size, "1 lyric line is defined.");
+			else
+				snprintf(dest_buffer, dest_buffer_size, "%lu lyric lines are defined.", eof_song->vocal_track[0]->lines);
+		}
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_EXTENDING_OUTSIDE_LINE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_extending_outside_line);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_WITH_NON_ASCII"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_with_non_ascii);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_OUTSIDE_LINE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_outside_line);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_LINE_BEGINNING_WITH_LOWERCASE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_line_beginning_with_lowercase);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_LINE_EXCEEDING_LENGTH"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_line_exceeding_length);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_CONTAINING_UNWANTED_PUNCTUATION"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_line_contains_unwanted_punct);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_HARM1_LYRIC_LINE_WITH_OVERDRIVE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_harm1_lyric_line_has_overdrive);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_HARM3_LYRIC_LINE"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_harm3_lyric_line);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "FIRST_LYRIC_NOT_COVERED_IN_PREV_VOCAL_SET"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%s", eof_notes_macro_lyric_not_covered_in_prev_vocal_set);
+
+		return 1;
+	}
+
+	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific pitch
+	count_string = strcasestr_spec(macro, "COUNT_LYRICS_WITH_PITCH_NUMBER_");	//Get a pointer to the text that would be the pitch
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long pitch;
+
+		if(vp)
+		{	//If the vocal track is active
+			if(eof_read_macro_number(count_string, &pitch))
+			{	//If the pitch number was successfully parsed
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each lyric
+					if(eof_get_note_note(eof_song, eof_selected_track, ctr) == pitch)
+					{	//If the lyric has the target pitch
+						count++;
+					}
+				}
+				snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_lyric_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
+
+	return 0;	//Macro not supported
+}
+
+int eof_expand_notes_window_count_macro(char *macro, char *dest_buffer, unsigned long dest_buffer_size, EOF_TEXT_PANEL *panel)
+{
+	unsigned long tracknum, tracksize, ctr, count = 0, totalnotecount = 0;
+	char *count_string, *gem_string, *status_string;
+	EOF_PRO_GUITAR_TRACK *tp = NULL;
+	double percent;
+	#ifdef EOF_DEBUG
+	static char unhandled = 0;
+	#endif
+
+	if(!macro || !dest_buffer || (dest_buffer_size < 1) || !panel)
+		return 0;	//Invalid parameters
+	if(!eof_song)
+		return 0;	//No chart loaded
+
+	if(eof_selected_beat >= eof_song->beats)
+		eof_selected_beat = 0;	//If eof_selected_beat had become invalid, select the first beat
+	tracknum = eof_song->track[eof_selected_track]->tracknum;
+	tracksize = eof_get_track_size(eof_song, eof_selected_track);
+	if(eof_track_is_pro_guitar_track(eof_song, eof_selected_track))
+		tp = eof_song->pro_guitar_track[tracknum];	//If the active track is a pro guitar track, cache the pointer to the track data
+
+	if((eof_log_level > 2) && !panel->logged)
+	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tProcessing count Notes macro \"%s\"", macro);
+		eof_log(eof_log_string, 3);
+	}
+
+	//Track solo count
+	if(!ustricmp(macro, "TRACK_SOLO_COUNT"))
+	{
+		count = eof_get_num_solos(eof_song, eof_selected_track);
+		if(count)
+		{	//If there are any solos in the active track
+			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Track solo count
+	if(!ustricmp(macro, "TRACK_SOLO_NOTE_COUNT"))
+	{
+		count = eof_count_track_num_notes_with_tflag(EOF_NOTE_TFLAG_SOLO_NOTE);
+
+		if(count)
+		{	//If there are any solo notes in the active track
+			if(tracksize)
+			{	//Redundant check to satisfy Coverity
+				percent = (double)count * 100.0 / tracksize;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Number of notes selected
+	if(!ustricmp(macro, "SELECTED_NOTE_COUNT"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%lu", eof_count_selected_and_unselected_notes(NULL));	//Count the number of selected notes, don't track the count of notes in the active track difficulty
+
+		return 1;
+	}
+
+	//Track star power count
+	if(!ustricmp(macro, "TRACK_SP_COUNT"))
+	{
+		count = eof_get_num_star_power_paths(eof_song, eof_selected_track);
+		if(count)
+		{	//If there are any star power sections in the active track
+			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Track star power note count
+	if(!ustricmp(macro, "TRACK_SP_NOTE_COUNT"))
+	{
+		count = eof_count_track_num_notes_with_flag(EOF_NOTE_FLAG_SP);
+
+		if(count)
+		{	//If there are any star power sections in the active track
+			if(tracksize)
+			{	//Redundant check to satisfy Coverity
+				percent = (double)count * 100.0 / tracksize;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Track slider count
+	if(!ustricmp(macro, "TRACK_SLIDER_COUNT"))
+	{
+		count = eof_get_num_sliders(eof_song, eof_selected_track);
+		if(count)
+		{	//If there are any slider sections in the active track
+			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Track slider note count
+	if(!ustricmp(macro, "TRACK_SLIDER_NOTE_COUNT"))
+	{
+		count = eof_count_track_num_notes_with_flag(EOF_GUITAR_NOTE_FLAG_IS_SLIDER);
+
+		if(count)
+		{	//If there are any slider sections in the active track
+			if(tracksize)
+			{	//Redundant check to satisfy Coverity
+				percent = (double)count * 100.0 / tracksize;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		return 1;
+	}
+
+	//Number of notes in active track difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT"))
+	{
+		count = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);
+		snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+		return 1;
+	}
+
+	//Number of notes in the flattened active track difficulty
+	if(!ustricmp(macro, "TRACK_FLATTENED_DIFF_NOTE_COUNT"))
+	{
+		count = eof_get_track_flattened_diff_size(eof_song, eof_selected_track, eof_note_type);
+		snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+		return 1;
+	}
+
+	//The number of beats in the project
+	if(!ustricmp(macro, "BEAT_COUNT"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "%lu", eof_song->beats - 1);
+		return 1;
+	}
+
+	//The number of beats in the project
+	if(!ustricmp(macro, "MEASURE_COUNT"))
+	{
+		unsigned long measurecount = eof_get_measure(0, 1);	//Count the number of measures
+
+		if(measurecount)
+			snprintf(dest_buffer, dest_buffer_size, "%lu", measurecount);
+		else
+			snprintf(dest_buffer, dest_buffer_size, "(No TS)");
+
+		return 1;
+	}
+
+	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific gem count
+	count_string = strcasestr_spec(macro, "TRACK_DIFF_NUMBER_NOTES_WITH_GEM_COUNT_");	//Get a pointer to the text that would be the gem count
+	if(count_string)
+	{	//If the macro is this string
+		unsigned long gemcount;
+
+		if(eof_read_macro_number(count_string, &gemcount))
+		{	//If the gem count was successfully parsed
+			count = eof_count_num_notes_with_gem_count(gemcount);		//Determine how many such notes are in the active track difficulty
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{	//If there's at least one note in the active track difficulty
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+			return 1;
+		}
+	}
+
+	//Display the number of notes in the active track difficulty with a specific gem combination
+	gem_string = strcasestr_spec(macro, "TRACK_DIFF_NOTE_COUNT_INSTANCES_");	//Get a pointer to the text that is expected to be the gem combination
+	if(gem_string)
+	{
+		unsigned char gems, toms, cymbals;
+
+		if(eof_read_macro_gem_designations(gem_string, &gems, &toms, &cymbals))
+		{	//If the gem designations were successfully parsed
+			count = eof_count_num_notes_with_gem_designation(gems, toms, cymbals);		//Determine how many such notes are in the active track difficulty
+			snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+
+			return 1;
+		}
+	}
+
+	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific gem combination
+	gem_string = strcasestr_spec(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_INSTANCES_");	//Get a pointer to the text that is expected to be the gem combination
+	if(gem_string)
+	{
+		unsigned char gems, cymbals, toms;
+
+		if(eof_read_macro_gem_designations(gem_string, &gems, &toms, &cymbals))
+		{	//If the gem designations were successfully parsed
+			count = eof_count_num_notes_with_gem_designation(gems, toms, cymbals);		//Determine how many such notes are in the active track difficulty
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{	//If there's at least one note in the active track difficulty
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+
+			return 1;
+		}
+	}
+
+	//Display the number of open chords (and the corresponding percentage that is of all notes) in the active pro guitar track difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_OPEN_CHORDS"))
+	{
+		if(tp)
+		{	//If a pro guitar track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tp->notes; ctr++)
+				{	//For each note in the pro guitar track
+					if((tp->note[ctr]->type == eof_note_type) && eof_pro_guitar_note_is_open_chord(tp, ctr))
+						count++;	//Count the number of notes in the active difficulty that are open chords
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of barre chords (and the corresponding percentage that is of all notes) in the active pro guitar track difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_BARRE_CHORDS"))
+	{
+		if(tp)
+		{	//If a pro guitar track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tp->notes; ctr++)
+				{	//For each note in the pro guitar track
+					if((tp->note[ctr]->type == eof_note_type) && eof_pro_guitar_note_is_barre_chord(tp, ctr))
+						count++;	//Count the number of notes in the active difficulty that are barre chords
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of fully string muted notes/chords (and the corresponding percentage that is of all notes) in the active pro guitar track difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_COUNT_AND_RATIO_STRING_MUTES"))
+	{
+		if(tp)
+		{	//If a pro guitar track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each note in the track
+					if((eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type) && eof_is_string_muted(eof_song, eof_selected_track, ctr))
+						count++;	//Count the number of notes in the active difficulty that are fully string muted
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of notes containing expert+ bass drum (and the corresponding percentage that is of all notes) in the active expert drum difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_EXPERT_PLUS_BASS"))
+	{
+		if((eof_note_type == EOF_NOTE_AMAZING) && (eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR))
+		{	//If the expert difficulty in either drum track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each note in the track
+					if((eof_get_note_type(eof_song, eof_selected_track, ctr) == EOF_NOTE_AMAZING) && (eof_get_note_note(eof_song, eof_selected_track, ctr) & 1))
+					{	//If the note is in the expert difficulty and has a gem on lane 1 (bass drum)
+						if(eof_get_note_flags(eof_song, eof_selected_track, ctr) & EOF_DRUM_NOTE_FLAG_DBASS)
+						{	//If the note has the expert+ double bass status
+							count++;
+						}
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "0 (0%%)");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of notes containing cymbal drum notes (and the corresponding percentage that is of all notes) in the active drum difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_CYMBALS"))
+	{
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DRUM_TRACK_BEHAVIOR)
+		{	//If a drum track is active
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each note in the track
+					if((eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type) && (eof_note_is_cymbal(eof_song, eof_selected_track, ctr)))
+					{	//If the note is in the active difficulty and has a cymbal
+						count++;
+					}
+				}
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "None");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of notes containing mine dance notes (and the corresponding percentage that is of all notes) in the active dance difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_MINES"))
+	{
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DANCE_TRACK_BEHAVIOR)
+		{	//If a dance track is active
+			unsigned long totalgemcount = 0, minegemcount = 0;
+			double percent2;
+
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each note in the track
+					if(eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type)
+					{	//If the note is in the active difficulty
+						unsigned char minemask = eof_get_note_mine(eof_song, eof_selected_track, ctr);
+						unsigned char notemask = eof_get_note_note(eof_song, eof_selected_track, ctr);
+						minemask &= notemask;	//Set minemask to reflect only mine gems
+						if(minemask)
+						{	//If this note has at least one mine gem
+							count++;
+							minegemcount += eof_note_count_colors_bitmask(minemask);	//Count the number of individual mine gems
+						}
+						totalgemcount += eof_note_count_colors_bitmask(notemask);	//Count the number of all note gems
 					}
 				}
 			}
+			if(totalnotecount && totalgemcount)
+			{	//If the number of notes and gems were suitably counted
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				percent2 = (double)minegemcount * 100.0 / (double)totalgemcount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%), %lu gems (~%lu%%)", count, (unsigned long)(percent + 0.5), minegemcount, (unsigned long)(percent2 + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "None");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
 		}
 
-		return 2;	//False
+		return 1;
 	}
+
+	//Display the number of notes containing roll dance notes (and the corresponding percentage that is of all notes) in the active dance difficulty
+	if(!ustricmp(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_ROLLS"))
+	{
+		if(eof_song->track[eof_selected_track]->track_behavior == EOF_DANCE_TRACK_BEHAVIOR)
+		{	//If a dance track is active
+			unsigned long totalgemcount = 0, rollgemcount = 0;
+			double percent2;
+
+			totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+			if(totalnotecount)
+			{
+				for(ctr = 0; ctr < tracksize; ctr++)
+				{	//For each note in the track
+					if(eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type)
+					{	//If the note is in the active difficulty
+						unsigned char rollmask = eof_get_note_roll(eof_song, eof_selected_track, ctr);
+						unsigned char notemask = eof_get_note_note(eof_song, eof_selected_track, ctr);
+						rollmask &= notemask;	//Set rollmask to reflect only roll gems
+						if(rollmask)
+						{	//If this note has at least one roll gem
+							count++;
+							rollgemcount += eof_note_count_colors_bitmask(rollmask);	//Count the number of individual roll gems
+						}
+						totalgemcount += eof_note_count_colors_bitmask(notemask);	//Count the number of all note gems
+					}
+				}
+			}
+			if(totalnotecount && totalgemcount)
+			{	//If the number of notes and gems were suitably counted
+				percent = (double)count * 100.0 / (double)totalnotecount;
+				percent2 = (double)rollgemcount * 100.0 / (double)totalgemcount;
+				snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%), %lu gems (~%lu%%)", count, (unsigned long)(percent + 0.5), rollgemcount, (unsigned long)(percent2 + 0.5));	//Round to the nearest percent
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "None");
+			}
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of notes containing all of one or more statuses (and the corresponding percentage that is of all notes) in the active track difficulty
+	status_string = strcasestr_spec(macro, "TRACK_DIFF_NOTE_COUNT_AND_RATIO_STATUS_");	//Get a pointer to the text that is expected to be the status list
+	if(status_string)
+	{
+		unsigned long flaglist = 0;
+
+		totalnotecount = eof_get_track_diff_size(eof_song, eof_selected_track, eof_note_type);	//Count the number of notes in the active track difficulty
+		if(totalnotecount)
+		{
+			if(tp)
+			{	//If a pro guitar track is active
+				if(strcasestr_normal(status_string, "UP_STRUM"))
+					flaglist |= EOF_PRO_GUITAR_NOTE_FLAG_UP_STRUM;		//Evaluate up strum status
+				if(strcasestr_normal(status_string, "MID_STRUM"))
+					flaglist |= EOF_PRO_GUITAR_NOTE_FLAG_MID_STRUM;	//Evaluate mid strum status
+				if(strcasestr_normal(status_string, "DOWN_STRUM"))
+					flaglist |= EOF_PRO_GUITAR_NOTE_FLAG_DOWN_STRUM;	//Evaluate down strum status
+			}
+			else if(eof_track_is_beatable_mode(eof_song, eof_selected_track))
+			{	//If a BEATABLE track is active
+				if(strcasestr_normal(status_string, "LSNAP"))
+					flaglist |= EOF_BEATABLE_NOTE_FLAG_LSNAP;		//Evaluate left snap status
+				if(strcasestr_normal(status_string, "RSNAP"))
+					flaglist |= EOF_BEATABLE_NOTE_FLAG_RSNAP;		//Evaluate right snap status
+			}
+
+			for(ctr = 0; ctr < tracksize; ctr++)
+			{	//For each note in the track
+				if((eof_get_note_type(eof_song, eof_selected_track, ctr) == eof_note_type) && (((eof_get_note_flags(eof_song, eof_selected_track, ctr) & flaglist) == flaglist)))
+				{	//If the note is in the active difficulty and has all of the specified statuses
+					count++;
+				}
+			}
+			percent = (double)count * 100.0 / (double)totalnotecount;
+			snprintf(dest_buffer, dest_buffer_size, "%lu (~%lu%%)", count, (unsigned long)(percent + 0.5));	//Round to the nearest percent
+		}
+		else
+		{
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+
+		return 1;
+	}
+
+	//Display the number of notes (and the corresponding percentage that is of all notes) in the active track difficulty with a specific pitch
+	if(strcasestr_spec(macro, "TRACK_COUNT_HIGHLIGHTED_NOTES"))
+	{
+		for(ctr = 0; ctr < tracksize; ctr++)
+		{	//For each note in the active track
+			if(eof_note_is_highlighted(eof_song, eof_selected_track, ctr))
+				count++;	//Count the number of highlighted notes
+		}
+		snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "PRINT_RB_SECTION_COUNT_STRING"))
+	{
+		if(eof_song)
+		{
+			count = eof_count_rockband_sections();
+			if(count == 1)
+				snprintf(dest_buffer, dest_buffer_size, "1 section is defined.");
+			else
+				snprintf(dest_buffer, dest_buffer_size, "%lu sections are defined.", count);
+		}
+		return 1;
+	}
+
+	if(!ustricmp(macro, "PRINT_IR_SECTION_COUNT_STRING"))
+	{
+		if(eof_song)
+		{
+			count = eof_count_immerrock_sections();
+			if(count == 1)
+				snprintf(dest_buffer, dest_buffer_size, "1 section is defined.");
+			else
+				snprintf(dest_buffer, dest_buffer_size, "%lu sections are defined.", count);
+		}
+		return 1;
+	}
+
+	if(!ustricmp(macro, "PRINT_IR_MISSING_FINGERING_COUNT_STRING"))
+	{
+		unsigned long total = 0;
+		count = eof_count_immerrock_chords_missing_fingering(&total);
+		if(total == 1)
+			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chord is missing finger placement.", count, total);
+		else
+			snprintf(dest_buffer, dest_buffer_size, "%lu out of %lu chords are missing finger placement.", count, total);
+		return 1;
+	}
+
+	if(!ustricmp(macro, "PRINT_TRACK_UNSNAPPED_NOTE_COUNT"))
+	{
+		snprintf(dest_buffer, dest_buffer_size, "This track has %lu non grid snapped note%s", eof_notes_macro_number_non_grid_snapped_notes, eof_notes_macro_number_non_grid_snapped_notes > 1 ? "s" : "");
+
+		return 1;
+	}
+
+	if(!ustricmp(macro, "TRACK_DRUM_FILL_COUNT"))
+	{
+		if(!eof_track_is_drum(eof_song, eof_selected_track))
+		{	//If a drum track isn't active
+			snprintf(dest_buffer, dest_buffer_size, "None");
+		}
+		else
+		{
+			unsigned long coda_pos = eof_song_lookup_first_event_pos(eof_song, "[coda]", 0, 0xFFFF, 0);	//Tracks whether the chart defines a coda, at which point a drum fill would be interpreted as a big rock ending instead
+
+			for(ctr = 0; ctr < eof_get_track_size(eof_song, eof_selected_track); ctr++)
+			{	//For each note in this drum track
+				if(eof_get_note_pos(eof_song, eof_selected_track, ctr) >= coda_pos)
+					break;	//If this and all remaining notes are at/after the [coda] event, they are not drum fill markers
+				if(eof_get_note_type(eof_song, eof_selected_track, ctr) == EOF_NOTE_SPECIAL)
+					count++;	//If this note is in the BRE tab, increment the counter
+			}
+			if(count)
+			{	//If there are any solos in the active track
+				snprintf(dest_buffer, dest_buffer_size, "%lu", count);
+			}
+			else
+			{
+				snprintf(dest_buffer, dest_buffer_size, "None");
+			}
+		}
+		return 1;
+	}
+
+	#ifdef EOF_DEBUG
+	if(!unhandled)
+	{
+		allegro_message("Unhandled macro \"%s\" in eof_expand_notes_window_count_macro()", macro);
+		unhandled = 1;
+	}
+	#endif
 
 	return 0;	//Macro not supported
 }
@@ -6416,6 +7246,9 @@ void eof_render_text_panel(EOF_TEXT_PANEL *panel, int opaque)
 	if(!panel || !panel->window || !panel->text)	//If the provided panel isn't valid
 		return;			//Invalid parameter
 
+	#ifdef EOF_NOTES_COUNT
+	eof_string_comparison_count = 0;	//Reset the string comparison counter
+	#endif
 	if((eof_log_level > 2) && !panel->logged)
 	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
 		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\tRendering text panel for file \"%s\"", panel->filename);
@@ -6445,6 +7278,10 @@ void eof_render_text_panel(EOF_TEXT_PANEL *panel, int opaque)
 	panel->endline = 0;
 	panel->endpanel = 0;
 	panel->last_notice = panel->this_notice = 0;
+
+	//Initialize cached lookup results
+	eof_notes_macro_note_subceeding_fhp_result = eof_notes_macro_note_exceeding_fhp_result = 0;
+	eof_notes_macro_slide_exceeding_fret_result = eof_notes_macro_pitched_slide_missing_end_fret_result = eof_notes_macro_pitched_slide_missing_linknext_result = 0;
 
 	if((eof_log_level > 2) && !panel->logged)
 	{	//If exhaustive logging is enabled and this panel hasn't been logged since it was loaded
@@ -6551,7 +7388,13 @@ void eof_render_text_panel(EOF_TEXT_PANEL *panel, int opaque)
 	}
 
 	if(!panel->logged)
+	{
 		eof_log("\t\tText panel render complete.", 3);
+	#ifdef EOF_NOTES_COUNT
+		(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t%lu string comparisons performed.", eof_string_comparison_count);
+		eof_log(eof_log_string, 3);
+	#endif
+	}
 	panel->logged = 1;	//Prevent repeated logging of this panel file
 }
 

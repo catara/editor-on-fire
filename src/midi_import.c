@@ -2202,7 +2202,7 @@ assert(anchorlist != NULL);	//This would mean eof_add_to_tempo_list() failed
 							}
 						}//store forced HOPO marker
 
-						/* solos, star power, kick drum lanes, tremolos and trills */
+						/* solos, slider (tap), star power, kick drum lanes, tremolos and trills */
 						phraseptr = NULL;
 						if((midinote == 103) && (eof_get_num_solos(sp, picked_track) < EOF_MAX_PHRASES))
 						{	//Legacy solos are marked with note 103
@@ -2499,7 +2499,7 @@ assert(anchorlist != NULL);	//This would mean eof_add_to_tempo_list() failed
 									}
 								}
 							}
-						}/* detect forced HOPO */
+						}/* detect forced HOPO and enhanced open markers */
 
 						/* rb pro markers */
 						if(prodrums)
@@ -2569,7 +2569,7 @@ assert(anchorlist != NULL);	//This would mean eof_add_to_tempo_list() failed
 							}
 						}
 						else if((midinote == 104) && (eof_get_num_sliders(sp, picked_track) < EOF_MAX_PHRASES))
-						{	//End of a slider phrase
+						{	//End of a slider/tap phrase
 							if(eof_lookup_track_section_type(sp, picked_track, EOF_SLIDER_SECTION, &phrasecount, &phraseptr))
 							{	//If the slider phrase in progress was found
 								phraseptr[*phrasecount].end_pos = event_realtime;	//Update the end position of the phrase entry that was written to when the note on event was processed
@@ -3795,6 +3795,8 @@ assert(anchorlist != NULL);	//This would mean eof_add_to_tempo_list() failed
 
 					if(event_realtime != sp->beat[k]->pos)
 					{	//If the event is not on a beat position, it will be added as a floating text event
+						(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\t\t\tTrack-specific text event (deltapos=%lu, pos=%lu, text=\"%s\")", event_miditime, event_realtime, eof_import_events[i]->event[j]->text);
+						eof_log(eof_log_string, 2);
 						eof_log("\t\t\t\t!This text event is being added as a floating (off-beat) text event", 1);
 						flags = EOF_EVENT_FLAG_FLOATING_POS;	//The call to eof_song_add_text_event() will receive this as a floating text event
 						pos = event_realtime;					//with a millisecond timestamp instead of an assigned beat index
@@ -4068,6 +4070,61 @@ eof_log("\tThird pass complete", 1);
 				}
 				eof_set_num_star_power_paths(sp, i, eof_get_num_star_power_paths(sp, i) + eof_get_num_solos(sp, i));
 				eof_set_num_solos(sp, i, 0);
+			}
+		}
+	}
+
+	///Rock Band, Clone Hero and YARG don't include a note starting at a solo, slider (tap) or star power phrase's end position as being in the phrase's scope
+	for(i = 1; i < sp->tracks; i++)
+	{	//For each track
+		if(eof_track_is_legacy_track(sp, i) || eof_track_is_pro_guitar_track(sp, i))
+		{	//Only perform this conversion for legacy and pro guitar tracks
+			//Modify solo phrases as necessary
+			for(j = 0; j < eof_get_num_solos(sp, i); j++)
+			{	//For each solo phrase
+				phraseptr = eof_get_solo(sp, i, j);
+				if(phraseptr)
+				{	//If the phrase was found
+					if(eof_find_note_at_pos(sp, i, 0xFF, phraseptr->end_pos) != ULONG_MAX)
+					{	//If there is a note in any difficulty at this phrase's end position
+						if(phraseptr->end_pos)
+						{	//If the phrase can be shortened
+							phraseptr->end_pos--;	//Shorten it by 1ms to exclude the note at the end position
+						}
+					}
+				}
+			}
+
+			//Modify slider (tap) phrases as necessary
+			for(j = 0; j < eof_get_num_sliders(sp, i); j++)
+			{	//For each slider phrase
+				phraseptr = eof_get_slider(sp, i, j);
+				if(phraseptr)
+				{	//If the phrase was found
+					if(eof_find_note_at_pos(sp, i, 0xFF, phraseptr->end_pos) != ULONG_MAX)
+					{	//If there is a note in any difficulty at this phrase's end position
+						if(phraseptr->end_pos)
+						{	//If the phrase can be shortened
+							phraseptr->end_pos--;	//Shorten it by 1ms to exclude the note at the end position
+						}
+					}
+				}
+			}
+
+			//Modify star power phrases as necessary
+			for(j = 0; j < eof_get_num_star_power_paths(sp, i); j++)
+			{	//For each star power phrase
+				phraseptr = eof_get_star_power_path(sp, i, j);
+				if(phraseptr)
+				{	//If the phrase was found
+					if(eof_find_note_at_pos(sp, i, 0xFF, phraseptr->end_pos) != ULONG_MAX)
+					{	//If there is a note in any difficulty at this phrase's end position
+						if(phraseptr->end_pos)
+						{	//If the phrase can be shortened
+							phraseptr->end_pos--;	//Shorten it by 1ms to exclude the note at the end position
+						}
+					}
+				}
 			}
 		}
 	}
