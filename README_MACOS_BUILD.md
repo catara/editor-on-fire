@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.130.20261213-2225` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.132.20261214-0315` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -292,3 +292,5 @@ open ~/Desktop/EOF-XQuartz.app
 - Replaced `allegro_message()` post-export summary with a `DIALOG` popup (`eof_collect_xml_rows` / `eof_popup_dialog`) rendering each discovered `.xml` file on its own line.
 - Aligned checklist `DLCBuilder` button with `eof_launch_external_tool` used by E-APPs.
 - Updated `BasedOn_GP` auto-detection to fall back to `.gp` when `.gp5` is absent, pick up newly added unique-size files, and replace the `Paste` button with an `Add GP` file browser button that appends `;`-separated paths.
+| `v0.1.131.20261214-0314` | 2026-12-14 03:14 | macOS Cocoa arm64 | ../README.md,../bin/clone_hero.panel.txt,../bin/rockband.panel.txt,beat.h,event.c,notes.c,utility.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.132.20261214-0315` | 2026-12-14 03:15 | macOS Cocoa arm64 | ../README.md,../README_MACOS_BUILD.md,../bin/clone_hero.panel.txt,../bin/rockband.panel.txt,beat.h,event.c,menu/help.c,notes.c,utility.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
