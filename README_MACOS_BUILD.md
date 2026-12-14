@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.133.20261214-1051` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.134.20261214-1057` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -305,3 +305,4 @@ open ~/Desktop/EOF-XQuartz.app
 - Added Romanian character normalization (`ă/Ă` -> `a/A`, `ș/Ș` -> `s/S`, `ț/Ț` -> `t/T` for both comma-below and cedilla encodings) alongside `â/Â` and `î/Î`.
 - Added **Normalize UTF-8 lyrics on import** (`eof_sanitize_utf8_lyrics_on_import`, enabled by default) to **Import/Export preferences** and persisted it in `eof.cfg`.
 | `v0.1.133.20261214-1051` | 2026-12-14 10:51 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,lc_import.c,main.c,main.h,menu/file.c |
+| `v0.1.134.20261214-1057` | 2026-12-14 10:57 | macOS Cocoa arm64 | menu/file.c |
