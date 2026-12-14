@@ -326,6 +326,7 @@ DIALOG eof_import_export_preferences_dialog[] =
 	{ d_agup_check_proc, 16,   390, 268, 16,  2,   23,  0,    0,      1,   0,   "GP import discard single note fingering",NULL, NULL },
 	{ d_agup_check_proc, 248, 405, 220, 16,  2,   23,  0,    0,      1,   0,   "Don't write Rocksmith WAV file",NULL, NULL },
 	{ d_agup_check_proc, 248, 420, 220, 16,  2,   23,  0,    0,      1,   0,   "Don't import LLPLUS MIDI content",NULL, NULL },
+	{ d_agup_check_proc, 16,  405, 224, 16,  2,   23,  0,    0,      1,   0,   "Normalize UTF-8 lyrics on import",NULL, NULL },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 
@@ -2007,7 +2008,8 @@ int eof_menu_file_import_export_preferences(void)
 	eof_import_export_preferences_dialog[40].flags = eof_rs_export_suppress_tempo_warning ? D_SELECTED : 0;	//RS export suppress tempo warning
 	eof_import_export_preferences_dialog[41].flags = eof_gp_import_discard_single_note_fingering ? D_SELECTED : 0;	//GP import discard single note fingering
 	eof_import_export_preferences_dialog[42].flags = eof_disable_rs_wav ? D_SELECTED : 0;					//Don't write Rocksmith WAV file
-	eof_import_export_preferences_dialog[43].flags = eof_disable_llplus_import ? D_SELECTED : 0;				//Don't import LLPLUS MIDI content
+	eof_import_export_preferences_dialog[43].flags = eof_disable_llplus_import ? D_SELECTED : 0;
+	eof_import_export_preferences_dialog[44].flags = eof_sanitize_utf8_lyrics_on_import ? D_SELECTED : 0;				//Don't import LLPLUS MIDI content
 
 	do
 	{	//Run the dialog
@@ -2054,6 +2056,7 @@ int eof_menu_file_import_export_preferences(void)
 			eof_gp_import_discard_single_note_fingering = (eof_import_export_preferences_dialog[41].flags == D_SELECTED ? 1 : 0);
 			eof_disable_rs_wav = (eof_import_export_preferences_dialog[42].flags == D_SELECTED ? 1 : 0);
 			eof_disable_llplus_import = (eof_import_export_preferences_dialog[43].flags == D_SELECTED ? 1 : 0);
+			eof_sanitize_utf8_lyrics_on_import = (eof_import_export_preferences_dialog[44].flags == D_SELECTED ? 1 : 0);
 		}//If the user clicked OK
 		else if(retval == 2)
 		{	//If the user clicked "Default, change all selections to EOF's default settings
@@ -2096,7 +2099,8 @@ int eof_menu_file_import_export_preferences(void)
 			eof_import_export_preferences_dialog[40].flags = 0;				//RS export suppress tempo warning
 			eof_import_export_preferences_dialog[41].flags = 0;				//GP import discard single note fingering
 			eof_import_export_preferences_dialog[42].flags = 0;				//Don't write Rocksmith WAV file
-			eof_import_export_preferences_dialog[43].flags = 0;				//Don't import LLPLUS MIDI content
+			eof_import_export_preferences_dialog[43].flags = 0;
+			eof_import_export_preferences_dialog[44].flags = D_SELECTED;				//Don't import LLPLUS MIDI content
 		}//If the user clicked "Default
 	}while(retval == 2);	//Keep re-running the dialog until the user closes it with anything besides "Default"
 	eof_show_mouse(NULL);

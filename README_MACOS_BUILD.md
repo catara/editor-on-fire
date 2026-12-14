@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.132.20261214-0315` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.133.20261214-1051` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -299,3 +299,9 @@ open ~/Desktop/EOF-XQuartz.app
 ### UTF-8 Lyric Sanitization & German/French Normalization (2026-12-14)
 - Updated `eof_sanitize_utf8_lyrics()` in `src/lc_import.c` to normalize curly apostrophes/quotes (`’`, `‘`, `‚`, `‛`, `´` -> `'`; `“`/`”`/`„` -> `"`), dashes (`–`/`—` -> `-`), ellipsis (`…` -> `...`), and non-breaking spaces (`C2 A0` -> `' '`).
 - Added normalization for German sharp S (`ß` -> `ss`, `ẞ` -> `SS`), ligatures (`æ`/`Æ` -> `ae`/`AE`, `œ`/`Œ` -> `oe`/`OE`, `Ÿ` -> `Y`), and German/French accented letters (`ä/ö/ü/Ä/Ö/Ü`, `à/â/é/è/ê/ë/î/ï/ô/ù/û/ÿ/ç`) during lyric import.
+
+
+### Romanian Lyric Normalization & Import/Export Toggle (2026-12-14)
+- Added Romanian character normalization (`ă/Ă` -> `a/A`, `ș/Ș` -> `s/S`, `ț/Ț` -> `t/T` for both comma-below and cedilla encodings) alongside `â/Â` and `î/Î`.
+- Added **Normalize UTF-8 lyrics on import** (`eof_sanitize_utf8_lyrics_on_import`, enabled by default) to **Import/Export preferences** and persisted it in `eof.cfg`.
+| `v0.1.133.20261214-1051` | 2026-12-14 10:51 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,lc_import.c,main.c,main.h,menu/file.c |

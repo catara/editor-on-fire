@@ -251,7 +251,7 @@ static void eof_sanitize_utf8_lyrics(char *str)
 	unsigned char *src;
 	unsigned char *dst;
 
-	if(!str)
+	if(!str || !eof_sanitize_utf8_lyrics_on_import)
 		return;
 
 	src = (unsigned char *)str;
@@ -304,12 +304,29 @@ static void eof_sanitize_utf8_lyrics(char *str)
 			src += 3;
 			continue;
 		}
-		/* 2-byte Latin Extended-A ligatures/diaeresis (C5 92/93/B8) */
+		/* 2-byte Latin Extended-A Romanian (C4 82/83, C5 9E/9F/A2/A3) */
+		else if(src[0] == 0xC4 && src[1] != '\0')
+		{
+			if(src[1] == 0x82) { *dst++ = 'A'; src += 2; continue; } /* Ă */
+			if(src[1] == 0x83) { *dst++ = 'a'; src += 2; continue; } /* ă */
+		}
 		else if(src[0] == 0xC5 && src[1] != '\0')
 		{
 			if(src[1] == 0x92) { *dst++ = 'O'; *dst++ = 'E'; src += 2; continue; } /* Œ */
 			if(src[1] == 0x93) { *dst++ = 'o'; *dst++ = 'e'; src += 2; continue; } /* œ */
+			if(src[1] == 0x9E) { *dst++ = 'S'; src += 2; continue; }                /* Ş */
+			if(src[1] == 0x9F) { *dst++ = 's'; src += 2; continue; }                /* ş */
+			if(src[1] == 0xA2) { *dst++ = 'T'; src += 2; continue; }                /* Ţ */
+			if(src[1] == 0xA3) { *dst++ = 't'; src += 2; continue; }                /* ţ */
 			if(src[1] == 0xB8) { *dst++ = 'Y'; src += 2; continue; }                /* Ÿ */
+		}
+		/* 2-byte Latin Extended-B Romanian comma-below (C8 98..9B) */
+		else if(src[0] == 0xC8 && src[1] != '\0')
+		{
+			if(src[1] == 0x98) { *dst++ = 'S'; src += 2; continue; } /* Ș */
+			if(src[1] == 0x99) { *dst++ = 's'; src += 2; continue; } /* ș */
+			if(src[1] == 0x9A) { *dst++ = 'T'; src += 2; continue; } /* Ț */
+			if(src[1] == 0x9B) { *dst++ = 't'; src += 2; continue; } /* ț */
 		}
 		/* 2-byte UTF-8 NBSP (C2 A0) & acute accent (C2 B4 -> ') */
 		else if(src[0] == 0xC2 && src[1] == 0xA0)

@@ -174,7 +174,8 @@ int         eof_write_rs_files = 0;				//If nonzero, extra files are written dur
 int         eof_write_rs2_files = 0;			//If nonzero, extra files are written during save that are used for authoring Rocksmith 2014 customs
 int         eof_write_immerrock_files;;		//If nonzero, extra files are written during save that are used for authoring IMMERROCK customs
 int         eof_abridged_rs2_export = 1;		//If nonzero, default XML attributes are omitted from RS2 export
-int         eof_rs2_export_extended_ascii_lyrics = 0;	//If nonzero, a larger set of text characters are allowed to export to RS2 lyrics
+int         eof_rs2_export_extended_ascii_lyrics = 0;
+int         eof_sanitize_utf8_lyrics_on_import = 1;	//If nonzero, a larger set of text characters are allowed to export to RS2 lyrics
 int         eof_disable_ini_difference_warnings = 0;	//If nonzero, warnings will be given during project load if there are tags in song.ini that don't match the contents of the EOF project
 int         eof_write_bf_files = 0;				//If nonzero, an extra XML file is written during save that is used for authoring Bandfuse customs
 int         eof_write_lrc_files = 0;			//If nonzero, lyrics in LRC, ELRC and QRC formats are each written during save

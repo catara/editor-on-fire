@@ -209,6 +209,7 @@ void eof_load_config(char * fn)
 	eof_write_immerrock_files = get_config_int("preferences", "eof_write_immerrock_files", 0);
 	eof_abridged_rs2_export = get_config_int("preferences", "eof_abridged_rs2_export", 1);
 	eof_rs2_export_extended_ascii_lyrics = get_config_int("preferences", "eof_rs2_export_extended_ascii_lyrics", 0);
+	eof_sanitize_utf8_lyrics_on_import = get_config_int("preferences", "eof_sanitize_utf8_lyrics_on_import", 1);
 	eof_disable_ini_difference_warnings = get_config_int("preferences", "eof_disable_ini_difference_warnings", 0);
 	eof_write_bf_files = get_config_int("preferences", "eof_write_bf_files", 0);
 	eof_write_lrc_files = get_config_int("preferences", "eof_write_lrc_files", 0);
@@ -849,6 +850,7 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_write_immerrock_files", eof_write_immerrock_files);
 	set_config_int("preferences", "eof_abridged_rs2_export", eof_abridged_rs2_export);
 	set_config_int("preferences", "eof_rs2_export_extended_ascii_lyrics", eof_rs2_export_extended_ascii_lyrics);
+	set_config_int("preferences", "eof_sanitize_utf8_lyrics_on_import", eof_sanitize_utf8_lyrics_on_import);
 	set_config_int("preferences", "eof_disable_ini_difference_warnings", eof_disable_ini_difference_warnings);
 	set_config_int("preferences", "eof_write_bf_files", eof_write_bf_files);
 	set_config_int("preferences", "eof_write_lrc_files", eof_write_lrc_files);

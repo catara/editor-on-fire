@@ -406,6 +406,7 @@ extern int         eof_write_rs2_files;
 extern int         eof_write_immerrock_files;
 extern int         eof_abridged_rs2_export;
 extern int         eof_rs2_export_extended_ascii_lyrics;
+extern int         eof_sanitize_utf8_lyrics_on_import;
 extern int         eof_disable_ini_difference_warnings;
 extern int         eof_write_bf_files;
 extern int         eof_write_lrc_files;
