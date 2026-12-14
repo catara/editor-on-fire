@@ -268,8 +268,8 @@ static void eof_sanitize_utf8_lyrics(char *str)
 		/* Double-encoded UTF-8 smart quotes/punctuation (e.g. gehâ€™n -> geh'n) */
 		if(src[0] == 0xC3 && src[1] == 0xA2 && src[2] == 0xE2 && src[3] == 0x82 && src[4] == 0xAC)
 		{
-			/* â€˜ (U+2018) or â€™ (U+2019) -> ' */
-			if((src[5] == 0xC2 && (src[6] == 0x98 || src[6] == 0x99)) ||
+			/* â€˜ (U+2018), â€™ (U+2019), or â€² (C2 B2) -> ' */
+			if((src[5] == 0xC2 && (src[6] == 0x98 || src[6] == 0x99 || src[6] == 0xB2)) ||
 			   (src[5] == 0xE2 && src[6] == 0x84 && src[7] == 0xA2))
 			{
 				*dst++ = '\'';
