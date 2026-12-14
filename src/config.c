@@ -3,6 +3,14 @@ char eof_stemroller_path[512] = "";
 char eof_stemroller_pc_path[512] = "";
 char eof_ultrastar_creator_path[512] = "";
 char eof_ultrastar_creator_pc_path[512] = "";
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 18:31 CET] Multivalue external app path lists for [external_apps]
+char eof_extapp_ultrastar[2048] = "/Users/ladmin/UltraStar-Creator/bin/release/UltraStar-Creator.app;/Applications/UltraStar-Creator.app;/Applications/Rocksmith/UltraStar-Creator.app";
+char eof_extapp_stemroller[2048] = "/Users/ladmin/stemroller/dist/mac/StemRoller.app;/Applications/StemRoller.app;/Applications/Rocksmith/StemRoller.app";
+char eof_extapp_dlcbuilder[2048] = "/Users/ladmin/Rocksmith2014.NET/artifacts/osx-arm64/DLCBuilder;/Applications/DLCBuilder.app;/Applications/Rocksmith/DLCBuilder.app";
+char eof_extapp_audacity[2048] = "/Applications/Audacity 4.app;/Applications/Rocksmith/Audacity 4.app";
+char eof_extapp_tuxguitar[2048] = "/Applications/tuxguitar-2.1.1-macosx-swt-cocoa-x86_64.app;/Applications/Rocksmith/tuxguitar-2.1.1-macosx-swt-cocoa-x86_64.app";
+char eof_extapp_psarc2feedpak[2048] = "/Users/ladmin/psarc2feedpak/dist/psarc2feedpak.app;/Applications/psarc2feedpak.app;/Applications/Rocksmith/psarc2feedpak.app";
+// [END Gemini4Hydrogen&catara | 2026-12-13 18:31 CET]
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-05 23:38 CET] Default initial project Version placeholder (0.1)
 char eof_default_version[64] = "0.1";
 // [END Gemini4Hydrogen&catara | 2026-12-05 23:38 CET]
@@ -64,7 +72,7 @@ void set_default_controller_config(void)
 	eof_drums.delay = 0;
 }
 
-char eof_dlcm_mac[1024]="~/t/0", eof_dlcm_pc[1024]="C:\\t\\0", eof_dlcm_remote[1024]="\\\\192.168.1.100\\t\\0", eof_dlcm_nas[1024]="\\\\192.168.1.33\\t\\0", eof_dlcm_temppath[1024]="/Volumes/Kits_Software/0/0_intheworks";
+char eof_dlcm_mac[1024]="~/t/0", eof_dlcm_pc[1024]="C:\\t\\0", eof_dlcm_remote[1024]="\\\\192.168.1.100\\t\\0", eof_dlcm_nas[1024]="\\\\192.168.1.33\\t\\0", eof_dlcm_temppath[1024]="/Volumes/Kits_Software/t/0/0_intheworks";
 void eof_load_config(char * fn)
 {
 	char gp_drum_mappings[1024] = {0};
@@ -311,6 +319,14 @@ void eof_load_config(char * fn)
 		snprintf(eof_ultrastar_creator_path, sizeof(eof_ultrastar_creator_path), "%s", get_config_string("preferences", "ultrastar_creator_path", "/Applications/Rocksmith/UltraStar-Creator.app"));
 		snprintf(eof_ultrastar_creator_pc_path, sizeof(eof_ultrastar_creator_pc_path), "%s", get_config_string("preferences", "ultrastar_creator_pc_path", "C:\\Programs\\UltraStar Creator\\usc.exe"));
 		snprintf(eof_default_version, sizeof(eof_default_version), "%s", get_config_string("preferences", "default_version", "0.1"));
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 18:31 CET]
+		snprintf(eof_extapp_ultrastar, sizeof(eof_extapp_ultrastar), "%s", get_config_string("paths", "UltraStar-Creator", eof_extapp_ultrastar));
+		snprintf(eof_extapp_stemroller, sizeof(eof_extapp_stemroller), "%s", get_config_string("paths", "StemRoller", eof_extapp_stemroller));
+		snprintf(eof_extapp_dlcbuilder, sizeof(eof_extapp_dlcbuilder), "%s", get_config_string("paths", "DLCBuilder", eof_extapp_dlcbuilder));
+		snprintf(eof_extapp_audacity, sizeof(eof_extapp_audacity), "%s", get_config_string("paths", "Audacity", eof_extapp_audacity));
+		snprintf(eof_extapp_tuxguitar, sizeof(eof_extapp_tuxguitar), "%s", get_config_string("paths", "TuxGuitar", eof_extapp_tuxguitar));
+		snprintf(eof_extapp_psarc2feedpak, sizeof(eof_extapp_psarc2feedpak), "%s", get_config_string("paths", "psarc2feedpak", eof_extapp_psarc2feedpak));
+// [END Gemini4Hydrogen&catara | 2026-12-13 18:31 CET]
 	}
 	eof_rocksmith_focus = get_config_int("preferences", "eof_rocksmith_focus", 1);
 	// [END Gemini4Hydrogen&catara | 2026-11-26 03:28 CET]
@@ -403,7 +419,7 @@ void eof_load_config(char * fn)
 	(void) ustrzcpy(eof_dlcm_pc, sizeof(eof_dlcm_pc), get_config_string("paths", "dlcm_PC", "C:\\t\\0"));
 	(void) ustrzcpy(eof_dlcm_remote, sizeof(eof_dlcm_remote), get_config_string("paths", "dlcm_Remote", "\\\\192.168.1.100\\t\\0"));
 	(void) ustrzcpy(eof_dlcm_nas, sizeof(eof_dlcm_nas), get_config_string("paths", "dlcm_NAS", "\\\\192.168.1.33\\t\\0"));
-	(void) ustrzcpy(eof_dlcm_temppath, sizeof(eof_dlcm_temppath), get_config_string("paths", "dlcm_TempPath", "/Volumes/Kits_Software/0/0_intheworks"));
+	(void) ustrzcpy(eof_dlcm_temppath, sizeof(eof_dlcm_temppath), get_config_string("paths", "dlcm_TempPath", "/Volumes/Kits_Software/t/0/0_intheworks"));
 
 	/* read editor settings */
 	(void) ustrzcpy(eof_last_frettist, sizeof(eof_last_frettist), get_config_string("editor", "frettist", ""));
@@ -891,6 +907,14 @@ void eof_save_config(char * fn)
 	set_config_string("preferences", "ultrastar_creator_path", eof_ultrastar_creator_path);
 	set_config_string("preferences", "ultrastar_creator_pc_path", eof_ultrastar_creator_pc_path);
 	set_config_string("preferences", "default_version", eof_default_version);
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 18:31 CET]
+	set_config_string("paths", "UltraStar-Creator", eof_extapp_ultrastar);
+	set_config_string("paths", "StemRoller", eof_extapp_stemroller);
+	set_config_string("paths", "DLCBuilder", eof_extapp_dlcbuilder);
+	set_config_string("paths", "Audacity", eof_extapp_audacity);
+	set_config_string("paths", "TuxGuitar", eof_extapp_tuxguitar);
+	set_config_string("paths", "psarc2feedpak", eof_extapp_psarc2feedpak);
+// [END Gemini4Hydrogen&catara | 2026-12-13 18:31 CET]
 	set_config_int("preferences", "eof_rocksmith_focus", eof_rocksmith_focus);
 	set_config_int("preferences", "eof_render_2_lyric_preview_lines", eof_render_2_lyric_preview_lines);
 	set_config_int("preferences", "eof_render_grid_lines", eof_render_grid_lines);

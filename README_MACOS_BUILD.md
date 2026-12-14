@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.105.20261213-1555` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.130.20261213-2225` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -261,3 +261,34 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.103.20261207-0328` | 2026-12-07 03:28 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
 | `v0.1.104.20261213-1522` | 2026-12-13 15:22 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,../build_eof_xquartz.sh,config.c,config.h,editor.c,lc_import.c,main.c,menu/file.c,menu/help.c,menu/native.c,menu/song.c,menu/track.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
 | `v0.1.105.20261213-1555` | 2026-12-13 15:55 | macOS Cocoa arm64 | ../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.106.20261213-1707` | 2026-12-13 17:07 | macOS Cocoa arm64 | menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.107.20261213-1707` | 2026-12-13 17:07 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.108.20261213-1715` | 2026-12-13 17:15 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.109.20261213-1806` | 2026-12-13 18:06 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.110.20261213-1853` | 2026-12-13 18:53 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.111.20261213-2112` | 2026-12-13 21:12 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.112.20261213-2117` | 2026-12-13 21:17 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.113.20261213-2132` | 2026-12-13 21:32 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.114.20261213-2141` | 2026-12-13 21:41 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.115.20261213-2144` | 2026-12-13 21:44 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.116.20261213-2147` | 2026-12-13 21:47 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.117.20261213-2147` | 2026-12-13 21:47 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.118.20261213-2152` | 2026-12-13 21:52 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.119.20261213-2156` | 2026-12-13 21:56 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.120.20261213-2200` | 2026-12-13 22:00 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.121.20261213-2203` | 2026-12-13 22:03 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.122.20261213-2204` | 2026-12-13 22:04 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.123.20261213-2208` | 2026-12-13 22:08 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.124.20261213-2211` | 2026-12-13 22:11 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.125.20261213-2213` | 2026-12-13 22:13 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.126.20261213-2216` | 2026-12-13 22:16 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.127.20261213-2217` | 2026-12-13 22:17 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.128.20261213-2219` | 2026-12-13 22:19 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.129.20261213-2221` | 2026-12-13 22:21 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+| `v0.1.130.20261213-2225` | 2026-12-13 22:25 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+
+
+### Checklist XML Summary & BasedOn_GP Updates (2026-12-13)
+- Replaced `allegro_message()` post-export summary with a `DIALOG` popup (`eof_collect_xml_rows` / `eof_popup_dialog`) rendering each discovered `.xml` file on its own line.
+- Aligned checklist `DLCBuilder` button with `eof_launch_external_tool` used by E-APPs.
+- Updated `BasedOn_GP` auto-detection to fall back to `.gp` when `.gp5` is absent, pick up newly added unique-size files, and replace the `Paste` button with an `Add GP` file browser button that appends `;`-separated paths.

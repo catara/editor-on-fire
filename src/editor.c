@@ -6840,9 +6840,12 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 				// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 00:32 CET] Render single-row full-height 17-button toolbar incl. DefT (Default Tones) (y=3..21)
 				const char *r1[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "Voc"};
 				int trs[] = {9, 8, 12, 14, 11, 6};
-				const char *r2[] = {"+Tone", "DefT", "+Sect", "FHP", "Rest", "Prev", "Rate", "Swap", "Props", "Sil", "Imp", "Save", "Export"};
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
+				extern int eof_chk_open_eapps_btn(DIALOG *d);
+				const char *r2[] = {"+Tone", "DefT", "+Sect", "FHP", "Rest", "Prev", "Rate", "Swap", "Props", "Sil", "Imp", "E-APPs", "Save", "Export"};
 				int w1 = 48, w2 = 38, i;
-				int bx2 = eof_screen_width - (13 * (w2 + 2)) - 4;
+				int bx2 = eof_screen_width - (14 * (w2 + 2)) - 4;
+				// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 				int bx1 = bx2 - (6 * (w1 + 2)) - 6;
 				{
 					char bpm_lbl[24] = "BPM:--";
@@ -6869,13 +6872,15 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 					rectfill(eof_screen, x1, 3, x1 + w1, 21, col); rect(eof_screen, x1, 3, x1 + w1, 21, eof_color_white);
 					textout_centre_ex(eof_screen, font, lbl, x1 + w1 / 2, 8, eof_color_white, -1);
 				}
-				for(i = 0; i < 13; i++) {
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
+				for(i = 0; i < 14; i++) {
 					int x1 = bx2 + i * (w2 + 2);
-					int bgc = (i == 11) ? makecol(28, 125, 68) : ((i == 12) ? makecol(195, 100, 18) : makecol(55, 55, 65));
-					int tcol = (i <= 3) ? eof_color_yellow : ((i == 10) ? eof_color_cyan : eof_color_white);
+					int bgc = (i == 12) ? makecol(28, 125, 68) : ((i == 13) ? makecol(195, 100, 18) : ((i == 11) ? makecol(45, 95, 145) : makecol(55, 55, 65)));
+					int tcol = (i <= 3) ? eof_color_yellow : ((i == 10 || i == 11) ? eof_color_cyan : eof_color_white);
 					rectfill(eof_screen, x1, 3, x1 + w2, 21, bgc); rect(eof_screen, x1, 3, x1 + w2, 21, eof_color_white);
 					textout_centre_ex(eof_screen, font, r2[i], x1 + w2 / 2, 8, tcol, -1);
 				}
+				// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 				// [END Gemini4Hydrogen&catara | 2026-11-25 23:12 CET]
 			}
 		}
@@ -8493,11 +8498,12 @@ void eof_editor_logic_common(void)
 	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] Handle 2-row toolbar clicks above timeline */
 	if(!eof_full_height_3d_preview && !eof_full_screen_3d) {
 		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 5}, i;
-		int bx2 = eof_screen_width - (13 * 40) - 4, bx1 = bx2 - (6 * 50) - 6;
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
+		int bx2 = eof_screen_width - (14 * 40) - 4, bx1 = bx2 - (6 * 50) - 6;
 		if((mouse_b & 1) && eof_scaled_mouse_y >= 3 && eof_scaled_mouse_y <= 21) {
 			if(eof_scaled_mouse_x >= bx1 - 68 && eof_scaled_mouse_x <= bx1 - 4) rs_btn = 30;
 			for(i = 0; i < 6; i++) if(eof_scaled_mouse_x >= bx1 + i*50 && eof_scaled_mouse_x <= bx1 + i*50 + 48) rs_btn = i;
-			for(i = 0; i < 13; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 10 + i;
+			for(i = 0; i < 14; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 10 + i;
 		} else if(rs_btn >= 0) {
 			int act = rs_btn; rs_btn = -1;
 			if(act < 6 && (eof_track_selected_menu + midx[act])->proc) (void)(eof_track_selected_menu + midx[act])->proc();
@@ -8510,9 +8516,11 @@ void eof_editor_logic_common(void)
 			else if(act == 16) (void)eof_menu_edit_playback_custom();
 			else if(act == 17) (void)eof_menu_song_swap_piano_rolls();
 			else if(act == 18) (void)eof_menu_song_properties();
-			else if(act == 21) (void)eof_menu_file_quick_save();
-			else if(act == 22) (void)eof_menu_rocksmith_export_checklist();
+			else if(act == 21) (void)eof_chk_open_eapps_btn(NULL);
+			else if(act == 22) (void)eof_menu_file_quick_save();
+			else if(act == 23) (void)eof_menu_rocksmith_export_checklist();
 			else if(act == 19) (void)eof_menu_song_add_silence();
+			// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 			else if(act == 30) (void)eof_menu_beat_bpm_change();
 			else if(act == 20) { if(eof_selected_track == 6) (void)eof_menu_file_lyrics_import(); else (void)eof_menu_file_gp_import(); }
 		}

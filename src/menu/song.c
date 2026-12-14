@@ -322,7 +322,9 @@ static void eof_cdlc_expand_path(const char *in, char *out, size_t sz) {
 	snprintf(out, sz, "%s", in);
 }
 static void eof_cdlc_pick_default_remote_path(char *out, size_t sz) {
-	const char *cands[5] = { eof_dlcm_mac, eof_dlcm_pc, eof_dlcm_remote, eof_dlcm_nas, eof_dlcm_temppath };
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 17:15 CET] Prioritize dlcm_TempPath (/Volumes/Kits_Software/t/0/0_intheworks) first
+	const char *cands[5] = { eof_dlcm_temppath, eof_dlcm_mac, eof_dlcm_pc, eof_dlcm_remote, eof_dlcm_nas };
+	// [END Gemini4Hydrogen&catara | 2026-12-13 17:15 CET]
 	char expanded[1024]; struct stat st; int i; out[0] = 0;
 	for(i = 0; i < 5; i++) {
 		if(!cands[i] || !cands[i][0]) continue;
@@ -362,28 +364,74 @@ static int eof_cdlc_status_proc(int msg, DIALOG *d, int c) {
 	}
 	return d_agup_text_proc(msg, d, c);
 }
-static void eof_cdlc_scan_gp_files(char *out, size_t sz) {
-	DIR *dp; struct dirent *ep; struct stat st; char full[1024]; off_t sizes[64]; int count = 0, pass; out[0] = 0;
-	if(!eof_song_path[0]) return;
-	for(pass = 0; pass < 2; pass++) {
-		const char *want_ext = (pass == 0) ? ".gp" : ".gp5"; size_t wlen = strlen(want_ext);
-		dp = opendir(eof_song_path); if(!dp) return;
-		while((ep = readdir(dp)) != NULL) {
-			size_t nlen = strlen(ep->d_name); if(nlen <= wlen) continue;
-			if(strcasecmp(ep->d_name + nlen - wlen, want_ext) != 0) continue;
-			snprintf(full, sizeof(full), "%s/%s", eof_song_path, ep->d_name);
-			if(stat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
-			int dup = 0, k; for(k = 0; k < count; k++) if(sizes[k] == st.st_size) { dup = 1; break; }
-			if(dup) continue; if(count < 64) sizes[count++] = st.st_size;
-			if(out[0]) strncat(out, ";", sz - strlen(out) - 1);
-			strncat(out, ep->d_name, sz - strlen(out) - 1);
-		}
-		closedir(dp); if(out[0]) break;
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 22:25 CET] Auto-pick .gp when .gp5 missing & sync newly added GP files into BasedOn_GP
+static int eof_cdlc_has_ext_in_song_dir(const char *ext) {
+	DIR *dp; struct dirent *ep; struct stat st; char full[1200];
+	size_t wlen = strlen(ext);
+	if(!eof_song_path[0]) return 0;
+	dp = opendir(eof_song_path); if(!dp) return 0;
+	while((ep = readdir(dp)) != NULL) {
+		size_t nlen = strlen(ep->d_name);
+		if(nlen <= wlen) continue;
+		if(strcasecmp(ep->d_name + nlen - wlen, ext) != 0) continue;
+		snprintf(full, sizeof(full), "%s/%s", eof_song_path, ep->d_name);
+		if(stat(full, &st) == 0 && S_ISREG(st.st_mode)) { closedir(dp); return 1; }
 	}
+	closedir(dp);
+	return 0;
+}
+
+static void eof_cdlc_append_semicolon_item(char *buf, size_t sz, const char *item) {
+	if(!buf || sz == 0 || !item || !item[0]) return;
+	char tmp[1024];
+	snprintf(tmp, sizeof(tmp), "%s", buf);
+	char *tok = tmp;
+	while(tok && *tok) {
+		char *semi = strchr(tok, ';');
+		if(semi) *semi = 0;
+		while(*tok == ' ' || *tok == '\t') tok++;
+		if(strcasecmp(tok, item) == 0) return;
+		tok = semi ? semi + 1 : NULL;
+	}
+	size_t cur = strlen(buf);
+	if(cur > 0 && cur + 1 < sz) { buf[cur++] = ';'; buf[cur] = 0; }
+	strncat(buf, item, sz - strlen(buf) - 1);
+}
+
+static void eof_cdlc_scan_gp_files(char *out, size_t sz) {
+	DIR *dp; struct dirent *ep; struct stat st; char full[1200];
+	off_t sizes[64]; int count = 0;
+	if(!out || sz == 0 || !eof_song_path[0]) return;
+	const char *want_ext = eof_cdlc_has_ext_in_song_dir(".gp5") ? ".gp5" : ".gp";
+	size_t wlen = strlen(want_ext);
+	dp = opendir(eof_song_path); if(!dp) return;
+	while((ep = readdir(dp)) != NULL) {
+		size_t nlen = strlen(ep->d_name); if(nlen <= wlen) continue;
+		if(strcasecmp(ep->d_name + nlen - wlen, want_ext) != 0) continue;
+		snprintf(full, sizeof(full), "%s/%s", eof_song_path, ep->d_name);
+		if(stat(full, &st) != 0 || !S_ISREG(st.st_mode)) continue;
+		int dup = 0, k; for(k = 0; k < count; k++) if(sizes[k] == st.st_size) { dup = 1; break; }
+		if(dup) continue; if(count < 64) sizes[count++] = st.st_size;
+		eof_cdlc_append_semicolon_item(out, sz, ep->d_name);
+	}
+	closedir(dp);
+}
+
+static int eof_cdlc_add_gp_file_btn(DIALOG *d) {
+	(void)d;
+	const char *start_dir = eof_song_path[0] ? eof_song_path : eof_last_eof_path;
+	char *picked = ncd_file_select(0, start_dir, "Select Guitar Pro File (.gp5 / .gp)", NULL);
+	eof_clear_input();
+	if(picked && picked[0]) {
+		eof_cdlc_append_semicolon_item(cdlc_tbufs[7], 510, picked);
+		return D_REDRAW;
+	}
+	return D_O_K;
 }
 static void eof_cdlc_meta_filepath(char *out, size_t sz) {
 	if(eof_song_path[0]) snprintf(out, sz, "%s/cdlc_meta.ini", eof_song_path); else snprintf(out, sz, "cdlc_meta.ini");
 }
+// [END Gemini4Hydrogen&catara | 2026-12-13 22:25 CET]
 static int eof_cdlc_paste_btn(DIALOG *d) {
 	int idx = d->d1; char clip[512] = {0}; FILE *fp = popen("pbpaste", "r");
 	if(fp && idx >= 0 && idx < 18) {
@@ -443,6 +491,7 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			const char *val = get_config_string("CDLC", tkeys[i], "");
 			if(!val[0] && legacy[i][0]) val = get_config_string("CDLC", legacy[i], "");
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 17:05 CET] Default empty Version to eof_default_version (0.1)
+			extern char eof_default_version[64];
 			if(!val[0] && i == 0) val = (eof_default_version[0] ? eof_default_version : "0.1");
 // [END Gemini4Hydrogen&catara | 2026-12-13 17:05 CET]
 			if(!val[0] && i == 2) val = eof_filename;
@@ -451,7 +500,7 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			if(!val[0] && i == 20) val = dl;
 			strncpy(cdlc_tbufs[i], val, 510); cdlc_tbufs[i][510] = 0;
 		}
-		if(!cdlc_tbufs[8][0]) eof_cdlc_scan_gp_files(cdlc_tbufs[8], 510);
+		eof_cdlc_scan_gp_files(cdlc_tbufs[7], 510);
 		if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510);
 		if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510);
 		if(dlg) for(i = 0; i < 8; i++) dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
@@ -583,7 +632,9 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_push_proc, 424, 152, 44, 18, 0, 0, 0, 0, 6, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
 	{ d_agup_text_proc, 12, 177, 166, 12, 0, 0, 0, 0, 0, 0, "BasedOn_GP -s (sepBy\";\"):", NULL, NULL },
 	{ eof_edit_proc, 188, 173, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[7], NULL, NULL },
-	{ d_agup_push_proc, 424, 173, 44, 18, 0, 0, 0, 0, 7, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 22:25 CET] Manual GP file picker button for BasedOn_GP
+	{ d_agup_push_proc, 424, 173, 56, 18, 0, 0, 0, 0, 0, 0, "Add GP", NULL, (void *)eof_cdlc_add_gp_file_btn },
+	// [END Gemini4Hydrogen&catara | 2026-12-13 22:25 CET]
 	{ d_agup_text_proc, 12, 198, 166, 12, 0, 0, 0, 0, 0, 0, "TabLinks -s (sepBy\";\"):", NULL, NULL },
 	{ eof_edit_proc, 188, 194, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[8], NULL, NULL },
 	{ d_agup_push_proc, 424, 194, 44, 18, 0, 0, 0, 0, 8, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
@@ -660,22 +711,53 @@ static int eof_chk_draw_line_proc(int msg, DIALOG *d, int c) {
 	return d_agup_text_proc(msg, d, c);
 }
 
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 18:05 CET] Detect any *.wav stem in guitar/ (or song dir)
 static int eof_chk_multitracks_exist(char *found_detail, size_t sz) {
-	const char *stems[8] = {"guitar - bass.wav", "guitar - drums.wav", "guitar - guitar.wav", "guitar - instrumental.wav", "guitar - original.wav", "guitar - other.wav", "guitar - piano.wav", "guitar - vocals.wav"};
 	const char *subdirs[2] = {"guitar", ""};
-	int s, d, count = 0; char probe[1200]; struct stat st_buf;
-	found_detail[0] = 0; if(!eof_song_path[0]) return 0;
-	for(d = 0; d < 2; d++) {
-		for(s = 0; s < 8; s++) {
-			if(subdirs[d][0]) snprintf(probe, sizeof(probe), "%s/%s/%s", eof_song_path, subdirs[d], stems[s]);
-			else snprintf(probe, sizeof(probe), "%s/%s", eof_song_path, stems[s]);
-			if(stat(probe, &st_buf) == 0 && S_ISREG(st_buf.st_mode)) count++;
+	char base_dir[1024] = {0}, dir_path[1100], probe[1400];
+	DIR *dirp; struct dirent *ent; struct stat st_buf;
+	int d, count = 0;
+	found_detail[0] = 0;
+	if(eof_song_path[0]) {
+		snprintf(base_dir, sizeof(base_dir), "%s", eof_song_path);
+	} else if(eof_filename[0]) {
+		const char *slash = strrchr(eof_filename, '/');
+		if(slash) {
+			size_t n = (size_t)(slash - eof_filename);
+			if(n >= sizeof(base_dir)) n = sizeof(base_dir) - 1;
+			memcpy(base_dir, eof_filename, n);
+			base_dir[n] = 0;
 		}
-		if(count > 0) { snprintf(found_detail, sz, "%d stem WAV(s) in %s/", count, subdirs[d][0] ? subdirs[d] : "."); return 1; }
+	}
+	if(!base_dir[0]) {
+		snprintf(found_detail, sz, "need >=1 stem WAV in guitar/");
+		return 0;
+	}
+	size_t blen = strlen(base_dir);
+	while(blen > 1 && base_dir[blen - 1] == '/') base_dir[--blen] = 0;
+	for(d = 0; d < 2; d++) {
+		if(subdirs[d][0]) snprintf(dir_path, sizeof(dir_path), "%s/%s", base_dir, subdirs[d]);
+		else snprintf(dir_path, sizeof(dir_path), "%s", base_dir);
+		dirp = opendir(dir_path);
+		if(!dirp) continue;
+		count = 0;
+		while((ent = readdir(dirp)) != NULL) {
+			size_t nlen = strlen(ent->d_name);
+			if(nlen < 5) continue;
+			if(strcasecmp(ent->d_name + nlen - 4, ".wav") != 0) continue;
+			snprintf(probe, sizeof(probe), "%s/%s", dir_path, ent->d_name);
+			if(stat(probe, &st_buf) == 0 && S_ISREG(st_buf.st_mode) && st_buf.st_size > 0) count++;
+		}
+		closedir(dirp);
+		if(count > 0) {
+			snprintf(found_detail, sz, "%d stem WAV(s) in %s/", count, subdirs[d][0] ? subdirs[d] : ".");
+			return 1;
+		}
 	}
 	snprintf(found_detail, sz, "need >=1 stem WAV in guitar/");
 	return 0;
 }
+// [END Gemini4Hydrogen&catara | 2026-12-13 18:05 CET]
 
 static void eof_chk_evaluate_all(void) {
 	int i, pg_tracks = 0, all_sect_phr = 1, all_tones = 1, all_fhp = 1, roles_ok = 1, lead_cnt = 0, rhy_cnt = 0, combo_cnt = 0, bass_cnt = 0;
@@ -724,79 +806,409 @@ static void eof_chk_evaluate_all(void) {
 }
 
 static int eof_chk_copy_remote_btn(DIALOG *d) { int rc = eof_cdlc_copy_remote_btn(d); eof_chk_evaluate_all(); return rc; }
-static int eof_chk_open_stemroller_btn(DIALOG *d) {
-	(void)d; char app[512], cmd[640]; struct stat st_buf;
-	snprintf(app, sizeof(app), "%s", eof_stemroller_path);
-	if(stat(app, &st_buf) != 0) {
-		if(stat("/Applications/Rocksmith/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/Rocksmith/StemRoller.app");
-		else if(stat("/Applications/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/StemRoller.app");
-	}
-	if(stat(app, &st_buf) != 0) { allegro_message("StemRoller.app not found at:\\n%s\\nSet stemroller_path in eof.cfg.", eof_stemroller_path); return D_O_K; }
-	snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app); (void)system(cmd);
-	allegro_message("StemRoller launched.\\nGenerate stems into your song guitar/ folder, then click Refresh.");
-	eof_chk_evaluate_all(); return D_REDRAW;
-}
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:16 CET]
+extern char eof_extapp_ultrastar[2048];
+extern char eof_extapp_stemroller[2048];
+extern char eof_extapp_dlcbuilder[2048];
+extern char eof_extapp_audacity[2048];
+extern char eof_extapp_tuxguitar[2048];
+extern char eof_extapp_psarc2feedpak[2048];
 extern char eof_ultrastar_creator_path[512];
 extern char eof_ultrastar_creator_pc_path[512];
-static int eof_chk_open_ultrastar_btn(DIALOG *d) {
-	(void)d; char app[512], ogg_path[1024], cmd[2048]; struct stat st_buf;
-	int has_ogg = 0;
-	ogg_path[0] = '\0';
-	if(eof_song_path[0] != '\0') {
-		if(eof_loaded_ogg_name[0] != '\0') {
-			snprintf(ogg_path, sizeof(ogg_path), "%s%s", eof_song_path, eof_loaded_ogg_name);
-			if(stat(ogg_path, &st_buf) == 0) has_ogg = 1;
-		}
-		if(!has_ogg) {
-			snprintf(ogg_path, sizeof(ogg_path), "%sguitar.ogg", eof_song_path);
-			if(stat(ogg_path, &st_buf) == 0) has_ogg = 1;
+
+static void eof_resolve_song_dir(char *out, size_t sz) {
+	out[0] = 0;
+	if(eof_song_path[0]) {
+		snprintf(out, sz, "%s", eof_song_path);
+	} else if(eof_filename[0]) {
+		const char *slash = strrchr(eof_filename, '/');
+		if(slash) {
+			size_t n = (size_t)(slash - eof_filename);
+			if(n >= sz) n = sz - 1;
+			memcpy(out, eof_filename, n);
+			out[n] = 0;
 		}
 	}
-#ifdef ALLEGRO_WINDOWS
-	snprintf(app, sizeof(app), "%s", eof_ultrastar_creator_pc_path);
-	if(stat(app, &st_buf) != 0) { allegro_message("UltraStar Creator not found at:\n%s\nSet ultrastar_creator_pc_path in eof.cfg.", app); return D_O_K; }
-	if(has_ogg)
-		snprintf(cmd, sizeof(cmd), "start \"\" \"%s\" \"%s\"", app, ogg_path);
-	else
-		snprintf(cmd, sizeof(cmd), "start \"\" \"%s\"", app);
+	size_t len = strlen(out);
+	while(len > 1 && out[len - 1] == '/') out[--len] = 0;
+}
+
+static void eof_resolve_song_ogg(char *out, size_t sz) {
+	char sdir[1024] = {0}, cand[1200] = {0};
+	struct stat st_b;
+	out[0] = 0;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) return;
+	snprintf(cand, sizeof(cand), "%s/guitar.ogg", sdir);
+	if(stat(cand, &st_b) == 0 && S_ISREG(st_b.st_mode)) {
+		snprintf(out, sz, "%s", cand);
+		return;
+	}
+	if(eof_loaded_ogg_name[0]) {
+		snprintf(cand, sizeof(cand), "%s/%s", sdir, eof_loaded_ogg_name);
+		if(stat(cand, &st_b) == 0 && S_ISREG(st_b.st_mode)) {
+			snprintf(out, sz, "%s", cand);
+		}
+	}
+}
+
+static int eof_resolve_first_path(const char *multi, char *out, size_t sz) {
+	char buf[2048]; const char *p, *semi; struct stat st_b;
+	if(!out || sz == 0) return 0;
+	out[0] = 0;
+	if(!multi || !multi[0]) return 0;
+	p = multi;
+	while(*p) {
+		semi = strchr(p, ';');
+		size_t len = semi ? (size_t)(semi - p) : strlen(p);
+		if(len >= sizeof(buf)) len = sizeof(buf) - 1;
+		memcpy(buf, p, len); buf[len] = 0;
+		while(buf[0] == ' ' || buf[0] == '\t') memmove(buf, buf + 1, strlen(buf));
+		while(len > 0 && (buf[len - 1] == ' ' || buf[len - 1] == '\t' || buf[len - 1] == '\r' || buf[len - 1] == '\n')) buf[--len] = 0;
+		if(len >= 2 && ((buf[0] == '"' && buf[len - 1] == '"') || (buf[0] == '\'' && buf[len - 1] == '\''))) {
+			buf[len - 1] = 0; memmove(buf, buf + 1, len - 1); len -= 2;
+		}
+		if(buf[0] == '~' && (buf[1] == '/' || buf[1] == 0)) {
+			const char *home = getenv("HOME");
+			if(home && home[0]) {
+				char exp_b[2048];
+				snprintf(exp_b, sizeof(exp_b), "%s%s", home, buf + 1);
+				snprintf(buf, sizeof(buf), "%s", exp_b);
+			}
+		}
+		if(buf[0] && stat(buf, &st_b) == 0) {
+			snprintf(out, sz, "%s", buf);
+			return 1;
+		}
+		if(!semi) break;
+		p = semi + 1;
+	}
+	return 0;
+}
+
+static int eof_ends_with_dot_app(const char *path) {
+	size_t n = path ? strlen(path) : 0;
+	if(n < 4) return 0;
+	return (strcasecmp(path + n - 4, ".app") == 0) ? 1 : 0;
+}
+
+static void eof_launch_external_tool(const char *name, const char *multi, int pass_ogg) {
+	char resolved[1024] = {0}, app_cand[1040] = {0}, ogg_path[1200] = {0}, cmd[2600];
+	struct stat st_b;
+	if(!eof_resolve_first_path(multi, resolved, sizeof(resolved))) {
+		allegro_message("%s not found in configured paths:\n%s", name, multi ? multi : "");
+		return;
+	}
+	if(!eof_ends_with_dot_app(resolved)) {
+		snprintf(app_cand, sizeof(app_cand), "%s.app", resolved);
+		if(stat(app_cand, &st_b) == 0 && S_ISDIR(st_b.st_mode)) {
+			snprintf(resolved, sizeof(resolved), "%s", app_cand);
+		}
+	}
+	if(pass_ogg) eof_resolve_song_ogg(ogg_path, sizeof(ogg_path));
+	int has_ogg = (ogg_path[0] && stat(ogg_path, &st_b) == 0 && S_ISREG(st_b.st_mode)) ? 1 : 0;
+	if(eof_ends_with_dot_app(resolved)) {
+		if(has_ogg) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\"", resolved, ogg_path);
+		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", resolved);
+	} else {
+		if(has_ogg) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" &", resolved, ogg_path);
+		else snprintf(cmd, sizeof(cmd), "\"%s\" &", resolved);
+	}
 	(void)system(cmd);
-#else
-	snprintf(app, sizeof(app), "%s", eof_ultrastar_creator_path);
-	if(stat(app, &st_buf) != 0 && stat("/Applications/Rocksmith/UltraStar-Creator.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/Rocksmith/UltraStar-Creator.app");
-	else if(stat(app, &st_buf) != 0 && stat("/Applications/UltraStar-Creator.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/UltraStar-Creator.app");
-	if(stat(app, &st_buf) != 0) { allegro_message("UltraStar-Creator.app not found at:\n%s\nSet ultrastar_creator_path in eof.cfg.", app); return D_O_K; }
-	if(has_ogg)
-		snprintf(cmd, sizeof(cmd), "printf '%%s' \"%s\" | pbcopy && open -a \"%s\"", ogg_path, app);
-	else
-		snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app);
+}
+
+static const char *eof_eapps_list_multi[6];
+static const char *eof_eapps_list_names[6] = {
+	"UltraStar-Creator", "StemRoller", "DLCBuilder", "Audacity", "TuxGuitar", "psarc2feedpak"
+};
+static char eof_eapps_row_text[6][260];
+
+static int eof_eapp_launch_0(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[0], eof_eapps_list_multi[0], 1); return D_O_K; }
+static int eof_eapp_launch_1(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[1], eof_eapps_list_multi[1], 1); return D_O_K; }
+static int eof_eapp_launch_2(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[2], eof_eapps_list_multi[2], 0); return D_O_K; }
+static int eof_eapp_launch_3(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[3], eof_eapps_list_multi[3], 0); return D_O_K; }
+static int eof_eapp_launch_4(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[4], eof_eapps_list_multi[4], 0); return D_O_K; }
+static int eof_eapp_launch_5(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[5], eof_eapps_list_multi[5], 0); return D_O_K; }
+
+static int eof_chk_open_stemroller_btn(DIALOG *d) {
+	(void)d; char app[1024] = {0}, ogg_path[1200] = {0}, cmd[2600];
+	struct stat st_buf;
+	if(!eof_resolve_first_path(eof_extapp_stemroller, app, sizeof(app))) {
+		snprintf(app, sizeof(app), "%s", eof_stemroller_path);
+		if(stat(app, &st_buf) != 0) {
+			if(stat("/Applications/Rocksmith/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/Rocksmith/StemRoller.app");
+			else if(stat("/Applications/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/StemRoller.app");
+		}
+	}
+	if(!app[0] || stat(app, &st_buf) != 0) {
+		allegro_message("StemRoller.app not found.\nSet StemRoller under [paths] in eof.cfg.");
+		return D_O_K;
+	}
+	eof_resolve_song_ogg(ogg_path, sizeof(ogg_path));
+	if(eof_ends_with_dot_app(app)) {
+		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "open -a \"%s\" \"%s\"", app, ogg_path);
+		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app);
+	} else {
+		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "\"\"%s\" \"%s\" &", app, ogg_path);
+		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", app);
+	}
 	(void)system(cmd);
-#endif
-	if(has_ogg)
-		allegro_message("UltraStar Creator launched.\nAudio path copied to clipboard (Cmd+Shift+G -> Cmd+V in Open dialog):\n%s", ogg_path);
-	else
-		allegro_message("UltraStar Creator launched.");
 	eof_chk_evaluate_all(); return D_REDRAW;
 }
-static int eof_chk_refresh_btn(DIALOG *d) { (void)d; eof_chk_evaluate_all(); return D_REDRAW; }
-int eof_menu_rocksmith_export_checklist(void) {
-	DIALOG dlg[19]; int i, ret; eof_chk_evaluate_all(); memset(dlg, 0, sizeof(dlg));
-	dlg[0] = (DIALOG){ eof_window_proc, 0, 0, 740, 344, 0, 0, 0, 0, 0, 0, "Rocksmith Export Quality Checklist (1/10 - 10/10)", NULL, NULL };
-	for(i = 0; i < 10; i++) {
-		int y = 34 + i * 24, w = (i == 8 || i == 9) ? 548 : 716;
-		dlg[1 + i] = (DIALOG){ eof_chk_draw_line_proc, 12, y, w, 20, 0, 0, 0, 0, i, 0, chk_lines[i], NULL, NULL };
+
+static int eof_chk_open_ultrastar_btn(DIALOG *d) {
+	(void)d; char app[1024] = {0}, ogg_path[1200] = {0}, cmd[2600];
+	struct stat st_buf;
+	if(!eof_resolve_first_path(eof_extapp_ultrastar, app, sizeof(app))) {
+		snprintf(app, sizeof(app), "%s", eof_ultrastar_creator_path);
+		if(stat(app, &st_buf) != 0 && stat("/Applications/Rocksmith/UltraStar-Creator.app", &st_buf) == 0)
+			snprintf(app, sizeof(app), "/Applications/Rocksmith/UltraStar-Creator.app");
+		else if(stat(app, &st_buf) != 0 && stat("/Applications/UltraStar-Creator.app", &st_buf) == 0)
+			snprintf(app, sizeof(app), "/Applications/UltraStar-Creator.app");
 	}
-	dlg[11] = (DIALOG){ d_agup_push_proc, 566, 34 + 8 * 24, 114, 20, 0, 0, 0, 0, 0, 0, "Copy Remote", NULL, (void *)eof_chk_copy_remote_btn };
-	dlg[12] = (DIALOG){ eof_cdlc_status_proc, 686, 34 + 8 * 24, 42, 20, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL };
-	dlg[13] = (DIALOG){ d_agup_push_proc, 566, 34 + 9 * 24, 80, 20, 0, 0, 0, 0, 0, 0, "StemRoller", NULL, (void *)eof_chk_open_stemroller_btn };
-	dlg[15] = (DIALOG){ d_agup_push_proc, 648, 34 + 9 * 24, 80, 20, 0, 0, 0, 0, 0, 0, "UltraStar", NULL, (void *)eof_chk_open_ultrastar_btn };
-	dlg[14] = (DIALOG){ d_agup_push_proc, 12, 296, 110, 26, 0, 0, 0, 0, 0, 0, "Refresh", NULL, (void *)eof_chk_refresh_btn };
-	dlg[16] = (DIALOG){ d_agup_button_proc, 450, 296, 175, 26, 0, 0, 13, D_EXIT, 0, 0, "Export & Save Now", NULL, NULL };
-	dlg[17] = (DIALOG){ d_agup_button_proc, 636, 296, 90, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
-	dlg[18] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
-	centre_dialog(dlg); ret = eof_popup_dialog(dlg, 16);
-	if(ret == 16) return eof_menu_file_save();
+	if(!app[0] || stat(app, &st_buf) != 0) {
+		allegro_message("UltraStar-Creator.app not found.\nSet UltraStar-Creator under [paths] in eof.cfg.");
+		return D_O_K;
+	}
+	eof_resolve_song_ogg(ogg_path, sizeof(ogg_path));
+	if(eof_ends_with_dot_app(app)) {
+		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\"", app, ogg_path);
+		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app);
+	} else {
+		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" &", app, ogg_path);
+		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", app);
+	}
+	(void)system(cmd);
+	eof_chk_evaluate_all(); return D_REDRAW;
+}
+
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:30 CET]
+int eof_chk_open_eapps_btn(DIALOG *d) {
+	(void)d;
+	DIALOG edlg[15]; int i;
+	const char *multis[6] = {
+		eof_extapp_ultrastar, eof_extapp_stemroller, eof_extapp_dlcbuilder,
+		eof_extapp_audacity, eof_extapp_tuxguitar, eof_extapp_psarc2feedpak
+	};
+	int (*handlers[6])(DIALOG *) = {
+		eof_eapp_launch_0, eof_eapp_launch_1, eof_eapp_launch_2,
+		eof_eapp_launch_3, eof_eapp_launch_4, eof_eapp_launch_5
+	};
+	memset(edlg, 0, sizeof(edlg));
+	edlg[0] = (DIALOG){ eof_window_proc, 0, 0, 760, 260, 0, 0, 0, 0, 0, 0, "External Apps (E-APPs)", NULL, NULL };
+	for(i = 0; i < 6; i++) {
+		char found[512] = {0};
+		eof_eapps_list_multi[i] = multis[i];
+		int ok = eof_resolve_first_path(multis[i], found, sizeof(found));
+		snprintf(eof_eapps_row_text[i], sizeof(eof_eapps_row_text[i]), "%s: %s", eof_eapps_list_names[i], ok ? found : "[not found]");
+		int y = 36 + i * 28;
+		edlg[1 + i * 2] = (DIALOG){ d_agup_text_proc, 14, y + 4, 620, 18, 0, 0, 0, 0, 0, 0, eof_eapps_row_text[i], NULL, NULL };
+		edlg[2 + i * 2] = (DIALOG){ d_agup_push_proc, 644, y, 96, 22, 0, 0, 0, 0, 0, 0, "Open", NULL, (void *)handlers[i] };
+	}
+	edlg[13] = (DIALOG){ d_agup_button_proc, 644, 214, 96, 26, 0, 0, 27, D_EXIT, 0, 0, "Close", NULL, NULL };
+	edlg[14] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	centre_dialog(edlg);
+	eof_popup_dialog(edlg, 13);
+	return D_REDRAW;
+}
+// [END Gemini4Hydrogen&catara | 2026-12-13 21:30 CET]
+
+static int eof_chk_refresh_btn(DIALOG *d) { (void)d; eof_chk_evaluate_all(); return D_REDRAW; }
+
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:40 CET]
+static void eof_launch_dlcbuilder_tool(void) {
+	eof_launch_external_tool("DLCBuilder", eof_extapp_dlcbuilder, 0);
+}
+// [END Gemini4Hydrogen&catara | 2026-12-13 21:40 CET]
+
+static int eof_chk_open_dlcbuilder_btn(DIALOG *d) {
+	(void)d;
+	eof_launch_dlcbuilder_tool();
 	return D_O_K;
 }
+
+static int eof_chk_open_latest_txt_btn(DIALOG *d) {
+	(void)d;
+	char sdir[1024] = {0}, newest_path[1400] = {0}, cand[1400], cmd[1600];
+	DIR *dirp; struct dirent *ent; struct stat st_b;
+	time_t newest_mtime = 0; int found = 0;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) { allegro_message("No active song project folder found."); return D_O_K; }
+	dirp = opendir(sdir);
+	if(!dirp) { allegro_message("Cannot open project folder:\n%s", sdir); return D_O_K; }
+	while((ent = readdir(dirp)) != NULL) {
+		size_t nlen = strlen(ent->d_name);
+		if(nlen < 5 || strcasecmp(ent->d_name + nlen - 4, ".txt") != 0) continue;
+		snprintf(cand, sizeof(cand), "%s/%s", sdir, ent->d_name);
+		if(stat(cand, &st_b) == 0 && S_ISREG(st_b.st_mode)) {
+			if(!found || st_b.st_mtime >= newest_mtime) {
+				newest_mtime = st_b.st_mtime;
+				snprintf(newest_path, sizeof(newest_path), "%s", cand);
+				found = 1;
+			}
+		}
+	}
+	closedir(dirp);
+	if(!found) { allegro_message("No .txt file found in project folder:\n%s", sdir); return D_O_K; }
+	snprintf(cmd, sizeof(cmd), "open \"%s\"", newest_path);
+	(void)system(cmd);
+	return D_O_K;
+}
+
+static int eof_chk_open_multitrack_dir_btn(DIALOG *d) {
+	(void)d;
+	char sdir[1024] = {0}, gdir[1200] = {0}, target[1200] = {0}, cmd[1400];
+	struct stat st_b;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) { allegro_message("No active song project folder found."); return D_O_K; }
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	if(stat(gdir, &st_b) == 0 && S_ISDIR(st_b.st_mode)) snprintf(target, sizeof(target), "%s", gdir);
+	else snprintf(target, sizeof(target), "%s", sdir);
+	snprintf(cmd, sizeof(cmd), "open \"%s\"", target);
+	(void)system(cmd);
+	return D_O_K;
+}
+
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 22:20 CET] Multi-row Export Complete XML summary dialog & DLCBuilder launch
+#define EOF_EXPORT_XML_MAX_ROWS 32
+
+static void eof_collect_xml_rows(const char *base, const char *prefix, int *xml_cnt, char rows[][260], int max_rows) {
+	DIR *dirp; struct dirent *ent; struct stat st_b;
+	if(!base || !base[0] || !xml_cnt || !rows || max_rows <= 0) return;
+	dirp = opendir(base);
+	if(!dirp) return;
+	while((ent = readdir(dirp)) != NULL) {
+		size_t nlen = strlen(ent->d_name);
+		if(nlen < 5 || strcasecmp(ent->d_name + nlen - 4, ".xml") != 0) continue;
+		char full[1800];
+		snprintf(full, sizeof(full), "%s/%s", base, ent->d_name);
+		if(stat(full, &st_b) == 0 && S_ISREG(st_b.st_mode)) {
+			if(*xml_cnt < max_rows) {
+				if(prefix && prefix[0]) snprintf(rows[*xml_cnt], 260, "%s/%s", prefix, ent->d_name);
+				else snprintf(rows[*xml_cnt], 260, "%s", ent->d_name);
+			}
+			(*xml_cnt)++;
+		}
+	}
+	closedir(dirp);
+}
+
+static void eof_show_export_xml_summary_and_dlcbuilder(int launch_dlcbuilder) {
+	char sdir[1024] = {0};
+	char xml_rows[EOF_EXPORT_XML_MAX_ROWS][260];
+	char header_txt[1100] = {0};
+	char overflow_txt[160] = {0};
+	DIR *dirp; struct dirent *ent; struct stat st_b;
+	int xml_cnt = 0, shown_cnt, extra_cnt = 0, i, dlg_idx = 0;
+	DIALOG sum_dlg[EOF_EXPORT_XML_MAX_ROWS + 6];
+
+	memset(xml_rows, 0, sizeof(xml_rows));
+	memset(sum_dlg, 0, sizeof(sum_dlg));
+
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0] && eof_filename[0]) {
+		const char *slash = strrchr(eof_filename, '/');
+		if(slash) {
+			size_t n = (size_t)(slash - eof_filename);
+			if(n >= sizeof(sdir)) n = sizeof(sdir) - 1;
+			memcpy(sdir, eof_filename, n);
+			sdir[n] = 0;
+		}
+	}
+	if(sdir[0]) {
+		eof_collect_xml_rows(sdir, NULL, &xml_cnt, xml_rows, EOF_EXPORT_XML_MAX_ROWS);
+		dirp = opendir(sdir);
+		if(dirp) {
+			while((ent = readdir(dirp)) != NULL) {
+				if(strcmp(ent->d_name, ".") == 0 || strcmp(ent->d_name, "..") == 0) continue;
+				char sub[1500];
+				snprintf(sub, sizeof(sub), "%s/%s", sdir, ent->d_name);
+				if(stat(sub, &st_b) == 0 && S_ISDIR(st_b.st_mode)) {
+					eof_collect_xml_rows(sub, ent->d_name, &xml_cnt, xml_rows, EOF_EXPORT_XML_MAX_ROWS);
+				}
+			}
+			closedir(dirp);
+		}
+	}
+
+	shown_cnt = (xml_cnt > EOF_EXPORT_XML_MAX_ROWS) ? EOF_EXPORT_XML_MAX_ROWS : xml_cnt;
+	if(xml_cnt > EOF_EXPORT_XML_MAX_ROWS) {
+		extra_cnt = xml_cnt - EOF_EXPORT_XML_MAX_ROWS;
+		snprintf(overflow_txt, sizeof(overflow_txt), "... and %d more .xml file(s)", extra_cnt);
+	}
+
+	if(xml_cnt > 0) {
+		snprintf(header_txt, sizeof(header_txt), "Rocksmith XMLs (%d) in %s", xml_cnt, sdir[0] ? sdir : "(unknown folder)");
+	} else {
+		snprintf(header_txt, sizeof(header_txt), "No .xml files found in %s", sdir[0] ? sdir : "(unknown folder)");
+	}
+
+	int content_lines = (shown_cnt > 0 ? shown_cnt : 1) + (extra_cnt > 0 ? 1 : 0);
+	int win_h = 104 + content_lines * 20;
+	int win_w = 720;
+
+	sum_dlg[dlg_idx++] = (DIALOG){ eof_window_proc, 0, 0, win_w, win_h, 0, 0, 0, 0, 0, 0, "Export Complete", NULL, NULL };
+	sum_dlg[dlg_idx++] = (DIALOG){ d_agup_text_proc, 16, 34, win_w - 32, 18, 0, 0, 0, 0, 0, 0, header_txt, NULL, NULL };
+
+	int y = 56;
+	if(shown_cnt > 0) {
+		for(i = 0; i < shown_cnt; i++) {
+			sum_dlg[dlg_idx++] = (DIALOG){ d_agup_text_proc, 24, y, win_w - 48, 18, 0, 0, 0, 0, 0, 0, xml_rows[i], NULL, NULL };
+			y += 20;
+		}
+		if(extra_cnt > 0) {
+			sum_dlg[dlg_idx++] = (DIALOG){ d_agup_text_proc, 24, y, win_w - 48, 18, 0, 0, 0, 0, 0, 0, overflow_txt, NULL, NULL };
+			y += 20;
+		}
+	} else {
+		sum_dlg[dlg_idx++] = (DIALOG){ d_agup_text_proc, 24, y, win_w - 48, 18, 0, 0, 0, 0, 0, 0, "(none)", NULL, NULL };
+		y += 20;
+	}
+
+	int ok_idx = dlg_idx;
+	sum_dlg[dlg_idx++] = (DIALOG){ d_agup_button_proc, (win_w - 100) / 2, win_h - 36, 100, 24, 0, 0, 13, D_EXIT, 0, 0, "&OK", NULL, NULL };
+	sum_dlg[dlg_idx] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+
+	centre_dialog(sum_dlg);
+	(void)eof_popup_dialog(sum_dlg, ok_idx);
+
+	if(launch_dlcbuilder) eof_launch_dlcbuilder_tool();
+}
+// [END Gemini4Hydrogen&catara | 2026-12-13 22:20 CET]
+
+int eof_menu_rocksmith_export_checklist(void) {
+	DIALOG dlg[23]; int i, ret, open_dlc_after = 1;
+	eof_chk_evaluate_all(); memset(dlg, 0, sizeof(dlg));
+	dlg[0] = (DIALOG){ eof_window_proc, 0, 0, 760, 360, 0, 0, 0, 0, 0, 0, "Rocksmith Export Quality Checklist (1/10 - 10/10)", NULL, NULL };
+	for(i = 0; i < 10; i++) {
+		int y = 34 + i * 24, w = (i == 4 || i == 8 || i == 9) ? 520 : 736;
+		dlg[1 + i] = (DIALOG){ eof_chk_draw_line_proc, 12, y, w, 20, 0, 0, 0, 0, i, 0, chk_lines[i], NULL, NULL };
+	}
+	dlg[11] = (DIALOG){ d_agup_push_proc, 538, 34 + 8 * 24, 140, 20, 0, 0, 0, 0, 0, 0, "Copy Remote", NULL, (void *)eof_chk_copy_remote_btn };
+	dlg[12] = (DIALOG){ eof_cdlc_status_proc, 684, 34 + 8 * 24, 64, 20, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL };
+	dlg[13] = (DIALOG){ d_agup_push_proc, 538, 34 + 9 * 24, 98, 20, 0, 0, 0, 0, 0, 0, "StemRoller", NULL, (void *)eof_chk_open_stemroller_btn };
+	dlg[14] = (DIALOG){ d_agup_push_proc, 642, 34 + 9 * 24, 106, 20, 0, 0, 0, 0, 0, 0, "Stem Dir", NULL, (void *)eof_chk_open_multitrack_dir_btn };
+	dlg[15] = (DIALOG){ d_agup_push_proc, 538, 34 + 4 * 24, 98, 20, 0, 0, 0, 0, 0, 0, "UltraStar", NULL, (void *)eof_chk_open_ultrastar_btn };
+	dlg[16] = (DIALOG){ d_agup_push_proc, 642, 34 + 4 * 24, 106, 20, 0, 0, 0, 0, 0, 0, "Latest .txt", NULL, (void *)eof_chk_open_latest_txt_btn };
+	dlg[17] = (DIALOG){ d_agup_push_proc, 12, 282, 96, 24, 0, 0, 0, 0, 0, 0, "Refresh", NULL, (void *)eof_chk_refresh_btn };
+	dlg[18] = (DIALOG){ d_agup_push_proc, 116, 282, 108, 24, 0, 0, 0, 0, 0, 0, "DLCBuilder", NULL, (void *)eof_chk_open_dlcbuilder_btn };
+	dlg[19] = (DIALOG){ d_agup_check_proc, 234, 313, 220, 24, 0, 0, 0, D_SELECTED, 0, 0, "Open DLCBuilder after export", NULL, NULL };
+	dlg[20] = (DIALOG){ d_agup_button_proc, 460, 312, 180, 26, 0, 0, 13, D_EXIT, 0, 0, "Export & Save Now", NULL, NULL };
+	dlg[21] = (DIALOG){ d_agup_button_proc, 648, 312, 100, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
+	dlg[22] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	centre_dialog(dlg);
+	ret = eof_popup_dialog(dlg, 20);
+	open_dlc_after = (dlg[19].flags & D_SELECTED) ? 1 : 0;
+	if(ret == 20) {
+		int save_rc = eof_menu_file_save();
+		eof_show_export_xml_summary_and_dlcbuilder(open_dlc_after);
+		return save_rc;
+	}
+	return D_O_K;
+}
+// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
+// [END Gemini4Hydrogen&catara | 2026-12-13 21:16 CET]
 // [END Gemini4Hydrogen&catara | 2026-11-30 18:08 CET]
 
 int eof_menu_cdlc_metadata(DIALOG *d) {
