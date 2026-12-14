@@ -245,6 +245,7 @@ DEBUG_DUMP_LYRICS();
 	return 1;	 		//Return finished EOF lyric structure
 }
 
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-14 10:35 CET] Normalize smart quotes/apostrophes & German/French UTF-8 lyrics
 static void eof_sanitize_utf8_lyrics(char *str)
 {
 	unsigned char *src;
@@ -272,6 +273,7 @@ static void eof_sanitize_utf8_lyrics(char *str)
 				case 0x98: /* Left single quote */
 				case 0x99: /* Right single quote / smart apostrophe */
 				case 0x9A: /* Single low-9 quote */
+				case 0x9B: /* Single high-reversed-9 quote */
 					*dst++ = '\'';
 					src += 3;
 					continue;
@@ -294,16 +296,41 @@ static void eof_sanitize_utf8_lyrics(char *str)
 					continue;
 			}
 		}
-		/* 2-byte UTF-8 NBSP (C2 A0) */
+		/* Latin Capital Letter Sharp S (U+1E9E = E1 BA 9E) -> SS */
+		else if(src[0] == 0xE1 && src[1] == 0xBA && src[2] == 0x9E)
+		{
+			*dst++ = 'S';
+			*dst++ = 'S';
+			src += 3;
+			continue;
+		}
+		/* 2-byte Latin Extended-A ligatures/diaeresis (C5 92/93/B8) */
+		else if(src[0] == 0xC5 && src[1] != '\0')
+		{
+			if(src[1] == 0x92) { *dst++ = 'O'; *dst++ = 'E'; src += 2; continue; } /* Œ */
+			if(src[1] == 0x93) { *dst++ = 'o'; *dst++ = 'e'; src += 2; continue; } /* œ */
+			if(src[1] == 0xB8) { *dst++ = 'Y'; src += 2; continue; }                /* Ÿ */
+		}
+		/* 2-byte UTF-8 NBSP (C2 A0) & acute accent (C2 B4 -> ') */
 		else if(src[0] == 0xC2 && src[1] == 0xA0)
 		{
 			*dst++ = ' ';
 			src += 2;
 			continue;
 		}
-		/* 2-byte UTF-8 Latin-1 Supplement (C3 XX) for Rocksmith XML compatibility */
+		else if(src[0] == 0xC2 && src[1] == 0xB4)
+		{
+			*dst++ = '\'';
+			src += 2;
+			continue;
+		}
+		/* 2-byte UTF-8 Latin-1 Supplement (C3 XX) */
 		else if(src[0] == 0xC3 && src[1] != '\0')
 		{
+			if(src[1] == 0x86) { *dst++ = 'A'; *dst++ = 'E'; src += 2; continue; } /* Æ */
+			if(src[1] == 0xA6) { *dst++ = 'a'; *dst++ = 'e'; src += 2; continue; } /* æ */
+			if(src[1] == 0x9F) { *dst++ = 's'; *dst++ = 's'; src += 2; continue; } /* ß */
+
 			char rep = 0;
 			switch(src[1])
 			{
@@ -311,10 +338,12 @@ static void eof_sanitize_utf8_lyrics(char *str)
 				case 0x87: rep = 'C'; break;
 				case 0x88: case 0x89: case 0x8A: case 0x8B: rep = 'E'; break;
 				case 0x8C: case 0x8D: case 0x8E: case 0x8F: rep = 'I'; break;
+				case 0x90: rep = 'D'; break;
 				case 0x91: rep = 'N'; break;
 				case 0x92: case 0x93: case 0x94: case 0x95: case 0x96: case 0x98: rep = 'O'; break;
 				case 0x99: case 0x9A: case 0x9B: case 0x9C: rep = 'U'; break;
 				case 0x9D: rep = 'Y'; break;
+				case 0x9E: rep = 'T'; break;
 				case 0xA0: case 0xA1: case 0xA2: case 0xA3: case 0xA4: case 0xA5: rep = 'a'; break;
 				case 0xA7: rep = 'c'; break;
 				case 0xA8: case 0xA9: case 0xAA: case 0xAB: rep = 'e'; break;
@@ -323,6 +352,7 @@ static void eof_sanitize_utf8_lyrics(char *str)
 				case 0xB2: case 0xB3: case 0xB4: case 0xB5: case 0xB6: case 0xB8: rep = 'o'; break;
 				case 0xB9: case 0xBA: case 0xBB: case 0xBC: rep = 'u'; break;
 				case 0xBD: case 0xBF: rep = 'y'; break;
+				case 0xBE: rep = 't'; break;
 			}
 			if(rep)
 			{
@@ -335,6 +365,7 @@ static void eof_sanitize_utf8_lyrics(char *str)
 	}
 	*dst = '\0';
 }
+// [END Gemini4Hydrogen&catara | 2026-12-14 10:35 CET]
 
 int EOF_TRANSFER_FROM_LC(EOF_VOCAL_TRACK * tp, unsigned dest_set, struct _LYRICSSTRUCT_ * lp)
 {

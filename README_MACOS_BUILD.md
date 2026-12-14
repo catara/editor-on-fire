@@ -294,3 +294,8 @@ open ~/Desktop/EOF-XQuartz.app
 - Updated `BasedOn_GP` auto-detection to fall back to `.gp` when `.gp5` is absent, pick up newly added unique-size files, and replace the `Paste` button with an `Add GP` file browser button that appends `;`-separated paths.
 | `v0.1.131.20261214-0314` | 2026-12-14 03:14 | macOS Cocoa arm64 | ../README.md,../bin/clone_hero.panel.txt,../bin/rockband.panel.txt,beat.h,event.c,notes.c,utility.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
 | `v0.1.132.20261214-0315` | 2026-12-14 03:15 | macOS Cocoa arm64 | ../README.md,../README_MACOS_BUILD.md,../bin/clone_hero.panel.txt,../bin/rockband.panel.txt,beat.h,event.c,menu/help.c,notes.c,utility.c,../apply_ultrastar_pbcopy.sh,../apply_utf8_lyric_fix.sh,../build.sh |
+
+
+### UTF-8 Lyric Sanitization & German/French Normalization (2026-12-14)
+- Updated `eof_sanitize_utf8_lyrics()` in `src/lc_import.c` to normalize curly apostrophes/quotes (`’`, `‘`, `‚`, `‛`, `´` -> `'`; `“`/`”`/`„` -> `"`), dashes (`–`/`—` -> `-`), ellipsis (`…` -> `...`), and non-breaking spaces (`C2 A0` -> `' '`).
+- Added normalization for German sharp S (`ß` -> `ss`, `ẞ` -> `SS`), ligatures (`æ`/`Æ` -> `ae`/`AE`, `œ`/`Œ` -> `oe`/`OE`, `Ÿ` -> `Y`), and German/French accented letters (`ä/ö/ü/Ä/Ö/Ü`, `à/â/é/è/ê/ë/î/ï/ô/ù/û/ÿ/ç`) during lyric import.
