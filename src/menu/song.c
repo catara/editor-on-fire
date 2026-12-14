@@ -1202,7 +1202,9 @@ int eof_menu_rocksmith_export_checklist(void) {
 	open_dlc_after = (dlg[19].flags & D_SELECTED) ? 1 : 0;
 	if(ret == 20) {
 		int save_rc = eof_menu_file_save();
-		eof_show_export_xml_summary_and_dlcbuilder(open_dlc_after);
+		if(save_rc == 0) {
+			eof_show_export_xml_summary_and_dlcbuilder(open_dlc_after);
+		}
 		return save_rc;
 	}
 	return D_O_K;
