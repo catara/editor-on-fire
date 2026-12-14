@@ -302,6 +302,7 @@ static void eof_sanitize_utf8_lyrics(char *str)
 				case 0x99: /* Right single quote / smart apostrophe */
 				case 0x9A: /* Single low-9 quote */
 				case 0x9B: /* Single high-reversed-9 quote */
+				case 0xB2: /* Prime (U+2032 -> ') */
 					*dst++ = '\'';
 					src += 3;
 					continue;

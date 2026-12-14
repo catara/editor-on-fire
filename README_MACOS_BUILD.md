@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.138.20261214-1137` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.139.20261214-1149` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -310,3 +310,4 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.136.20261214-1101` | 2026-12-14 11:01 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,lc_import.c,menu/file.c,menu/help.c |
 | `v0.1.137.20261214-1119` | 2026-12-14 11:19 | macOS Cocoa arm64 | menu/song.c |
 | `v0.1.138.20261214-1137` | 2026-12-14 11:37 | macOS Cocoa arm64 | lc_import.c |
+| `v0.1.139.20261214-1149` | 2026-12-14 11:49 | macOS Cocoa arm64 | lc_import.c |
