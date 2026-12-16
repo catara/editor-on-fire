@@ -427,6 +427,9 @@ extern int         eof_gp_import_truncate_short_notes;
 extern int         eof_gp_import_truncate_short_chords;
 extern int         eof_gp_import_replaces_track;
 extern int         eof_gp_import_nat_harmonics_only;
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
+extern int         eof_gp_import_use_track_names;
+// [END Gemini4Hydrogen&catara | 2026-12-16]
 extern int         eof_min_note_length;
 extern int         eof_enforce_chord_density;
 extern int         eof_rebuild_arpeggio_base_chords;

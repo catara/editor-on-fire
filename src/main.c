@@ -195,7 +195,10 @@ int         eof_gp_import_preference_1 = 0;		//If nonzero during GP import, beat
 int         eof_gp_import_truncate_short_notes = 1;	//If nonzero during GP import, single notes shorter than one quarter note are set to the minimum length of 1ms
 int         eof_gp_import_truncate_short_chords = 0;	//If nonzero during GP import, chords shorter than one quarter note are set to the minimum length of 1ms
 int         eof_gp_import_replaces_track = 1;	//If nonzero during GP import, the imported track replaces the active track instead of just the active track difficulty
-int         eof_gp_import_nat_harmonics_only = 0;	//If nonzero during GP import, only natural harmonics are imported as notes with harmonic status
+int         eof_gp_import_nat_harmonics_only = 0;
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
+int         eof_gp_import_use_track_names = 1;	//If nonzero during GP import, apply GP track names to imported tracks
+// [END Gemini4Hydrogen&catara | 2026-12-16]	//If nonzero during GP import, only natural harmonics are imported as notes with harmonic status
 int         eof_min_note_length = 0;			//Specifies the user-configured minimum length for legacy guitar/bass notes (for making Guitar Hero customs, is set to 0 if undefined)
 int         eof_enforce_chord_density = 0;		//Specifies whether repeated chords that are separated by a rest automatically have crazy status applied to force RS export as low density chords
 int         eof_rebuild_arpeggio_base_chords = 0;		//Specifies whether pro guitar track fixup logic will forcibly delete and recreate the base chord at the beginning of each arpeggio/handshape

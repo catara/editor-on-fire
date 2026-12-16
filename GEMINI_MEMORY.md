@@ -1,0 +1,37 @@
+# Gemini Project Memory — Editor on Fire (macOS / Rocksmith Workflow)
+
+## 1. Repository & Build Context
+- **Fork:** `catara/editor-on-fire` (native Apple Silicon `arm64` Cocoa/Aqua build `EOF-Cocoa.app` + Rocksmith toolbar & 10-point Export checklist).
+- **Source & Build Scripts:** C sources live in `src/`; macOS build scripts are `./build_eof_cocoa.sh` and `./build_eof_xquartz.sh`; build notes are in `README_MACOS_BUILD.md`.
+- **External Tools:** `DLCBuilder.app` lives at `/Users/ladmin/Rocksmith2014.NET/artifacts/osx-arm64/DLCBuilder.app` (binary: `Contents/MacOS/DLCBuilder`).
+
+## 2. Shell & Code-Pasting Rules (CRITICAL)
+- **Never paste raw C code into `zsh`:** Pasting C declarations/expressions (`char buf[PATH_MAX];`, `*ptr`, `=`, `snprintf(...)`) into `zsh` causes globbing and syntax errors (`no matches found`, `= not found`, `bad pattern`).
+- **Always apply C edits via files or Python/heredoc scripts:** When modifying `.c` files from Terminal, use an editor, `git apply`, or a quoted `python3 - << 'EOF'` script—never raw C in `zsh`.
+- **File Extensions:** Watch out for double extensions such as `.rs2dlc.rs2dlc` when resolving project files.
+
+## 3. Character Encoding / Unicode Conventions
+- **EOF C UI & Allegro/Cocoa Text:** Keep C string literals and UI labels compatible with EOF's bitmap/font rendering (prefer plain ASCII or verified glyphs used by existing toolbar/dialog strings unless UTF-8 rendering is confirmed in that widget).
+
+## 4. Files Modified & Maintained in This Workflow
+- `GEMINI_MEMORY.md` — Persistent context & lessons learned for new Gemini chat threads.
+- *(Add modified `src/*.c` / `src/*.h` files here as we update them, e.g., Rocksmith Export / `DLCBuilder` launcher).*
+
+## 5. Current Active Task
+- Update EOF's `DLCBuilder` launch logic so it scans the current project folder for the newest `*.rs2dlc` file by modification time (`mtime`), avoids `.rs2dlc.rs2dlc` mismatches, and passes it to `DLCBuilder` (falling back to launching `DLCBuilder.app` empty if none exists).
+
+## Confirmed .rs2dlc Path Behavior
+- Project files in EOF folders may use `.rs2dlc.rs2dlc` (e.g., `Pascow-Featuring-SamKat_Big-Pump-Goes-My-Heart.rs2dlc.rs2dlc`) inside iCloud-synced `Desktop` folders.
+- `find "$PROJECT_DIR" -maxdepth 1 -name "*.rs2dlc"` with `stat -f "%m %N"` and `sort -nr` reliably finds the latest file when filtering out `.rs2dlc.rs2dlc` is not used.
+- `src/menu/song.c` — Rocksmith export checklist, XML summary dialog, and `DLCBuilder` launch handling.
+- Updated `eof_launch_dlcbuilder_tool()` and added `eof_resolve_latest_rs2dlc()` in `src/menu/song.c` (2026-12-14) to pass the newest `*.rs2dlc` file (including `*.rs2dlc.rs2dlc`) from the active project folder when opening `DLCBuilder`.
+- Updated `eof_launch_external_tool()` in `src/menu/song.c` (2026-12-14) so launching `DLCBuilder` from External Apps (E-APPs) also resolves and passes the latest `*.rs2dlc` file from the song folder.
+- Placed `eof_resolve_latest_rs2dlc()` above its callers in `src/menu/song.c` (2026-12-14) to fix the implicit non-`static` declaration compile error.
+
+## DLCBuilder .rs2dlc & E-APPs Update (2026-12-14)
+- Logged `eof_resolve_latest_rs2dlc()` and `DLCBuilder` `.rs2dlc` auto-open across both export/checklist and External Apps (`E-APPs`) in `README_MACOS_BUILD.md`.
+- Note: Keep new `// [BEGIN ...]` / `// [END ...]` blocks cleanly paired and non-overlapping when editing `src/menu/song.c`.
+
+## GP Import Uses GP Track Names (2026-12-16)
+- Added `eof_gp_import_use_track_names` preference with `eof.cfg` persistence, Import/Export preferences checkbox, and GP track name application in `src/gp_import.c`, wrapped in `// [BEGIN Gemini4Hydrogen&catara | 2026-12-16]` / `// [END Gemini4Hydrogen&catara | 2026-12-16]` markers and logged in `README_MACOS_BUILD.md`.
+- Updated `src/gp_import.c` (2026-12-16) so `eof_gp_import_use_track_names` also sets `altname` and `EOF_TRACK_FLAG_ALT_NAME` on destination tracks.

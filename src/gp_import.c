@@ -4763,7 +4763,19 @@ struct eof_guitar_pro_struct *eof_load_gp(const char * fn, char *undo_made)
 //Create trill phrases
 	for(ctr = 0; ctr < vars.gp->numtracks; ctr++)
 	{	//For each imported track
-		eof_build_trill_phrases(vars.gp->track[ctr]);	//Add trill phrases to encompass the notes that have the trill flag set
+		eof_build_trill_phrases(vars.gp->track[ctr]);
+		// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
+		if(eof_gp_import_use_track_names && vars.gp->names && vars.gp->names[ctr] && vars.gp->names[ctr][0])
+		{
+			unsigned long dest_track = (ctr == 0) ? eof_selected_track : (eof_selected_track + ctr);
+			if(eof_song && dest_track < EOF_TRACKS_MAX && eof_song->track[dest_track])
+			{
+				(void) snprintf(eof_song->track[dest_track]->name, sizeof(eof_song->track[dest_track]->name), "%s", vars.gp->names[ctr]);
+				(void) snprintf(eof_song->track[dest_track]->altname, sizeof(eof_song->track[dest_track]->altname), "%s", vars.gp->names[ctr]);
+				eof_song->track[dest_track]->flags |= EOF_TRACK_FLAG_ALT_NAME;
+			}
+		}
+		// [END Gemini4Hydrogen&catara | 2026-12-16]
 	}
 
 //Create tremolo phrases

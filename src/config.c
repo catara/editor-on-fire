@@ -280,7 +280,10 @@ void eof_load_config(char * fn)
 	eof_gp_import_truncate_short_notes = get_config_int("preferences", "eof_gp_import_truncate_short_notes", 1);
 	eof_gp_import_truncate_short_chords = get_config_int("preferences", "eof_gp_import_truncate_short_chords", 0);
 	eof_gp_import_replaces_track = get_config_int("preferences", "eof_gp_import_replaces_track", 1);
-	eof_gp_import_replaces_track = get_config_int("preferences", "eof_gp_import_nat_harmonics_only", 0);
+	eof_gp_import_nat_harmonics_only = get_config_int("preferences", "eof_gp_import_nat_harmonics_only", 0);
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
+	eof_gp_import_use_track_names = get_config_int("preferences", "eof_gp_import_use_track_names", 1);
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	eof_render_3d_rs_chords = get_config_int("preferences", "eof_render_3d_rs_chords", 0);
 	eof_render_2d_rs_piano_roll = get_config_int("preferences", "eof_render_2d_rs_piano_roll", 0);
 	eof_disable_backups = get_config_int("preferences", "eof_disable_backups", 0);
@@ -878,6 +881,9 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_gp_import_truncate_short_chords", eof_gp_import_truncate_short_chords);
 	set_config_int("preferences", "eof_gp_import_replaces_track", eof_gp_import_replaces_track);
 	set_config_int("preferences", "eof_gp_import_nat_harmonics_only", eof_gp_import_nat_harmonics_only);
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
+	set_config_int("preferences", "eof_gp_import_use_track_names", eof_gp_import_use_track_names);
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	set_config_int("preferences", "eof_render_3d_rs_chords", eof_render_3d_rs_chords);
 	set_config_int("preferences", "eof_render_2d_rs_piano_roll", eof_render_2d_rs_piano_roll);
 	set_config_int("preferences", "eof_disable_backups", eof_disable_backups);

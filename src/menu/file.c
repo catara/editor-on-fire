@@ -209,6 +209,7 @@ DIALOG eof_settings_dialog[] =
 	{ d_agup_check_proc,     16,  264, 160, 16,  2,   23,  0,    0,      1,   0,   "Center Isolation",NULL, NULL },
 	{ d_agup_button_proc,    16,  292, 68,  28,  2,   23,  '\r', D_EXIT, 0,   0,   "OK",             NULL, NULL },
 	{ d_agup_button_proc,    146, 292, 68,  28,  2,   23,  0,    D_EXIT, 0,   0,   "Cancel",         NULL, NULL },
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 
@@ -327,6 +328,9 @@ DIALOG eof_import_export_preferences_dialog[] =
 	{ d_agup_check_proc, 248, 405, 220, 16,  2,   23,  0,    0,      1,   0,   "Don't write Rocksmith WAV file",NULL, NULL },
 	{ d_agup_check_proc, 248, 420, 220, 16,  2,   23,  0,    0,      1,   0,   "Don't import LLPLUS MIDI content",NULL, NULL },
 	{ d_agup_check_proc, 16,  405, 224, 16,  2,   23,  0,    0,      1,   0,   "Normalize UTF-8 lyrics on import",NULL, NULL },
+		// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
+	{ d_agup_check_proc, 16,  420, 232, 16,  2,   23,  0,    0,      1,   0,   "GP import uses GP track names",NULL, NULL },
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 
@@ -2009,7 +2013,9 @@ int eof_menu_file_import_export_preferences(void)
 	eof_import_export_preferences_dialog[41].flags = eof_gp_import_discard_single_note_fingering ? D_SELECTED : 0;	//GP import discard single note fingering
 	eof_import_export_preferences_dialog[42].flags = eof_disable_rs_wav ? D_SELECTED : 0;					//Don't write Rocksmith WAV file
 	eof_import_export_preferences_dialog[43].flags = eof_disable_llplus_import ? D_SELECTED : 0;
-	eof_import_export_preferences_dialog[44].flags = eof_sanitize_utf8_lyrics_on_import ? D_SELECTED : 0;				//Don't import LLPLUS MIDI content
+	eof_import_export_preferences_dialog[44].flags = eof_sanitize_utf8_lyrics_on_import ? D_SELECTED : 0;
+	eof_import_export_preferences_dialog[45].flags = eof_gp_import_use_track_names ? D_SELECTED : 0;
+	// [END Gemini4Hydrogen&catara | 2026-12-16]				//Don't import LLPLUS MIDI content
 
 	do
 	{	//Run the dialog
@@ -2057,6 +2063,8 @@ int eof_menu_file_import_export_preferences(void)
 			eof_disable_rs_wav = (eof_import_export_preferences_dialog[42].flags == D_SELECTED ? 1 : 0);
 			eof_disable_llplus_import = (eof_import_export_preferences_dialog[43].flags == D_SELECTED ? 1 : 0);
 			eof_sanitize_utf8_lyrics_on_import = (eof_import_export_preferences_dialog[44].flags == D_SELECTED ? 1 : 0);
+			eof_gp_import_use_track_names = (eof_import_export_preferences_dialog[45].flags == D_SELECTED ? 1 : 0);
+			// [END Gemini4Hydrogen&catara | 2026-12-16]
 		}//If the user clicked OK
 		else if(retval == 2)
 		{	//If the user clicked "Default, change all selections to EOF's default settings
@@ -2100,7 +2108,9 @@ int eof_menu_file_import_export_preferences(void)
 			eof_import_export_preferences_dialog[41].flags = 0;				//GP import discard single note fingering
 			eof_import_export_preferences_dialog[42].flags = 0;				//Don't write Rocksmith WAV file
 			eof_import_export_preferences_dialog[43].flags = 0;
-			eof_import_export_preferences_dialog[44].flags = D_SELECTED;				//Don't import LLPLUS MIDI content
+			eof_import_export_preferences_dialog[44].flags = D_SELECTED;
+			eof_import_export_preferences_dialog[45].flags = D_SELECTED;
+			// [END Gemini4Hydrogen&catara | 2026-12-16]				//Don't import LLPLUS MIDI content
 		}//If the user clicked "Default
 	}while(retval == 2);	//Keep re-running the dialog until the user closes it with anything besides "Default"
 	eof_show_mouse(NULL);

@@ -892,8 +892,40 @@ static int eof_ends_with_dot_app(const char *path) {
 	return (strcasecmp(path + n - 4, ".app") == 0) ? 1 : 0;
 }
 
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-14] Resolve latest *.rs2dlc in song project folder
+static int eof_resolve_latest_rs2dlc(const char *sdir, char *out, size_t sz) {
+	DIR *dirp;
+	struct dirent *ent;
+	struct stat st_b;
+	time_t newest_mtime = 0;
+	int found = 0;
+	if(!out || sz == 0) return 0;
+	out[0] = 0;
+	if(!sdir || !sdir[0]) return 0;
+	dirp = opendir(sdir);
+	if(!dirp) return 0;
+	while((ent = readdir(dirp)) != NULL) {
+		size_t nlen = strlen(ent->d_name);
+		if(nlen < 7 || strcasecmp(ent->d_name + nlen - 7, ".rs2dlc") != 0) continue;
+		char cand[1800];
+		int w = snprintf(cand, sizeof(cand), "%s/%s", sdir, ent->d_name);
+		if(w < 0 || (size_t)w >= sizeof(cand)) continue;
+		if(stat(cand, &st_b) == 0 && S_ISREG(st_b.st_mode)) {
+			if(!found || st_b.st_mtime >= newest_mtime) {
+				newest_mtime = st_b.st_mtime;
+				snprintf(out, sz, "%s", cand);
+				found = 1;
+			}
+		}
+	}
+	closedir(dirp);
+	return found;
+}
+// [END Gemini4Hydrogen&catara | 2026-12-14]
+
 static void eof_launch_external_tool(const char *name, const char *multi, int pass_ogg) {
-	char resolved[1024] = {0}, app_cand[1040] = {0}, ogg_path[1200] = {0}, cmd[2600];
+	char resolved[1024] = {0}, app_cand[1040] = {0}, ogg_path[1200] = {0};
+	char sdir[1024] = {0}, rs2dlc_path[1800] = {0}, cmd[4200];
 	struct stat st_b;
 	if(!eof_resolve_first_path(multi, resolved, sizeof(resolved))) {
 		allegro_message("%s not found in configured paths:\n%s", name, multi ? multi : "");
@@ -907,12 +939,33 @@ static void eof_launch_external_tool(const char *name, const char *multi, int pa
 	}
 	if(pass_ogg) eof_resolve_song_ogg(ogg_path, sizeof(ogg_path));
 	int has_ogg = (ogg_path[0] && stat(ogg_path, &st_b) == 0 && S_ISREG(st_b.st_mode)) ? 1 : 0;
+	int is_dlcbuilder = (name && strcasecmp(name, "DLCBuilder") == 0) ? 1 : 0;
+	int has_rs2dlc = 0;
+	if(is_dlcbuilder) {
+		eof_resolve_song_dir(sdir, sizeof(sdir));
+		if(!sdir[0] && eof_filename[0]) {
+			const char *slash = strrchr(eof_filename, '/');
+			if(slash) {
+				size_t n = (size_t)(slash - eof_filename);
+				if(n >= sizeof(sdir)) n = sizeof(sdir) - 1;
+				memcpy(sdir, eof_filename, n);
+				sdir[n] = 0;
+			}
+		}
+		if(eof_resolve_latest_rs2dlc(sdir, rs2dlc_path, sizeof(rs2dlc_path))) {
+			has_rs2dlc = 1;
+		}
+	}
 	if(eof_ends_with_dot_app(resolved)) {
-		if(has_ogg) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\"", resolved, ogg_path);
+		if(has_ogg && has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\" \"%s\"", resolved, ogg_path, rs2dlc_path);
+		else if(has_ogg) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\"", resolved, ogg_path);
+		else if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args \"%s\"", resolved, rs2dlc_path);
 		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", resolved);
 	} else {
-		if(has_ogg) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" &", resolved, ogg_path);
-		else snprintf(cmd, sizeof(cmd), "\"%s\" &", resolved);
+		if(has_ogg && has_rs2dlc) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" \"%s\" &", resolved, ogg_path, rs2dlc_path);
+		else if(has_ogg) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" &", resolved, ogg_path);
+		else if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "\"\"%s\" \"%s\" &", resolved, rs2dlc_path);
+		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", resolved);
 	}
 	(void)system(cmd);
 }
@@ -1018,7 +1071,41 @@ static int eof_chk_refresh_btn(DIALOG *d) { (void)d; eof_chk_evaluate_all(); ret
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:40 CET]
 static void eof_launch_dlcbuilder_tool(void) {
-	eof_launch_external_tool("DLCBuilder", eof_extapp_dlcbuilder, 0);
+	char resolved[1024] = {0}, app_cand[1040] = {0}, sdir[1024] = {0}, rs2dlc_path[1800] = {0}, cmd[4200];
+	struct stat st_b;
+	if(!eof_resolve_first_path(eof_extapp_dlcbuilder, resolved, sizeof(resolved))) {
+		if(stat("/Users/ladmin/Rocksmith2014.NET/artifacts/osx-arm64/DLCBuilder.app", &st_b) == 0) {
+			snprintf(resolved, sizeof(resolved), "/Users/ladmin/Rocksmith2014.NET/artifacts/osx-arm64/DLCBuilder.app");
+		} else {
+			allegro_message("DLCBuilder.app not found.\nSet DLCBuilder under [paths] in eof.cfg.");
+			return;
+		}
+	}
+	if(!eof_ends_with_dot_app(resolved)) {
+		snprintf(app_cand, sizeof(app_cand), "%s.app", resolved);
+		if(stat(app_cand, &st_b) == 0 && S_ISDIR(st_b.st_mode)) {
+			snprintf(resolved, sizeof(resolved), "%s", app_cand);
+		}
+	}
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0] && eof_filename[0]) {
+		const char *slash = strrchr(eof_filename, '/');
+		if(slash) {
+			size_t n = (size_t)(slash - eof_filename);
+			if(n >= sizeof(sdir)) n = sizeof(sdir) - 1;
+			memcpy(sdir, eof_filename, n);
+			sdir[n] = 0;
+		}
+	}
+	int has_rs2dlc = eof_resolve_latest_rs2dlc(sdir, rs2dlc_path, sizeof(rs2dlc_path));
+	if(eof_ends_with_dot_app(resolved)) {
+		if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args \"%s\"", resolved, rs2dlc_path);
+		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", resolved);
+	} else {
+		if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "\"\"%s\" \"%s\" &", resolved, rs2dlc_path);
+		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", resolved);
+	}
+	(void)system(cmd);
 }
 // [END Gemini4Hydrogen&catara | 2026-12-13 21:40 CET]
 

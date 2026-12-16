@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.139.20261214-1149` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.146.20261216-1627` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -311,3 +311,20 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.137.20261214-1119` | 2026-12-14 11:19 | macOS Cocoa arm64 | menu/song.c |
 | `v0.1.138.20261214-1137` | 2026-12-14 11:37 | macOS Cocoa arm64 | lc_import.c |
 | `v0.1.139.20261214-1149` | 2026-12-14 11:49 | macOS Cocoa arm64 | lc_import.c |
+| `v0.1.140.20261214-1222` | 2026-12-14 12:22 | macOS Cocoa arm64 | menu/song.c,../GEMINI_MEMORY.md |
+| `v0.1.141.20261214-1225` | 2026-12-14 12:25 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
+
+### DLCBuilder Latest .rs2dlc Auto-Open & E-APPs Alignment (2026-12-14)
+- Added `eof_resolve_latest_rs2dlc()` in `src/menu/song.c` to locate the most recently modified `*.rs2dlc` file (including `*.rs2dlc.rs2dlc`) in the active song project folder and pass it via `open -a ... --args` when launching `DLCBuilder`.
+- Wired `DLCBuilder` launch from both the export/checklist flow and External Apps (`E-APPs`) so both open the latest `.rs2dlc` project when present.
+| `v0.1.142.20261214-1227` | 2026-12-14 12:27 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
+| `v0.1.143.20261216-1608` | 2026-12-16 16:08 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,gp_import.c,main.c,main.h,menu/file.c,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
+
+### GP Import Uses GP Track Names Preference (2026-12-16)
+- Added `eof_gp_import_use_track_names` (`src/main.h`, `src/main.c`), persisted under `[preferences]` in `src/config.c`, added a checkbox in `eof_import_export_preferences_dialog` (`src/menu/file.c`), and applied `vars.gp->names[ctr]` to imported tracks in `src/gp_import.c`.
+| `v0.1.144.20261216-1624` | 2026-12-16 16:24 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,gp_import.c,main.c,main.h,menu/file.c,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
+
+### GP Import Track Names Populate altname & EOF_TRACK_FLAG_ALT_NAME (2026-12-16)
+- Updated `src/gp_import.c` under `eof_gp_import_use_track_names` to set `altname` and `EOF_TRACK_FLAG_ALT_NAME` in addition to `name` on imported tracks.
+| `v0.1.145.20261216-1626` | 2026-12-16 16:26 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,gp_import.c,main.c,main.h,menu/file.c,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
+| `v0.1.146.20261216-1627` | 2026-12-16 16:27 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,gp_import.c,main.c,main.h,menu/file.c,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
