@@ -283,6 +283,12 @@ void eof_load_config(char * fn)
 	eof_gp_import_nat_harmonics_only = get_config_int("preferences", "eof_gp_import_nat_harmonics_only", 0);
 	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
 	eof_gp_import_use_track_names = get_config_int("preferences", "eof_gp_import_use_track_names", 1);
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP5 role/instrument mapping defaults
+	(void)get_config_string("gp_track_mapping", "piano", "PART REAL_GUITAR_22,PART REAL_GUITAR,PART REAL_GUITAR_BONUS");
+	(void)get_config_string("gp_track_mapping", "sax", "PART REAL_GUITAR");
+	(void)get_config_string("gp_track_mapping", "guitar", "PART REAL_GUITAR");
+	(void)get_config_string("gp_track_mapping", "bass", "PART REAL_BASS");
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	eof_render_3d_rs_chords = get_config_int("preferences", "eof_render_3d_rs_chords", 0);
 	eof_render_2d_rs_piano_roll = get_config_int("preferences", "eof_render_2d_rs_piano_roll", 0);
@@ -883,6 +889,12 @@ void eof_save_config(char * fn)
 	set_config_int("preferences", "eof_gp_import_nat_harmonics_only", eof_gp_import_nat_harmonics_only);
 	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP import uses GP track names
 	set_config_int("preferences", "eof_gp_import_use_track_names", eof_gp_import_use_track_names);
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP5 role/instrument mapping defaults
+	set_config_string("gp_track_mapping", "piano", get_config_string("gp_track_mapping", "piano", "PART REAL_GUITAR_22,PART REAL_GUITAR,PART REAL_GUITAR_BONUS"));
+	set_config_string("gp_track_mapping", "sax", get_config_string("gp_track_mapping", "sax", "PART REAL_GUITAR"));
+	set_config_string("gp_track_mapping", "guitar", get_config_string("gp_track_mapping", "guitar", "PART REAL_GUITAR"));
+	set_config_string("gp_track_mapping", "bass", get_config_string("gp_track_mapping", "bass", "PART REAL_BASS"));
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	set_config_int("preferences", "eof_render_3d_rs_chords", eof_render_3d_rs_chords);
 	set_config_int("preferences", "eof_render_2d_rs_piano_roll", eof_render_2d_rs_piano_roll);

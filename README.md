@@ -68,3 +68,9 @@ https://github.com/raynebc/editor-on-fire/tree/wiki
 
 MP3 decoding and OGG encoding capabilities will require LAME and Vorbis Tools to be installed manually, otherwise EOF will warn that applicable features are disabled.
 >>>>>>> upstream/master
+### Checklist DefT, Auto Fingerings + Incl. Delta, Import Enter & GP5 Multi-Track Mapping (2026-12-16 16:37)
+- **Items 1/10 & 2/10 (`DefT`):** Added a `DefT` button in `eof_menu_rocksmith_export_checklist()` (`src/menu/song.c`) invoking `eof_apply_default_rs_tones()` (`src/editor.c`) and refreshing checklist status.
+- **Item 3/10 (`Auto Fing` + `Incl. Delta`):** Added an `Auto Fing` button alongside an `Incl. Delta` checkbox (`src/menu/song.c`) that stays disabled (`D_DISABLED`) when no track has fingerings and stays enabled (preserving selection) when fingerings exist.
+- **Import `Enter` behavior:** Configured `eof_import_to_track_dialog` (`src/main.c`) so pressing `Enter` activates `Import`/`OK` rather than `Cancel`.
+- **Item 7/10 (`B:%d` fix & `GP5 Multi`):** Fixed bass role counting (`bass_cnt`) in `eof_chk_evaluate_all()` and added `GP5 Multi` with a pre-import summary & editable per-track destination dialog, a `"Load for all selected tracks (except Drums & Vocals)"` checkbox (always initially unselected), default mappings (`Piano` -> Rhythm `PART REAL_GUITAR_22` / `PART REAL_GUITAR` / `PART REAL_GUITAR_BONUS`, `Sax` -> `PART REAL_GUITAR`), and `[gp_track_mapping]` entries in `eof.cfg` (`src/config.c`).
+- **Settings/Dialog Checkboxes:** Always verify target `DIALOG` struct/indices, parent window bounds and button `y` positions, config persistence (`src/config.c`), and delete stale `.o` files before `./build_eof_cocoa.sh`.

@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.146.20261216-1627` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.152.20261217-0921` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -328,3 +328,15 @@ open ~/Desktop/EOF-XQuartz.app
 - Updated `src/gp_import.c` under `eof_gp_import_use_track_names` to set `altname` and `EOF_TRACK_FLAG_ALT_NAME` in addition to `name` on imported tracks.
 | `v0.1.145.20261216-1626` | 2026-12-16 16:26 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,gp_import.c,main.c,main.h,menu/file.c,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
 | `v0.1.146.20261216-1627` | 2026-12-16 16:27 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,config.c,gp_import.c,main.c,main.h,menu/file.c,menu/help.c,menu/song.c,../GEMINI_MEMORY.md |
+### Checklist DefT, Auto Fingerings + Incl. Delta, Import Enter & GP5 Multi-Track Mapping (2026-12-16 16:37)
+- **Items 1/10 & 2/10 (`DefT`):** Added a `DefT` button in `eof_menu_rocksmith_export_checklist()` (`src/menu/song.c`) invoking `eof_apply_default_rs_tones()` (`src/editor.c`) and refreshing checklist status.
+- **Item 3/10 (`Auto Fing` + `Incl. Delta`):** Added an `Auto Fing` button alongside an `Incl. Delta` checkbox (`src/menu/song.c`) that stays disabled (`D_DISABLED`) when no track has fingerings and stays enabled (preserving selection) when fingerings exist.
+- **Import `Enter` behavior:** Configured `eof_import_to_track_dialog` (`src/main.c`) so pressing `Enter` activates `Import`/`OK` rather than `Cancel`.
+- **Item 7/10 (`B:%d` fix & `GP5 Multi`):** Fixed bass role counting (`bass_cnt`) in `eof_chk_evaluate_all()` and added `GP5 Multi` with a pre-import summary & editable per-track destination dialog, a `"Load for all selected tracks (except Drums & Vocals)"` checkbox (always initially unselected), default mappings (`Piano` -> Rhythm `PART REAL_GUITAR_22` / `PART REAL_GUITAR` / `PART REAL_GUITAR_BONUS`, `Sax` -> `PART REAL_GUITAR`), and `[gp_track_mapping]` entries in `eof.cfg` (`src/config.c`).
+- **Settings/Dialog Checkboxes:** Always verify target `DIALOG` struct/indices, parent window bounds and button `y` positions, config persistence (`src/config.c`), and delete stale `.o` files before `./build_eof_cocoa.sh`.
+| `v0.1.147.20261216-1637` | 2026-12-16 16:37 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c |
+| `v0.1.148.20261216-1641` | 2026-12-16 16:41 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
+| `v0.1.149.20261216-1644` | 2026-12-16 16:44 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
+| `v0.1.150.20261216-1647` | 2026-12-16 16:47 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
+| `v0.1.151.20261216-1649` | 2026-12-16 16:49 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
+| `v0.1.152.20261217-0921` | 2026-12-17 09:21 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |

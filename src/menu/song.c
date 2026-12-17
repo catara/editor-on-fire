@@ -777,7 +777,9 @@ static void eof_chk_evaluate_all(void) {
 				if(sects == 0 || phrs == 0) all_sect_phr = 0;
 				if(!tp || tp->tonechanges < 2 || tp->defaulttone[0] == 0) all_tones = 0;
 				if(!tp || tp->handpositions == 0) all_fhp = 0;
-				if(flg & 16) bass_cnt++; else if(arr == 1) combo_cnt++; else if(arr == 2) rhy_cnt++; else if(arr == 3) lead_cnt++; else roles_ok = 0;
+				// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Fix bass counter across pro bass tracks, bass flags & bass track names
+	if((flg & 16) || eof_song->track[i]->track_type == EOF_TRACK_PRO_BASS || eof_song->track[i]->track_type == EOF_TRACK_PRO_BASS_22 || strcasestr(eof_song->track[i]->name, "BASS")) bass_cnt++; else if(arr == 1) combo_cnt++; else if(arr == 2) rhy_cnt++; else if(arr == 3) lead_cnt++; else roles_ok = 0;
+					// [END Gemini4Hydrogen&catara | 2026-12-16]
 				if(tp) for(j = 0; j < tp->notes; j++) if(tp->note[j]->pos < earliest_pos) earliest_pos = tp->note[j]->pos;
 			} else if(i == EOF_TRACK_VOCALS && eof_song->vocal_track[0]) {
 				unsigned long j; for(j = 0; j < eof_song->vocal_track[0]->lyrics; j++) if(eof_song->vocal_track[0]->lyric[j]->pos < earliest_pos) earliest_pos = eof_song->vocal_track[0]->lyric[j]->pos;
@@ -1264,13 +1266,218 @@ static void eof_show_export_xml_summary_and_dlcbuilder(int launch_dlcbuilder) {
 }
 // [END Gemini4Hydrogen&catara | 2026-12-13 22:20 CET]
 
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Checklist helpers: DefT (1/10 & 2/10), Auto Fingerings + Incl. Delta (3/10), GP5 Multi-Track Mapper (7/10)
+static int eof_chk_incl_delta_selected = 0;
+
+static int eof_chk_any_track_has_fingerings(void) {
+	unsigned long t, n;
+	int f;
+	if(!eof_song) return 0;
+	for(t = 0; t < eof_song->pro_guitar_tracks; t++) {
+		EOF_PRO_GUITAR_TRACK *tp = eof_song->pro_guitar_track[t];
+		if(!tp) continue;
+		for(n = 0; n < tp->notes; n++) {
+			if(!tp->note[n]) continue;
+			// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Check EOF_PRO_GUITAR_NOTE.finger[8] instead of non-existent finger_mask
+			for(f = 0; f < 8; f++) {
+				if(tp->note[n]->finger[f] != 0) return 1;
+			}
+			// [END Gemini4Hydrogen&catara | 2026-12-16]
+		}
+	}
+	return 0;
+}
+
+static int eof_chk_deft_btn(DIALOG *d) {
+	(void)d;
+	extern void eof_apply_default_rs_tones(void);
+	eof_apply_default_rs_tones();
+	eof_chk_evaluate_all();
+	return D_REDRAW;
+}
+
+static int eof_chk_auto_fingerings_btn(DIALOG *d) {
+	unsigned long t, orig_track = eof_selected_track;
+	int has_fing = eof_chk_any_track_has_fingerings();
+	int incl_delta = (has_fing && eof_chk_incl_delta_selected) ? 1 : 0;
+	(void)d;
+	if(!eof_song || !eof_song_loaded) return D_O_K;
+	for(t = 1; t < eof_song->tracks; t++) {
+		if(eof_song->track[t] && eof_track_is_pro_guitar_track(eof_song, t) && eof_get_track_size_all(eof_song, t) > 0) {
+			unsigned long tnum = eof_song->track[t]->tracknum;
+			if(tnum < eof_song->pro_guitar_tracks && eof_song->pro_guitar_track[tnum]) {
+				eof_pro_guitar_track_fix_fingerings(eof_song->pro_guitar_track[tnum], NULL, incl_delta);
+				eof_selected_track = t;
+				(void)eof_track_fret_hand_positions_generate_all();
+			}
+		}
+	}
+	eof_selected_track = orig_track;
+	eof_chk_evaluate_all();
+	return D_REDRAW;
+}
+
+static void eof_gp5_default_dest_for_track(const char *gp_name, int gp_idx, char *out, size_t sz) {
+	const char *piano_cfg = get_config_string("gp_track_mapping", "piano", "PART REAL_GUITAR_22,PART REAL_GUITAR,PART REAL_GUITAR_BONUS");
+	const char *sax_cfg = get_config_string("gp_track_mapping", "sax", "PART REAL_GUITAR");
+	const char *gtr_cfg = get_config_string("gp_track_mapping", "guitar", "PART REAL_GUITAR");
+	const char *bass_cfg = get_config_string("gp_track_mapping", "bass", "PART REAL_BASS");
+	const char *src_map = gtr_cfg;
+	if(!gp_name) gp_name = "";
+	if(strcasestr(gp_name, "piano") || strcasestr(gp_name, "keys") || strcasestr(gp_name, "rhodes") || strcasestr(gp_name, "rhythm")) {
+		char copy[256], *tok, *saveptr = NULL;
+		snprintf(copy, sizeof(copy), "%s", piano_cfg);
+		for(tok = strtok_r(copy, ",;", &saveptr); tok != NULL; tok = strtok_r(NULL, ",;", &saveptr)) {
+			while(*tok == ' ') tok++;
+			if(*tok) { snprintf(out, sz, "%s", tok); return; }
+		}
+		snprintf(out, sz, "PART REAL_GUITAR_22");
+		return;
+	}
+	if(strcasestr(gp_name, "sax") || strcasestr(gp_name, "lead") || strcasestr(gp_name, "solo")) {
+		src_map = sax_cfg;
+	} else if(strcasestr(gp_name, "bass") || gp_idx == 1) {
+		src_map = bass_cfg;
+	}
+	snprintf(out, sz, "%s", src_map);
+}
+
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] GP5 Multi: only REAL Rocksmith tracks + Vocals (no Drums), per-track checkboxes, and clean default REAL destinations
+static int eof_gp5_is_real_or_vocal_track(int track_idx, const char *tname) {
+	if(track_idx == EOF_TRACK_VOCALS) return 1;
+	if(track_idx == EOF_TRACK_DRUM || track_idx == EOF_TRACK_DRUM_PS) return 0;
+	if(!tname) return 0;
+	if(strcasestr(tname, "REAL_GUITAR") || strcasestr(tname, "REALGUITAR") ||
+	   strcasestr(tname, "REAL_BASS")   || strcasestr(tname, "REALBASS")   ||
+	   strcasestr(tname, "VOCAL")) return 1;
+	if(eof_song && track_idx > 0 && track_idx < (int)eof_song->tracks && eof_song->track[track_idx]) {
+		if(eof_track_is_pro_guitar_track(eof_song, track_idx)) return 1;
+	}
+	return 0;
+}
+
+static void eof_gp5_sanitize_real_dest(const char *raw_dest, const char *gp_name, int gp_idx, char *out, size_t sz) {
+	char clean[64] = {0};
+	int i, k = 0;
+	if(raw_dest) {
+		for(i = 0; raw_dest[i] && k < (int)sizeof(clean) - 1; i++) {
+			unsigned char ch = (unsigned char)raw_dest[i];
+			if(ch >= 32 && ch < 127) clean[k++] = (char)ch;
+		}
+		clean[k] = 0;
+	}
+	if(strcasestr(clean, "VOCAL")) {
+		snprintf(out, sz, "PART VOCALS");
+		return;
+	}
+	if(strcasestr(clean, "REAL_BASS") || strcasestr(clean, "REALBASS")) {
+		snprintf(out, sz, "%s", strcasestr(clean, "_22") ? "PART REAL_BASS_22" : "PART REAL_BASS");
+		return;
+	}
+	if(strcasestr(clean, "REAL_GUITAR") || strcasestr(clean, "REALGUITAR")) {
+		if(strcasestr(clean, "BONUS")) snprintf(out, sz, "PART REAL_GUITAR_BONUS");
+		else if(strcasestr(clean, "_22")) snprintf(out, sz, "PART REAL_GUITAR_22");
+		else snprintf(out, sz, "PART REAL_GUITAR");
+		return;
+	}
+	eof_gp5_default_dest_for_track(gp_name, gp_idx, out, sz);
+}
+
+static int eof_chk_gp5_multi_import_btn(DIALOG *d) {
+	char gp_names[10][64];
+	char dest_bufs[10][64];
+	char row_lbls[10][64];
+	int row_track_idx[10];
+	int row_checked[10];
+	DIALOG mdlg[48];
+	int max_rows = 8, i, idx = 0, ret;
+	int all_selected_excl_dv = 0; /* Always initially unselected */
+	(void)d;
+	if(!eof_song || !eof_song_loaded) { allegro_message("No active song project loaded."); return D_O_K; }
+	memset(gp_names, 0, sizeof(gp_names));
+	memset(dest_bufs, 0, sizeof(dest_bufs));
+	memset(row_lbls, 0, sizeof(row_lbls));
+	memset(row_track_idx, 0, sizeof(row_track_idx));
+	memset(row_checked, 0, sizeof(row_checked));
+	for(i = 1; i < (int)eof_song->tracks && idx < max_rows; i++) {
+		const char *tname;
+		if(!eof_song->track[i]) continue;
+		tname = (eof_song->track[i]->flags & EOF_TRACK_FLAG_ALT_NAME) && eof_song->track[i]->altname[0]
+			? eof_song->track[i]->altname : eof_song->track[i]->name;
+		if(!eof_gp5_is_real_or_vocal_track(i, tname)) continue;
+		row_track_idx[idx] = i;
+		if(i == EOF_TRACK_VOCALS) {
+			snprintf(gp_names[idx], sizeof(gp_names[idx]), "GP5 Track #%d (PART VOCALS)", idx + 1);
+			snprintf(dest_bufs[idx], sizeof(dest_bufs[idx]), "PART VOCALS");
+		} else {
+			char raw_dest[64] = {0};
+			snprintf(gp_names[idx], sizeof(gp_names[idx]), "GP5 Track #%d (%s)", idx + 1, tname[0] ? tname : "REAL Track");
+			eof_gp5_default_dest_for_track(tname, idx, raw_dest, sizeof(raw_dest));
+			eof_gp5_sanitize_real_dest(raw_dest, tname, idx, dest_bufs[idx], sizeof(dest_bufs[idx]));
+		}
+		row_checked[idx] = ((int)eof_selected_track == i) ? 1 : 0;
+		snprintf(row_lbls[idx], sizeof(row_lbls[idx]), "%s ->", gp_names[idx]);
+		idx++;
+	}
+	if(idx == 0) { allegro_message("No eligible REAL or Vocals tracks found (Drums excluded for RS2014)."); return D_O_K; }
+	memset(mdlg, 0, sizeof(mdlg));
+	mdlg[0] = (DIALOG){ eof_window_proc, 0, 0, 720, 392, 0, 0, 0, 0, 0, 0, "GP5 Multi-Track Summary & Destination Mapping (REAL + Vocals)", NULL, NULL };
+	for(i = 0; i < idx; i++) {
+		int y = 38 + i * 28;
+		int cflags = row_checked[i] ? D_SELECTED : 0;
+		/* Checkbox per each track row (including PART VOCALS; Drums omitted for RS2014) */
+		mdlg[1 + i * 3] = (DIALOG){ d_agup_check_proc, 16, y + 2, 22, 20, 0, 0, 0, cflags, 0, 0, "", NULL, NULL };
+		mdlg[2 + i * 3] = (DIALOG){ d_agup_text_proc, 42, y + 4, 286, 18, 0, 0, 0, 0, 0, 0, row_lbls[i], NULL, NULL };
+		mdlg[3 + i * 3] = (DIALOG){ eof_edit_proc, 336, y, 364, 20, 0, 0, 0, 0, 60, 0, dest_bufs[i], NULL, NULL };
+	}
+	int chk_idx = 1 + idx * 3;
+	mdlg[chk_idx] = (DIALOG){ d_agup_check_proc, 16, 286, 480, 20, 0, 0, 0, 0, 0, 0, "Load for all selected tracks (except Drums & Vocals)", NULL, NULL };
+	mdlg[chk_idx + 1] = (DIALOG){ d_agup_button_proc, 488, 338, 100, 28, 0, 0, '\r', D_EXIT, 0, 0, "Import", NULL, NULL };
+	mdlg[chk_idx + 2] = (DIALOG){ d_agup_button_proc, 598, 338, 100, 28, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
+	mdlg[chk_idx + 3] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	centre_dialog(mdlg);
+	ret = eof_popup_dialog(mdlg, chk_idx + 1);
+	all_selected_excl_dv = (mdlg[chk_idx].flags & D_SELECTED) ? 1 : 0;
+	if(ret == chk_idx + 1) {
+		int mapped = 0;
+		for(i = 0; i < idx; i++) {
+			int tidx = row_track_idx[i];
+			int row_sel = (mdlg[1 + i * 3].flags & D_SELECTED) ? 1 : 0;
+			char final_dest[64] = {0};
+			if(tidx == EOF_TRACK_VOCALS) {
+				if(!row_sel) continue;
+				/* Vocals kept undeleted and mapped only when its per-track checkbox is selected */
+				(void)snprintf(eof_song->track[tidx]->altname, sizeof(eof_song->track[tidx]->altname), "PART VOCALS");
+				eof_song->track[tidx]->flags |= EOF_TRACK_FLAG_ALT_NAME;
+				mapped++;
+				continue;
+			}
+			if(!row_sel && !all_selected_excl_dv) continue;
+			eof_gp5_sanitize_real_dest(dest_bufs[i], gp_names[i], i, final_dest, sizeof(final_dest));
+			if(final_dest[0] && !strcasestr(eof_song->track[tidx]->name, final_dest)) {
+				(void)snprintf(eof_song->track[tidx]->altname, sizeof(eof_song->track[tidx]->altname), "%s", final_dest);
+				eof_song->track[tidx]->flags |= EOF_TRACK_FLAG_ALT_NAME;
+			}
+			mapped++;
+		}
+		eof_chk_evaluate_all();
+		allegro_message("GP5 Multi-Track REAL/Vocals mapping applied (%d track(s)). Open File > Import > Guitar Pro to import.", mapped);
+	}
+	return D_REDRAW;
+}
+// [END Gemini4Hydrogen&catara | 2026-12-16]
+// [END Gemini4Hydrogen&catara | 2026-12-16]
+
 int eof_menu_rocksmith_export_checklist(void) {
-	DIALOG dlg[23]; int i, ret, open_dlc_after = 1;
+	DIALOG dlg[29]; int i, ret, open_dlc_after = 1;
 	eof_chk_evaluate_all(); memset(dlg, 0, sizeof(dlg));
 	dlg[0] = (DIALOG){ eof_window_proc, 0, 0, 760, 360, 0, 0, 0, 0, 0, 0, "Rocksmith Export Quality Checklist (1/10 - 10/10)", NULL, NULL };
 	for(i = 0; i < 10; i++) {
-		int y = 34 + i * 24, w = (i == 4 || i == 8 || i == 9) ? 520 : 736;
-		dlg[1 + i] = (DIALOG){ eof_chk_draw_line_proc, 12, y, w, 20, 0, 0, 0, 0, i, 0, chk_lines[i], NULL, NULL };
+		int y = 34 + i * 24, w = (i == 1) ? 662 : (i == 2) ? 404 : (i == 6) ? 606 : ((i == 4 || i == 8 || i == 9) ? 520 : 736);
+		// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Keep row 3/10 text at x=12 on the left with width ending before right-side controls
+		int lw = (i == 2) ? 520 : w;
+		dlg[1 + i] = (DIALOG){ eof_chk_draw_line_proc, 12, y, lw, 20, 0, 0, 0, 0, i, 0, chk_lines[i], NULL, NULL };
+		// [END Gemini4Hydrogen&catara | 2026-12-16]
 	}
 	dlg[11] = (DIALOG){ d_agup_push_proc, 538, 34 + 8 * 24, 140, 20, 0, 0, 0, 0, 0, 0, "Copy Remote", NULL, (void *)eof_chk_copy_remote_btn };
 	dlg[12] = (DIALOG){ eof_cdlc_status_proc, 684, 34 + 8 * 24, 64, 20, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL };
@@ -1283,10 +1490,21 @@ int eof_menu_rocksmith_export_checklist(void) {
 	dlg[19] = (DIALOG){ d_agup_check_proc, 234, 313, 220, 24, 0, 0, 0, D_SELECTED, 0, 0, "Open DLCBuilder after export", NULL, NULL };
 	dlg[20] = (DIALOG){ d_agup_button_proc, 460, 312, 180, 26, 0, 0, 13, D_EXIT, 0, 0, "Export & Save Now", NULL, NULL };
 	dlg[21] = (DIALOG){ d_agup_button_proc, 648, 312, 100, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
-	dlg[22] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Inline controls for 2/10 (DefT), 3/10 (Auto Fing + Incl. Delta), and 7/10 (GP5 Multi)
+	dlg[22] = (DIALOG){ d_agup_push_proc, 678, 34 + 1 * 24, 70, 20, 0, 0, 0, 0, 0, 0, "DefT", NULL, (void *)eof_chk_deft_btn };
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Place Auto Fing and Incl. Delta on the right side of row 3/10 aligned with right column
+	dlg[23] = (DIALOG){ d_agup_push_proc, 538, 34 + 2 * 24, 104, 20, 0, 0, 0, 0, 0, 0, "Auto Fing", NULL, (void *)eof_chk_auto_fingerings_btn };
+	dlg[24] = (DIALOG){ d_agup_check_proc, 648, 34 + 2 * 24, 100, 20, 0, 0, 0, eof_chk_any_track_has_fingerings() ? (eof_chk_incl_delta_selected ? D_SELECTED : 0) : D_DISABLED, 0, 0, "Incl. Delta", NULL, NULL };
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
+	dlg[25] = (DIALOG){ d_agup_push_proc, 644, 34 + 6 * 24, 104, 20, 0, 0, 0, 0, 0, 0, "GP5 Multi", NULL, (void *)eof_chk_gp5_multi_import_btn };
+	dlg[26] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	centre_dialog(dlg);
 	ret = eof_popup_dialog(dlg, 20);
 	open_dlc_after = (dlg[19].flags & D_SELECTED) ? 1 : 0;
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-16]
+	if(eof_chk_any_track_has_fingerings()) eof_chk_incl_delta_selected = (dlg[24].flags & D_SELECTED) ? 1 : 0;
+	// [END Gemini4Hydrogen&catara | 2026-12-16]
 	if(ret == 20) {
 		int save_rc = eof_menu_file_save();
 		if(save_rc == 0) {

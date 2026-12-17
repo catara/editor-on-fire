@@ -4605,7 +4605,9 @@ static void eof_add_or_replace_rs_tone(EOF_PRO_GUITAR_TRACK *tp, unsigned long p
 		tp->tonechanges++;
 	}
 }
-static void eof_apply_default_rs_tones(void) {
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Allow checklist DefT button in src/menu/song.c to call eof_apply_default_rs_tones()
+void eof_apply_default_rs_tones(void) {
+// [END Gemini4Hydrogen&catara | 2026-12-16]
 	int trs[5] = {9, 8, 12, 14, 11};
 	const char *tr_labels[5] = {"Lead", "Bass", "Rhythm", "Bonus Lead", "Bonus Bass"};
 	const char *def_gtr = get_config_string("rocksmith_tones", "default_guitar", "Default_Guitar");
