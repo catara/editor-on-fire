@@ -10,6 +10,12 @@
   - **Authoring Helpers**: `+Tone` (auto-creates `Default_Guitar`/`Default_Bass` + `Guitar_Lead`/`Guitar_Rhythm`/`Bass` tones & RS sections), `Def.T` (set default tone), `+Sect` (add RS section), `FHP` (generate Fret Hand Positions), `Rest` (RS rest toggle), `Prev` (3D preview), `Rate` (playback speed), `Swap` (swap 3D/Info panels), `Props` (Song Properties), `Meta` (32-field CDLC metadata & Remote folder sync), `Save` (instant emerald quick-save), and `Export` (10-point Rocksmith Export Quality Checklist with Remote sync & StemRoller launcher).
 - **Pre-Export Quality Gate & CDLC Metadata**: Built-in 10-point Rocksmith Export Quality Checklist (`1/10`–`10/10`), `notes.eof` Remote backup sync (`OK`/`NOK`), and multitrack stem verification.
 
+- **GP5 Multi-Track Direct Import & External Apps (`E-APPs`)**: Inspect all `.gp5`/`.gp` tracks with GM instrument names and batch-import directly into EoF destinations, normalize German/French/Romanian UTF-8 lyrics, and launch `DLCBuilder` (auto-loading the latest `.rs2dlc`), `StemRoller`, and `UltraStar-Creator` in one click.
+
+![Rocksmith Export Quality Checklist](docs/screenshots/eof-rs-export-checklist.png)
+
+![External Apps (E-APPs) Launcher](docs/screenshots/eof-external-apps.png)
+
 See [README_MACOS_BUILD.md](README_MACOS_BUILD.md) for full build instructions, feature screenshots, and version history.
 <!-- CATARA_FORK_SHOWCASE -->
 

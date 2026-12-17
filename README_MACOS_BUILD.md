@@ -2,8 +2,8 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.161.20261217-1425` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
-- **Last Updated:** 2026-11-30 11:40 CET
+- **Current Version:** `v0.2.161.20261217-1425` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
+- **Last Updated:** 2026-12-17 15:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
 
@@ -39,6 +39,9 @@
      - **`Props`:** Open Song Properties (`eof_menu_song_properties`).
      - **`Sil`:** Add Leading Silence (`eof_menu_song_add_silence`), defaulting to `Pad: Milliseconds` + `4000` ms and persisted in `eof.cfg` (`eof_leading_silence_radio`, `eof_leading_silence_amount`).
      - **`Imp`:** Context-aware import — opens **Lyrics Import** when `Voc` is active, and **Guitar Pro (.gp5) Import** on Guitar/Bass tracks.
+     - **`E-APPs`:** External "Call" Apps Menu — one-click launcher from the top toolbar for **UltraStar-Creator**, **StemRoller**, **DLCBuilder** (auto-opening the newest `*.rs2dlc` project in the active song folder), **Audacity**, **TuxGuitar**, and **psarc2feedpak**, with configurable Mac/PC paths in `eof.cfg`.
+
+       ![External Application Toolbar](docs/screenshots/eof-external-apps.png)
 
 3. **CDLC / Fork Metadata Dialog (`Song > Properties > CDLC Meta...`, `src/menu/song.c`, `src/config.c`, `src/menu/file.c`, `src/main.c`)**
    - Adds a **`CDLC Meta...`** button inside Song Properties opening a 29-field dialog saved to `<song_folder>/cdlc_meta.ini` (alongside all 16 standard `[SongProperties]` keys populated directly from `eof_song->tags`):
@@ -66,7 +69,8 @@
      - `7/10` **g.** Distinct track arrangement roles (`Lead`, `Rhythm`, `Combo`, `Bass`).
      - `8/10` **h.** Song author / charter (`Frettist` set in Song Properties).
      - `9/10` **i.** Remote folder backup (`notes.eof` synced to `SaveRemotelyPath`, with inline **`Copy Remote`** button & **`OK`/`NOK`** badge).
-     - `10/10` **j.** Multitrack audio stems (`guitar/guitar - *.wav` present, with inline **`Open StemRoller`** launcher and **`Refresh`** button).
+     - `10/10` **j.** Multitrack audio stems (`guitar/guitar - *.wav` present, with inline **`StemRoller`** and **`Stem Dir`** buttons).
+   - **Inline Quick-Fix & Import Actions inside Checklist:** Includes **`DefT`** (tones & sections), **`Auto Fing` + `Incl. Delta`** (auto-generate fret hand positions), **`UltraStar` + `Latest .txt`** (lyrics workflow), **`GP5 Multi`** (full `.gp5`/`.gp` track summary with GM instrument names and direct multi-track import into EoF destinations), **`Copy Remote`**, **`DLCBuilder`** (auto-opens newest `.rs2dlc`), and **`Export Save Now`**.
 
    ![Rocksmith Export Quality Checklist (1/10 - 10/10)](docs/screenshots/eof-rs-export-checklist.png)
 
@@ -109,6 +113,16 @@
 
 7. **Compiler Buffer & Format-Security Warning Fixes (`src/main.c`, `src/dr.c`)**
    - Fixed `-Wstrncat-size` in `src/main.c` (`sizeof(correct_wd) - strlen(correct_wd) - 1`) and `-Wformat-security` in `src/dr.c` (`allegro_message("%s", error_message)`).
+
+---
+
+## December 2026 Rollup & `v0.2` Feature Summary (`v0.1.83` – `v0.2.161`)
+- **GP5 Multi-Track Direct Import (`GP5 Multi`):** Opens the `.gp5`/`.gp` file picker first, lists every track as `<Track Name> (<GM Instrument>) ->` with editable EoF destinations (`PART REAL_GUITAR`, `PART REAL_BASS`, `PART REAL_GUITAR_22`, `PART REAL_GUITAR_BONUS`, `PART VOCALS`, or `DRUMS (skipped for RS2014)`), includes a `"Load for all selected tracks (except Drums & Vocals)"` option (initially unchecked), and imports directly via `eof_gp_import_track()`.
+- **GP Track Naming & `BasedOn_GP` Browser:** Added **GP import uses GP track names** (`eof_gp_import_use_track_names`) updating both `name` and `altname`, plus **`Add GP`** file browser and `.gp` fallback detection in `CDLC / Fork Properties`.
+- **Rocksmith Export Checklist Upgrades:** Added inline **`DefT`**, **`Auto Fing` + `Incl. Delta`**, **`UltraStar` + `Latest .txt`**, **`Stem Dir`**, fixed bass arrangement role counting (`B:%d`), and replaced post-export alerts with a multi-line XML summary dialog.
+- **UTF-8 Lyric Normalization (DE/FR/RO):** Normalizes curly quotes, dashes, ellipses, NBSP, German `ß`/`ä/ö/ü`, French `æ/œ/ç`/accents, and Romanian `ă/â/î/ș/ț` on import (`Normalize UTF-8 lyrics on import` toggle in Preferences).
+- **External Apps (`E-APPs`) & `DLCBuilder` Auto-Open:** Added `E-APPs` toolbar dialog and automatic newest-`*.rs2dlc` project loading when launching `DLCBuilder`.
+- **macOS Stability & Workflow Polish:** Native Cocoa checkmarks on all Rocksmith arrangement menu items, `/opt/homebrew/bin` `PATH` resolution for `oggenc`, `default_version = 0.1`, `Enter` key `OK`/`Import` confirmation, and full sync with `raynebc/editor-on-fire:master`.
 
 ---
 
