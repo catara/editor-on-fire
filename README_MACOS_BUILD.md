@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.1.154.20261217-0928` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.1.160.20261217-1410` (`v0.1.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-11-30 11:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -334,6 +334,10 @@ open ~/Desktop/EOF-XQuartz.app
 - **Import `Enter` behavior:** Configured `eof_import_to_track_dialog` (`src/main.c`) so pressing `Enter` activates `Import`/`OK` rather than `Cancel`.
 - **Item 7/10 (`B:%d` fix & `GP5 Multi`):** Fixed bass role counting (`bass_cnt`) in `eof_chk_evaluate_all()` and added `GP5 Multi` with a pre-import summary & editable per-track destination dialog, a `"Load for all selected tracks (except Drums & Vocals)"` checkbox (always initially unselected), default mappings (`Piano` -> Rhythm `PART REAL_GUITAR_22` / `PART REAL_GUITAR` / `PART REAL_GUITAR_BONUS`, `Sax` -> `PART REAL_GUITAR`), and `[gp_track_mapping]` entries in `eof.cfg` (`src/config.c`).
 - **Settings/Dialog Checkboxes:** Always verify target `DIALOG` struct/indices, parent window bounds and button `y` positions, config persistence (`src/config.c`), and delete stale `.o` files before `./build_eof_cocoa.sh`.
+### GP5 Multi Direct Track Import & Full GP5 Track Summary (2026-12-17 14:12)
+- **File Picker First:** Clicking **GP5 Multi** (`eof_chk_gp5_multi_import_btn()` in `src/menu/song.c`) always prompts to select the target `.gp5` / `.gp` file first.
+- **Full Track Summary (`<Track Name> (<Instrument>) ->`):** Parses all tracks via `eof_load_gp()` without filtering out any tracks, displaying each track's exact GP5 name and GM instrument patch alongside an editable EoF destination track (`PART REAL_GUITAR`, `PART REAL_BASS`, `PART REAL_GUITAR_22`, `PART REAL_GUITAR_BONUS`, `PART VOCALS`, or `DRUMS (skipped for RS2014)`).
+- **Direct Multi-Track Import:** Clicking **Import** unwraps and imports all checked tracks (plus any non-Drum/non-Vocal tracks when `"Load for all selected tracks (except Drums & Vocals)"` is checked) directly into their mapped EoF tracks via `eof_gp_import_track()`, updates `altname` / `cdlc_meta.ini`, switches to the imported track, and refreshes the checklist.
 | `v0.1.147.20261216-1637` | 2026-12-16 16:37 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c |
 | `v0.1.148.20261216-1641` | 2026-12-16 16:41 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
 | `v0.1.149.20261216-1644` | 2026-12-16 16:44 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
@@ -342,3 +346,9 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.152.20261217-0921` | 2026-12-17 09:21 | macOS Cocoa arm64 | ../GEMINI_MEMORY.md,../README.md,../README_MACOS_BUILD.md,config.c,editor.c,menu/help.c,menu/song.c |
 | `v0.1.153.20261217-0925` | 2026-12-17 09:25 | macOS Cocoa arm64 | Incremental macOS Cocoa arm64 build |
 | `v0.1.154.20261217-0928` | 2026-12-17 09:28 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c |
+| `v0.1.155.20261217-1207` | 2026-12-17 12:07 | macOS Cocoa arm64 | menu/song.c,gemini-code-1797503738535.c |
+| `v0.1.156.20261217-1356` | 2026-12-17 13:56 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,gemini-code-1797503738535.c,menu/song.c.before_eapps_fix |
+| `v0.1.157.20261217-1403` | 2026-12-17 14:03 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/song.c.before_eapps_fix |
+| `v0.1.158.20261217-1403` | 2026-12-17 14:03 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/song.c.before_eapps_fix |
+| `v0.1.159.20261217-1406` | 2026-12-17 14:06 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/song.c.before_eapps_fix |
+| `v0.1.160.20261217-1410` | 2026-12-17 14:10 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/song.c.before_eapps_fix |

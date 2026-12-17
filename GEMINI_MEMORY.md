@@ -41,3 +41,6 @@
 - **Import `Enter` behavior:** Configured `eof_import_to_track_dialog` (`src/main.c`) so pressing `Enter` activates `Import`/`OK` rather than `Cancel`.
 - **Item 7/10 (`B:%d` fix & `GP5 Multi`):** Fixed bass role counting (`bass_cnt`) in `eof_chk_evaluate_all()` and added `GP5 Multi` with a pre-import summary & editable per-track destination dialog, a `"Load for all selected tracks (except Drums & Vocals)"` checkbox (always initially unselected), default mappings (`Piano` -> Rhythm `PART REAL_GUITAR_22` / `PART REAL_GUITAR` / `PART REAL_GUITAR_BONUS`, `Sax` -> `PART REAL_GUITAR`), and `[gp_track_mapping]` entries in `eof.cfg` (`src/config.c`).
 - **Settings/Dialog Checkboxes:** Always verify target `DIALOG` struct/indices, parent window bounds and button `y` positions, config persistence (`src/config.c`), and delete stale `.o` files before `./build_eof_cocoa.sh`.
+
+### GP5 Multi Direct Track Import & Full GP5 Track Summary (2026-12-17 14:12)
+- Updated `eof_chk_gp5_multi_import_btn()` in `src/menu/song.c` (`// [BEGIN Gemini4Hydrogen&catara | 2026-12-17]`) to always open the `.gp5`/`.gp` file selector first, display all GP5 tracks as `<Track Name> (<Instrument>) ->` mapped to editable EoF destinations, and import checked tracks directly via `eof_gp_import_track()` (without calling `free(gp->measure)`).
