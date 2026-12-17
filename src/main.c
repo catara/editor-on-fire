@@ -225,6 +225,7 @@ int         eof_last_new_event_track_specific_status = 0;	//Tracks the last sele
 int         eof_convert_measure_note_gap = 1;	//If nonzero, and a 1/# measure note gap is in use, where the denominator is a multiple of 4, eof_get_effective_minimum_note_distance() will divide that denominator by 4 to treat it as a 1/# beat note gap to get results that match the logic for the built in grid snap values like 1/32
 int         eof_auto_show_waveform = 0;		//If nonzero, automatically enables the waveform graph whenever a project is loaded and recreates the waveform if it's enabled at the time an OGG file is loaded/changed
 int         eof_rocksmith_focus = 0;			//If nonzero, EOF will hide some non-Rocksmith related menu items, change some note panel macro behavior
+char      eof_render_2_lyric_preview_lines = 0;	//If nonzero, the lyric line preview will show two lines even if the seek position is not within a line
 int         eof_auto_complete_fingering = 1;	//If nonzero, offer to apply specified chord fingering to matching notes in the track
 int         eof_dont_auto_name_double_stops = 0;	//If nonzero, the chord detection logic will not name chords that have only two pitches (unique or otherwise)
 int         eof_section_auto_adjust = 1;		//If nonzero, section and FHP positions are updated when all their contained notes are simultaneously moved
