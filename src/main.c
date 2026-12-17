@@ -560,7 +560,10 @@ int eof_color_notes_panel_info_bg, eof_color_notes_panel_info_fg;
 int eof_color_highlight1_raw;	//The raw hex formatted RRGGBB colors that need to be converted
 int eof_color_highlight2_raw;
 int eof_color_highlight1;		//The color used for static highlighting
-int eof_color_highlight2;		//The color used for dynamic highlighting
+int eof_color_highlight3_raw;
+int eof_color_highlight1;
+int eof_color_highlight2;
+int eof_color_highlight3;		//The color used for dynamic highlighting
 
 /* other colors*/
 int eof_color_tab_notation_bg, eof_color_tab_notation_bg_raw;
@@ -4697,11 +4700,6 @@ static void eof_get_last_song_path(char *out, size_t sz) {
 }
 // [END Gemini4Hydrogen&catara | 2026-11-24 15:32 CET]
 
-// [BEGIN Gemini4Hydrogen&catara | 2026-11-29 13:39 CET] Upstream globals from raynebc/editor-on-fire:master
-char eof_render_2_lyric_preview_lines = 0;
-int eof_color_highlight3_raw = 0;
-int eof_color_highlight3 = 0;
-// [END Gemini4Hydrogen&catara | 2026-11-29 13:39 CET]
 
 int eof_initialize(int argc, char * argv[])
 {
