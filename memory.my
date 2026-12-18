@@ -1,0 +1,13 @@
+
+## [2026-12-18 11:34 CET] GP5 Multi Dropdowns, Native Track Menu Fix, Incl. Del & Unified GP5 Diff Summary
+- **Native macOS Track & Song Menus (`src/menu/native.c`, `src/menu/native.h`, `src/menu/track.c`, `src/menu/file.c`):**
+  - Updated `add_menu()` to skip `D_HIDDEN` items directly instead of shifting filtered arrays onto wrong submenus (`Track > Rename` and `Track > Erase` now map cleanly without submenu shifts).
+  - Added `eof_rebuild_native_menus()` when `Rocksmith focus` toggles and `eof_repair_canonical_track_names()` on song load / `GP5 Multi` so `PART REAL_BASS_22` (`BonB`) and `PART REAL_GUITAR_BONUS` (`BonG`) always remain visible and properly named.
+  - Added `eof_track_rename_edit_proc()` so pressing `Enter` in `Track > Rename` immediately confirms `OK`.
+- **GP5 Multi-Track Import (`src/menu/song.c`):**
+  - Replaced destination text inputs with clickable `<Destination>  v` dropdown selector buttons (`PART REAL_GUITAR`, `PART REAL_BASS`, `PART REAL_GUITAR_22`, `PART REAL_GUITAR_BONUS`, `PART REAL_BASS_22`, `PART VOCALS`, `DRUMS (skipped for RS2014)`).
+  - Fixed `get_config_string` static buffer reuse bug in `eof_gp5_default_dest_for_track()`.
+  - Formatted imported track `altname` as `<GP5 Track Name> (<GM Instrument>)` when `GP import uses GP track names` is active.
+- **Checklist `Incl. Del` & Unified Export + GP5 Diff Summary (`src/menu/song.c`):**
+  - Renamed `Incl. Delta` to `Incl. Del`, activating whenever chord fingerings or FHPs exist on any track (and updating live when clicking `Auto Fing`) to clear existing fingerings/FHPs before regenerating.
+  - Added `Summarize GP5 diff -> PackageDetails` checkbox below `Open DLCBuilder after export` and merged the XML export summary + GP5 diff report (silence added, BPM delta, tuning changes, added sections, manual vocals, and per-track note/timing/pitch stats) into a single bold-formatted `Export Complete & Package Summary` dialog that writes directly to `PackageDetails` in `cdlc_meta.ini`.

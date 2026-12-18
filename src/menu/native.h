@@ -10,6 +10,8 @@
 
 bool eof_set_up_native_menus(MENU * mp);
 void eof_update_native_menus(void);
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-18 11:34 CET] Rebuild native macOS Cocoa menus dynamically on focus/menu changes
+void eof_rebuild_native_menus(MENU * mp);
 void eof_handle_native_menu_clicks(void);
 
 #endif

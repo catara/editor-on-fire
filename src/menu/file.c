@@ -51,6 +51,9 @@ extern int eof_cataras_ignoresavewarning;
 #include "help.h"	//For eof_reset_display()
 #include "main.h"
 
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-18] Repair canonical track names if corrupted by prior GP import
+void eof_repair_canonical_track_names(void);
+// [END Gemini4Hydrogen&catara | 2026-12-18]
 #ifdef USEMEMWATCH
 #include "../memwatch.h"
 #endif
@@ -873,6 +876,7 @@ int eof_menu_file_load(void)
 
 		eof_song_loaded = 1;
 		eof_chart_length = alogg_get_length_msecs_ogg_ul(eof_music_track);
+		eof_repair_canonical_track_names();
 		eof_init_after_load(0);
 		eof_fixup_notes(eof_song);
 		eof_enforce_midi_section_endings(0);	//Ensure that all sections that would export to MIDI are long enough for Clone Hero to include all expected notes
@@ -1940,6 +1944,13 @@ int eof_menu_file_preferences(void)
 		if(((original_eof_prefer_midi_friendly_grid_snapping != eof_prefer_midi_friendly_grid_snapping) && eof_song->tags->highlight_unsnapped_notes) || eof_notes_panel_wants_grid_snap_data)
 		{	//If the "Prefer MIDI friendly grid snaps" preference changed, and unsnapped notes are to be highlighted, or the notes panel wants to use the grid snap statuses
 			eof_grid_snap_data_generated = 0;	//Track that the grid snap information is no longer known for notes
+		}
+		if(original_eof_rocksmith_focus != eof_rocksmith_focus)
+		{
+			eof_prepare_menus();
+			#ifdef ALLEGRO_LEGACY
+			eof_rebuild_native_menus(eof_main_menu);
+			#endif
 		}
 		if((original_eof_rocksmith_focus != eof_rocksmith_focus) && eof_rocksmith_focus)
 		{	//If the Rocksmith focus preference was just enabled

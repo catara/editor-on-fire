@@ -118,6 +118,11 @@ static bool add_menu(MENU * mp, MENU * parent, int parent_pos)
 
 	while(mp && mp->text)
 	{
+		if(mp->flags & D_HIDDEN)
+		{
+			mp++;
+			continue;
+		}
 		/* Allegro 4 menu items are also menus if they have a child. Add new native
 	     menu if we have a child. */
 		if(mp->child)
@@ -265,6 +270,44 @@ static bool update_native_menu(int m)
 		update_a4_menu_item(m, a4_menu_item_data[m].menu_item->text, a4_menu_item_data[m].menu_item->flags);
 	}
 	return true;
+}
+
+
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-18 11:34 CET] Skip D_HIDDEN menu items cleanly & support dynamic native menu rebuild
+void eof_rebuild_native_menus(MENU * mp)
+{
+	int i;
+	if(!mp || !all_get_display()) return;
+	al_set_display_menu(all_get_display(), NULL);
+	destroy_native_menus();
+	for(i = 0; i < EOF_MAX_NATIVE_MENUS; i++)
+	{
+		native_menu[i] = NULL;
+		native_menu_items[i] = 0;
+	}
+	if(a4_menu_item_data)
+	{
+		for(i = 0; i < EOF_MAX_MENU_ITEMS; i++)
+		{
+			if(a4_menu_item_data[i].name)
+			{
+				free(a4_menu_item_data[i].name);
+				a4_menu_item_data[i].name = NULL;
+			}
+			a4_menu_item_data[i].menu_item = NULL;
+			a4_menu_item_data[i].flags = 0;
+		}
+	}
+	else
+	{
+		a4_menu_item_data = calloc(EOF_MAX_MENU_ITEMS, sizeof(A4_MENU_ITEM_DATA));
+	}
+	current_menu = 0;
+	current_id = 1;
+	if(add_menu(mp, NULL, -1))
+	{
+		al_set_display_menu(all_get_display(), native_menu[0]);
+	}
 }
 
 void eof_update_native_menus(void)

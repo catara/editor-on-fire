@@ -577,6 +577,9 @@ void eof_prepare_track_menu(void)
 			eof_track_menu[14].flags = D_DISABLED | D_HIDDEN;	//Track>Enable GHL mode
 		}
 
+		#ifdef ALLEGRO_LEGACY
+		eof_main_menu[3].child = eof_track_menu;
+		#else
 		if(eof_create_filtered_menu(eof_track_menu, eof_filtered_track_menu, EOF_SCRATCH_MENU_SIZE))
 		{	//If the Track menu was recreated to filter out hidden items
 			eof_main_menu[3].child = eof_filtered_track_menu;	//Use this in the main menu
@@ -585,6 +588,7 @@ void eof_prepare_track_menu(void)
 		{	//Otherwise use the unabridged Track menu
 			eof_main_menu[3].child = eof_track_menu;
 		}
+		#endif
 
 		/* Track>Search>Note name */
 		if(eof_track_is_vocal_track(eof_song, eof_selected_track))
@@ -812,12 +816,24 @@ int eof_track_difficulty_dialog(void)
 	return 1;
 }
 
+// [BEGIN Gemini4Hydrogen&catara | 2026-12-18 11:34 CET] Enter submits Track Rename dialog; keep native Track menu aligned on macOS
+static int eof_track_rename_edit_proc(int msg, DIALOG *d, int c)
+{
+	if(msg == MSG_CHAR)
+	{
+		int sc = (c >> 8);
+		if(sc == KEY_ENTER || sc == KEY_ENTER_PAD || (c & 0xff) == '\r' || (c & 0xff) == '\n')
+			return D_EXIT;
+	}
+	return eof_edit_proc(msg, d, c);
+}
+
 DIALOG eof_track_rename_dialog[] =
 {
 	/* (proc)            (x) (y)  (w)  (h)  (fg) (bg) (key) (flags) (d1) (d2) (dp)           (dp2) (dp3) */
 	{ eof_window_proc,0,  48,  314, 112, 2,   23,  0,    0,      0,   0,   "Rename track",NULL, NULL },
 	{ d_agup_text_proc,  12, 84,  64,  8,   2,   23,  0,    0,      0,   0,   "New name:",   NULL, NULL },
-	{ eof_edit_proc,  90, 80,  212, 20,  2,   23,  0, 0,EOF_NAME_LENGTH,0, eof_etext,     NULL, NULL },
+	{ eof_track_rename_edit_proc,  90, 80,  212, 20,  2,   23,  0, 0,EOF_NAME_LENGTH,0, eof_etext,     NULL, NULL },
 	{ d_agup_button_proc,67, 120, 84,  28,  2,   23,  '\r', D_EXIT, 0,   0,   "OK",          NULL, NULL },
 	{ d_agup_button_proc,163,120, 78,  28,  2,   23,  0,    D_EXIT, 0,   0,   "Cancel",      NULL, NULL },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
@@ -843,7 +859,8 @@ int eof_track_rename(void)
 	{
 		eof_etext[0] = '\0';	//Otherwise empty the input field
 	}
-	if(eof_popup_dialog(eof_track_rename_dialog, 2) == 3)
+	int rret = eof_popup_dialog(eof_track_rename_dialog, 2);
+	if(rret == 2 || rret == 3)
 	{	//If user clicked OK
 		if(ustrncmp(eof_etext, eof_song->track[eof_selected_track]->altname, EOF_NAME_LENGTH))
 		{	//If the user provided a different alternate track name than what was already defined

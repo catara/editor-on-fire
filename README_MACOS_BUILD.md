@@ -165,7 +165,7 @@ open ~/Desktop/EOF-XQuartz.app
 
 | Version | Timestamp | Target | Notes |
 | :--- | :--- | :--- | :--- |
-| `v0.1.1.20261122-1228` | 2026-11-22 12:28 CET | `arm64` Cocoa & `amd64` XQuartz | Initial macOS ARM64 Cocoa and Linux XQuartz build scripts with Rocksmith toolbar and content/arrangement indicators. |
+| `v0.1.169.20261218-1132` | 2026-11-22 12:28 CET | `arm64` Cocoa & `amd64` XQuartz | Initial macOS ARM64 Cocoa and Linux XQuartz build scripts with Rocksmith toolbar and content/arrangement indicators. |
 | `v0.1.2.20261122-1404` | 2026-11-22 14:04 CET | `arm64` Cocoa | **Functional Fix:** Resolved `SIGBUS` startup/menu crash (`EOF_MAX_MENU_ITEMS` 1024 -> 8192 + `calloc` + bounds checks); added fork info to `Help > About`. |
 | `v0.1.3.20261124-1532` | 2026-11-24 15:32 CET | `arm64` Cocoa | **QoL:** Added 29-field `CDLC Meta...` dialog (`BasedOn*` text boxes + macOS `pbpaste` `Paste` buttons), `eof.cfg` persistence, auto-reload last song, and `PART REAL_BASS` + 1st difficulty startup. |
 | `v0.1.4.20261125-2026` | 2026-11-25 20:26 CET | `arm64` Cocoa | **QoL & Functional Fix:** Finalized single-row 15-button toolbar (`y=3..21`), synced `raynebc/editor-on-fire:master`, fixed `/tmp` `codesign` build path, and exported all 45 keys to `cdlc_meta.ini`. |
@@ -367,3 +367,24 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.159.20261217-1406` | 2026-12-17 14:06 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/song.c.before_eapps_fix |
 | `v0.1.160.20261217-1410` | 2026-12-17 14:10 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/song.c.before_eapps_fix |
 | `v0.1.161.20261217-1425` | 2026-12-17 14:25 | macOS Cocoa arm64 | Incremental macOS Cocoa arm64 build |
+| `v0.1.162.20261218-1027` | 2026-12-18 10:27 | macOS Cocoa arm64 | Incremental macOS Cocoa arm64 build |
+| `v0.1.163.20261218-1030` | 2026-12-18 10:30 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c,menu/track.c |
+| `v0.1.164.20261218-1055` | 2026-12-18 10:55 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/file.c,menu/help.c,menu/native.c,menu/native.h,menu/song.c,menu/track.c |
+| `v0.1.165.20261218-1102` | 2026-12-18 11:02 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/file.c,menu/help.c,menu/native.c,menu/native.h,menu/song.c,menu/track.c |
+| `v0.1.166.20261218-1116` | 2026-12-18 11:16 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/file.c,menu/help.c,menu/native.c,menu/native.h,menu/song.c,menu/track.c |
+| `v0.1.167.20261218-1126` | 2026-12-18 11:26 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/file.c,menu/help.c,menu/native.c,menu/native.h,menu/song.c,menu/track.c |
+| `v0.1.168.20261218-1129` | 2026-12-18 11:29 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/file.c,menu/help.c,menu/native.c,menu/native.h,menu/song.c,menu/track.c |
+| `v0.1.169.20261218-1132` | 2026-12-18 11:32 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/file.c,menu/help.c,menu/native.c,menu/native.h,menu/song.c,menu/track.c |
+
+## [2026-12-18 11:34 CET] GP5 Multi Dropdowns, Native Track Menu Fix, Incl. Del & Unified GP5 Diff Summary
+- **Native macOS Track & Song Menus (`src/menu/native.c`, `src/menu/native.h`, `src/menu/track.c`, `src/menu/file.c`):**
+  - Updated `add_menu()` to skip `D_HIDDEN` items directly instead of shifting filtered arrays onto wrong submenus (`Track > Rename` and `Track > Erase` now map cleanly without submenu shifts).
+  - Added `eof_rebuild_native_menus()` when `Rocksmith focus` toggles and `eof_repair_canonical_track_names()` on song load / `GP5 Multi` so `PART REAL_BASS_22` (`BonB`) and `PART REAL_GUITAR_BONUS` (`BonG`) always remain visible and properly named.
+  - Added `eof_track_rename_edit_proc()` so pressing `Enter` in `Track > Rename` immediately confirms `OK`.
+- **GP5 Multi-Track Import (`src/menu/song.c`):**
+  - Replaced destination text inputs with clickable `<Destination>  v` dropdown selector buttons (`PART REAL_GUITAR`, `PART REAL_BASS`, `PART REAL_GUITAR_22`, `PART REAL_GUITAR_BONUS`, `PART REAL_BASS_22`, `PART VOCALS`, `DRUMS (skipped for RS2014)`).
+  - Fixed `get_config_string` static buffer reuse bug in `eof_gp5_default_dest_for_track()`.
+  - Formatted imported track `altname` as `<GP5 Track Name> (<GM Instrument>)` when `GP import uses GP track names` is active.
+- **Checklist `Incl. Del` & Unified Export + GP5 Diff Summary (`src/menu/song.c`):**
+  - Renamed `Incl. Delta` to `Incl. Del`, activating whenever chord fingerings or FHPs exist on any track (and updating live when clicking `Auto Fing`) to clear existing fingerings/FHPs before regenerating.
+  - Added `Summarize GP5 diff -> PackageDetails` checkbox below `Open DLCBuilder after export` and merged the XML export summary + GP5 diff report (silence added, BPM delta, tuning changes, added sections, manual vocals, and per-track note/timing/pitch stats) into a single bold-formatted `Export Complete & Package Summary` dialog that writes directly to `PackageDetails` in `cdlc_meta.ini`.
