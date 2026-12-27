@@ -14,6 +14,9 @@
 
 ![Rocksmith Export Quality Checklist](docs/screenshots/eof-rs-export-checklist.png)
 
+![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)
+
+
 ![External Apps (E-APPs) Launcher](docs/screenshots/eof-external-apps.png)
 
 See [README_MACOS_BUILD.md](README_MACOS_BUILD.md) for full build instructions, feature screenshots, and version history.

@@ -165,7 +165,7 @@ open ~/Desktop/EOF-XQuartz.app
 
 | Version | Timestamp | Target | Notes |
 | :--- | :--- | :--- | :--- |
-| `v0.1.191.20261227-2214` | 2026-11-22 12:28 CET | `arm64` Cocoa & `amd64` XQuartz | Initial macOS ARM64 Cocoa and Linux XQuartz build scripts with Rocksmith toolbar and content/arrangement indicators. |
+| `v0.1.192.20261227-2232` | 2026-11-22 12:28 CET | `arm64` Cocoa & `amd64` XQuartz | Initial macOS ARM64 Cocoa and Linux XQuartz build scripts with Rocksmith toolbar and content/arrangement indicators. |
 | `v0.1.2.20261122-1404` | 2026-11-22 14:04 CET | `arm64` Cocoa | **Functional Fix:** Resolved `SIGBUS` startup/menu crash (`EOF_MAX_MENU_ITEMS` 1024 -> 8192 + `calloc` + bounds checks); added fork info to `Help > About`. |
 | `v0.1.3.20261124-1532` | 2026-11-24 15:32 CET | `arm64` Cocoa | **QoL:** Added 29-field `CDLC Meta...` dialog (`BasedOn*` text boxes + macOS `pbpaste` `Paste` buttons), `eof.cfg` persistence, auto-reload last song, and `PART REAL_BASS` + 1st difficulty startup. |
 | `v0.1.4.20261125-2026` | 2026-11-25 20:26 CET | `arm64` Cocoa | **QoL & Functional Fix:** Finalized single-row 15-button toolbar (`y=3..21`), synced `raynebc/editor-on-fire:master`, fixed `/tmp` `codesign` build path, and exported all 45 keys to `cdlc_meta.ini`. |
@@ -410,3 +410,6 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.189.20261220-0050` | 2026-12-20 00:50 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
 | `v0.1.190.20261227-2206` | 2026-12-27 22:06 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
 | `v0.1.191.20261227-2214` | 2026-12-27 22:14 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
+| `v0.1.192.20261227-2232` | 2026-12-27 22:32 | macOS Cocoa arm64 | Incremental macOS Cocoa arm64 build |
+
+![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)
