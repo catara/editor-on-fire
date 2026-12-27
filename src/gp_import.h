@@ -59,6 +59,8 @@
 		char double_coda_activated;			//Indicates that an "...al double coda" symbol was reached, meaning that when "da double coda" is reached, the GP track unwrapping will redirect to that symbol
 		char fine_activated;					//Indicates that an "...al fine" symbol was reached, meaning that when "fine" is reached, the GP track unwrapping will end
 		char channel_instrument[64];			//Stores the instrument number defined for each channel (24-31 represent guitars, 32-39 represent bass guitars, etc)
+		unsigned long tempo;				//Initial tempo (BPM) read from GP header
+		unsigned char track_patch[64];		//Exact GM instrument patch (0..127) for each track from its MIDI channel
 	};
 
 	struct eof_gpa_sync_point

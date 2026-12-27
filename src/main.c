@@ -5795,6 +5795,10 @@ void eof_stop_midi(void)
 void eof_init_after_load(char initaftersavestate)
 {
 	eof_log("\tInitializing after load", 1);
+	// [BEGIN Gemini4Hydrogen&catara | 2026-12-18] Repair canonical track names on load so stale GP track names never appear as native names
+	extern void eof_repair_canonical_track_names(void);
+	eof_repair_canonical_track_names();
+	// [END Gemini4Hydrogen&catara | 2026-12-18]
 	eof_log("eof_init_after_load() entered", 1);
 
 	eof_music_paused = 1;

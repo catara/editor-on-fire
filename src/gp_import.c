@@ -2244,6 +2244,7 @@ struct eof_guitar_pro_struct *eof_load_gp(const char * fn, char *undo_made)
 		(void) eof_read_gp_string(vars.inf, NULL, buffer, 1);	//Read the tempo string
 	}
 	pack_ReadDWORDLE(vars.inf, &dword);	//Read the tempo
+	vars.gp->tempo = dword;
 	if(fileversion > 500)
 	{	//There is a byte of unknown data/padding here in versions newer than 5.0 of the format
 		(void) pack_fseek(vars.inf, 1);		//Unknown data
@@ -2825,6 +2826,7 @@ struct eof_guitar_pro_struct *eof_load_gp(const char * fn, char *undo_made)
 		if((dword > 0) && (dword < 64))
 		{	//Bounds check the value of dword
 			int patchnum = patches[dword - 1];
+			if(ctr < 64) vars.gp->track_patch[ctr] = (unsigned char)patchnum;
 
 			if((patchnum >=24) && (patchnum <= 31))
 			{	//These are the defined guitar instrument numbers in Guitar Pro

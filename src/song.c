@@ -12672,6 +12672,88 @@ unsigned long eof_auto_adjust_tech_notes(EOF_SONG *sp, unsigned long track, unsi
 	return count;
 }
 
+static void eof_normalize_lyric_to_rs_ascii(char *s)
+{
+	/* Normalize UTF-8 smart punctuation, Cyrillic lookalikes (e.g. U+0435 'e' -> 0xD0 0xB5), and accented Latin to clean Rocksmith-safe ASCII */
+	static const struct { const char *seq; const char *rep; } map[] = {
+		{"\xD0\xB0", "a"}, {"\xD0\x90", "A"},
+		{"\xD0\xB5", "e"}, {"\xD0\x95", "E"},
+		{"\xD1\x91", "e"}, {"\xD0\x81", "E"},
+		{"\xD0\xBE", "o"}, {"\xD0\x9E", "O"},
+		{"\xD1\x80", "p"}, {"\xD0\xA0", "P"},
+		{"\xD1\x81", "c"}, {"\xD0\xA1", "C"},
+		{"\xD1\x83", "y"}, {"\xD0\xA3", "Y"},
+		{"\xD1\x85", "x"}, {"\xD0\xA5", "X"},
+		{"\xD1\x96", "i"}, {"\xD0\x86", "I"},
+		{"\xE2\x80\x98", "'"}, {"\xE2\x80\x99", "'"}, {"\xE2\x80\x9A", "'"}, {"\xE2\x80\x9B", "'"},
+		{"\xE2\x80\x9C", "\""}, {"\xE2\x80\x9D", "\""}, {"\xE2\x80\x9E", "\""},
+		{"\xE2\x80\x93", "-"}, {"\xE2\x80\x94", "-"}, {"\xE2\x88\x92", "-"},
+		{"\xE2\x80\xA6", "..."},
+		{"\xC2\xA0", " "}, {"\xC2\xAD", ""},
+		{"\xC3\xA0", "a"}, {"\xC3\xA1", "a"}, {"\xC3\xA2", "a"}, {"\xC3\xA3", "a"}, {"\xC3\xA4", "a"}, {"\xC3\xA5", "a"},
+		{"\xC3\x80", "A"}, {"\xC3\x81", "A"}, {"\xC3\x82", "A"}, {"\xC3\x83", "A"}, {"\xC3\x84", "A"}, {"\xC3\x85", "A"},
+		{"\xC3\xA7", "c"}, {"\xC3\x87", "C"},
+		{"\xC3\xA8", "e"}, {"\xC3\xA9", "e"}, {"\xC3\xAA", "e"}, {"\xC3\xAB", "e"},
+		{"\xC3\x88", "E"}, {"\xC3\x89", "E"}, {"\xC3\x8A", "E"}, {"\xC3\x8B", "E"},
+		{"\xC3\xAC", "i"}, {"\xC3\xAD", "i"}, {"\xC3\xAE", "i"}, {"\xC3\xAF", "i"},
+		{"\xC3\x8C", "I"}, {"\xC3\x8D", "I"}, {"\xC3\x8E", "I"}, {"\xC3\x8F", "I"},
+		{"\xC3\xB1", "n"}, {"\xC3\x91", "N"},
+		{"\xC3\xB2", "o"}, {"\xC3\xB3", "o"}, {"\xC3\xB4", "o"}, {"\xC3\xB5", "o"}, {"\xC3\xB6", "o"},
+		{"\xC3\x92", "O"}, {"\xC3\x93", "O"}, {"\xC3\x94", "O"}, {"\xC3\x95", "O"}, {"\xC3\x96", "O"},
+		{"\xC3\xB9", "u"}, {"\xC3\xBA", "u"}, {"\xC3\xBB", "u"}, {"\xC3\xBC", "u"},
+		{"\xC3\x99", "U"}, {"\xC3\x9A", "U"}, {"\xC3\x9B", "U"}, {"\xC3\x9C", "U"},
+		{"\xC3\xBD", "y"}, {"\xC3\xBF", "y"}, {"\xC3\x9D", "Y"}
+	};
+	char out[EOF_MAX_LYRIC_LENGTH + 1];
+	size_t i = 0, o = 0, len;
+	if(!s || !s[0]) return;
+	len = strlen(s);
+	while(i < len && o < EOF_MAX_LYRIC_LENGTH)
+	{
+		size_t m;
+		int matched = 0;
+		for(m = 0; m < sizeof(map) / sizeof(map[0]); m++)
+		{
+			size_t slen = strlen(map[m].seq);
+			if(i + slen <= len && memcmp(s + i, map[m].seq, slen) == 0)
+			{
+				size_t rlen = strlen(map[m].rep);
+				if(o + rlen <= EOF_MAX_LYRIC_LENGTH)
+				{
+					memcpy(out + o, map[m].rep, rlen);
+					o += rlen;
+				}
+				i += slen;
+				matched = 1;
+				break;
+			}
+		}
+		if(!matched)
+		{
+			unsigned char ch = (unsigned char)s[i];
+			if(ch >= 32 && ch <= 126)
+			{
+				out[o++] = (char)ch;
+			}
+			else if(ch == 0x91 || ch == 0x92 || ch == 0xB4 || ch == 0x60)
+			{
+				out[o++] = '\'';
+			}
+			else if(ch == 0x93 || ch == 0x94)
+			{
+				out[o++] = '"';
+			}
+			else if(ch == 0x96 || ch == 0x97)
+			{
+				out[o++] = '-';
+			}
+			i++;
+		}
+	}
+	out[o] = '\0';
+	strcpy(s, out);
+}
+
 void eof_convert_all_lyrics_from_extended_ascii(EOF_VOCAL_TRACK *tp)
 {
 	unsigned long ctr;
@@ -12684,12 +12766,17 @@ void eof_convert_all_lyrics_from_extended_ascii(EOF_VOCAL_TRACK *tp)
 	for(ctr = 0; ctr < tp->lyrics; ctr++)
 	{	//For each lyric in the vocal track
 		strcpy(buffer, tp->lyric[ctr]->text);	//Copy the original string into the buffer
+		eof_normalize_lyric_to_rs_ascii(buffer);
 		if(eof_convert_from_extended_ascii(buffer, (EOF_MAX_LYRIC_LENGTH + 1) * 4))
 		{	//If the string was able to be converted
 			if(ustrsizez(buffer) < EOF_MAX_LYRIC_LENGTH)
 			{	//If the converted string will fit
 				(void) ustrzcpy(tp->lyric[ctr]->text, sizeof(tp->lyric[ctr]->text), buffer);	//Store it as the new lyric text
 			}
+		}
+		else
+		{
+			(void) ustrzcpy(tp->lyric[ctr]->text, sizeof(tp->lyric[ctr]->text), buffer);
 		}
 	}
 	eof_free_ucode_table();

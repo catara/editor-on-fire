@@ -165,7 +165,7 @@ open ~/Desktop/EOF-XQuartz.app
 
 | Version | Timestamp | Target | Notes |
 | :--- | :--- | :--- | :--- |
-| `v0.1.169.20261218-1132` | 2026-11-22 12:28 CET | `arm64` Cocoa & `amd64` XQuartz | Initial macOS ARM64 Cocoa and Linux XQuartz build scripts with Rocksmith toolbar and content/arrangement indicators. |
+| `v0.1.191.20261227-2214` | 2026-11-22 12:28 CET | `arm64` Cocoa & `amd64` XQuartz | Initial macOS ARM64 Cocoa and Linux XQuartz build scripts with Rocksmith toolbar and content/arrangement indicators. |
 | `v0.1.2.20261122-1404` | 2026-11-22 14:04 CET | `arm64` Cocoa | **Functional Fix:** Resolved `SIGBUS` startup/menu crash (`EOF_MAX_MENU_ITEMS` 1024 -> 8192 + `calloc` + bounds checks); added fork info to `Help > About`. |
 | `v0.1.3.20261124-1532` | 2026-11-24 15:32 CET | `arm64` Cocoa | **QoL:** Added 29-field `CDLC Meta...` dialog (`BasedOn*` text boxes + macOS `pbpaste` `Paste` buttons), `eof.cfg` persistence, auto-reload last song, and `PART REAL_BASS` + 1st difficulty startup. |
 | `v0.1.4.20261125-2026` | 2026-11-25 20:26 CET | `arm64` Cocoa | **QoL & Functional Fix:** Finalized single-row 15-button toolbar (`y=3..21`), synced `raynebc/editor-on-fire:master`, fixed `/tmp` `codesign` build path, and exported all 45 keys to `cdlc_meta.ini`. |
@@ -388,3 +388,25 @@ open ~/Desktop/EOF-XQuartz.app
 - **Checklist `Incl. Del` & Unified Export + GP5 Diff Summary (`src/menu/song.c`):**
   - Renamed `Incl. Delta` to `Incl. Del`, activating whenever chord fingerings or FHPs exist on any track (and updating live when clicking `Auto Fing`) to clear existing fingerings/FHPs before regenerating.
   - Added `Summarize GP5 diff -> PackageDetails` checkbox below `Open DLCBuilder after export` and merged the XML export summary + GP5 diff report (silence added, BPM delta, tuning changes, added sections, manual vocals, and per-track note/timing/pitch stats) into a single bold-formatted `Export Complete & Package Summary` dialog that writes directly to `PackageDetails` in `cdlc_meta.ini`.
+| `v0.1.170.20261218-2048` | 2026-12-18 20:48 | macOS Cocoa arm64 | menu/song.c |
+| `v0.1.171.20261218-2056` | 2026-12-18 20:56 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c |
+| `v0.1.172.20261218-2112` | 2026-12-18 21:12 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c |
+| `v0.1.173.20261218-2119` | 2026-12-18 21:19 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,menu/help.c,menu/song.c |
+| `v0.1.174.20261218-2149` | 2026-12-18 21:49 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.175.20261218-2151` | 2026-12-18 21:51 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.176.20261218-2155` | 2026-12-18 21:55 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.177.20261218-2203` | 2026-12-18 22:03 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.178.20261218-2212` | 2026-12-18 22:12 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.179.20261218-2221` | 2026-12-18 22:21 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.180.20261218-2239` | 2026-12-18 22:39 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,main.c,menu/help.c,menu/song.c |
+| `v0.1.181.20261218-2309` | 2026-12-18 23:09 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.182.20261218-2313` | 2026-12-18 23:13 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.183.20261219-0357` | 2026-12-19 03:57 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.184.20261219-1243` | 2026-12-19 12:43 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.185.20261219-1245` | 2026-12-19 12:45 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.186.20261219-1251` | 2026-12-19 12:51 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.187.20261219-1337` | 2026-12-19 13:37 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c |
+| `v0.1.188.20261219-1347` | 2026-12-19 13:47 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
+| `v0.1.189.20261220-0050` | 2026-12-20 00:50 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
+| `v0.1.190.20261227-2206` | 2026-12-27 22:06 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
+| `v0.1.191.20261227-2214` | 2026-12-27 22:14 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
