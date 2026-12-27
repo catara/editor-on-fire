@@ -29,6 +29,46 @@ if [ ! -d ~/editor-on-fire/.git ]; then
   git clone "$E"
 fi
 
+# [BEGIN gemini&catara | Auto-increment version v0.2.<counter>.<timestamp> in README_MACOS_BUILD.md]
+python3 -c '
+import datetime, os, re, subprocess
+repo = os.path.expanduser("~/editor-on-fire")
+cf = os.path.join(repo, ".build_counter")
+rf = os.path.join(repo, "README_MACOS_BUILD.md")
+cnt = int(open(cf).read().strip()) + 1 if os.path.exists(cf) else 1
+open(cf, "w").write(str(cnt) + "\n")
+ts = datetime.datetime.now().strftime("%Y%m%d-%H%M")
+hts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
+ver = f"v0.2.{cnt}.{ts}"
+if os.path.exists(rf):
+    txt = open(rf).read()
+    txt = re.sub(r"`v0\.[12]\.\d+\.[0-9-]+`", f"`{ver}`", txt, count=1)
+    txt = re.sub(r"\*\*Last Built:\*\* .*", f"**Last Built:** {hts}", txt, count=1)
+    # [BEGIN gemini&catara | 2026-11-29 12:04 CET] Record actual build features/fixes from git log instead of generic placeholder
+    try:
+        commits = subprocess.check_output(["git", "-C", repo, "log", "-n", "5", "--pretty=format:%s"], text=True).splitlines()
+        changes = "; ".join(c for c in commits if not c.startswith("Update README_MACOS_BUILD.md"))[:220]
+    except Exception:
+        changes = ""
+    if not changes:
+        changes = os.environ.get("BUILD_DESC") or os.popen("git status -s | cut -c4- | paste -sd, -").read().strip() or "Incremental macOS Cocoa arm64 build"
+    row = f"| `{ver}` | {hts} | macOS Cocoa arm64 | {changes} |"
+    # [END gemini&catara | 2026-11-29 12:04 CET]
+    if row not in txt:
+        txt = txt.rstrip() + "\n" + row + "\n"
+    open(rf, "w").write(txt)
+hf = os.path.join(repo, "src/menu/help.c")
+if os.path.exists(hf):
+    hraw = open(hf, "rb").read()
+    heol = b"\r\n" if b"\r\n" in hraw else b"\n"
+    hstr = hraw.decode("latin1").replace("\r\n", "\n")
+    d_only = datetime.datetime.now().strftime("%Y-%m-%d")
+    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[12]\.\d+\)", f"as of {d_only} (Catara\x27s fork v0.2.{cnt})", hstr)
+    open(hf, "wb").write(hstr.replace("\n", "\r\n" if heol == b"\r\n" else "\n").encode("latin1"))
+print(f"Updated README_MACOS_BUILD.md -> {ver}")
+'
+# [END gemini&catara]
+
 cd ~/editor-on-fire/src
 cat << 'EOF' > makefile.legacy_config
 CC = clang
@@ -72,45 +112,7 @@ rm -rf "$FINAL_APP"
 mv "$APP_OUT" "$FINAL_APP"
 echo "Built: $FINAL_APP"
 
-# [BEGIN gemini&catara | Auto-increment version v0.1.<counter>.<timestamp> in README_MACOS_BUILD.md]
-python3 -c '
-import datetime, os, re
-repo = os.path.expanduser("~/editor-on-fire")
-cf = os.path.join(repo, ".build_counter")
-rf = os.path.join(repo, "README_MACOS_BUILD.md")
-cnt = int(open(cf).read().strip()) + 1 if os.path.exists(cf) else 1
-open(cf, "w").write(str(cnt) + "\n")
-ts = datetime.datetime.now().strftime("%Y%m%d-%H%M")
-hts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
-ver = f"v0.2.{cnt}.{ts}"
-if os.path.exists(rf):
-    txt = open(rf).read()
-    txt = re.sub(r"`v0\.[12]\.\d+\.[0-9-]+`", f"`{ver}`", txt, count=1)
-    txt = re.sub(r"\*\*Last Built:\*\* .*", f"**Last Built:** {hts}", txt, count=1)
-    # [BEGIN gemini&catara | 2026-11-29 12:04 CET] Record actual build features/fixes from git log instead of generic placeholder
-    try:
-        commits = subprocess.check_output(["git", "-C", repo, "log", "-n", "5", "--pretty=format:%s"], text=True).splitlines()
-        changes = "; ".join(c for c in commits if not c.startswith("Update README_MACOS_BUILD.md"))[:220]
-    except Exception:
-        changes = ""
-    if not changes:
-        changes = os.environ.get("BUILD_DESC") or os.popen("git status -s | cut -c4- | paste -sd, -").read().strip() or "Incremental macOS Cocoa arm64 build"
-    row = f"| `{ver}` | {hts} | macOS Cocoa arm64 | {changes} |"
-    # [END gemini&catara | 2026-11-29 12:04 CET]
-    if row not in txt:
-        txt = txt.rstrip() + "\n" + row + "\n"
-    open(rf, "w").write(txt)
-hf = os.path.join(repo, "src/menu/help.c")
-if os.path.exists(hf):
-    hraw = open(hf, "rb").read()
-    heol = b"\r\n" if b"\r\n" in hraw else b"\n"
-    hstr = hraw.decode("latin1").replace("\r\n", "\n")
-    d_only = datetime.datetime.now().strftime("%Y-%m-%d")
-    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[12]\.\d+\)", f"as of {d_only} (Catara\x27s fork v0.2.{cnt})", hstr)
-    open(hf, "wb").write(hstr.replace("\n", "\r\n" if heol == b"\r\n" else "\n").encode("latin1"))
-print(f"Updated README_MACOS_BUILD.md -> {ver}")
-'
-# [END gemini&catara]
+
 
 # [BEGIN Gemini4Hydrogen&catara | 2026-12-05 23:38 CET] Launch built app when --run is passed
 for arg in "$@"; do
