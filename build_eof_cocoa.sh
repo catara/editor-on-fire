@@ -41,12 +41,17 @@ EOF
 make -f makefile.legacy clean
 make -f makefile.legacy -j$(sysctl -n hw.ncpu)
 
-FINAL_APP="$HOME/Desktop/EOF-Cocoa.app"
+FINAL_APP="/Applications/Rocksmith/EOF-Cocoa.app"
 APP_OUT="/tmp/EOF-Cocoa.app"
+mkdir -p "/Applications/Rocksmith"
 # [BEGIN gemini&catara | 2026-11-25 17:14 CET] Persist eof.cfg across rebuilds
 CFG_KEEP="$HOME/Library/Application Support/EOF/eof.cfg"
 mkdir -p "$(dirname "$CFG_KEEP")"
-[ -f "$APP_OUT/Contents/Resources/eof/eof.cfg" ] && cp "$APP_OUT/Contents/Resources/eof/eof.cfg" "$CFG_KEEP"
+if [ -f "$FINAL_APP/Contents/Resources/eof/eof.cfg" ]; then
+  cp "$FINAL_APP/Contents/Resources/eof/eof.cfg" "$CFG_KEEP"
+elif [ -f "$APP_OUT/Contents/Resources/eof/eof.cfg" ]; then
+  cp "$APP_OUT/Contents/Resources/eof/eof.cfg" "$CFG_KEEP"
+fi
 rm -rf "$APP_OUT"
 mv ~/EOF.app "$APP_OUT"
 mkdir -p "$APP_OUT/Contents/libs"
@@ -65,7 +70,7 @@ xattr -cr "$APP_OUT"
 codesign --force --deep --sign - "$APP_OUT"
 rm -rf "$FINAL_APP"
 mv "$APP_OUT" "$FINAL_APP"
-echo "Built: $APP_OUT"
+echo "Built: $FINAL_APP"
 
 # [BEGIN gemini&catara | Auto-increment version v0.1.<counter>.<timestamp> in README_MACOS_BUILD.md]
 python3 -c '
@@ -77,10 +82,10 @@ cnt = int(open(cf).read().strip()) + 1 if os.path.exists(cf) else 1
 open(cf, "w").write(str(cnt) + "\n")
 ts = datetime.datetime.now().strftime("%Y%m%d-%H%M")
 hts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
-ver = f"v0.1.{cnt}.{ts}"
+ver = f"v0.2.{cnt}.{ts}"
 if os.path.exists(rf):
     txt = open(rf).read()
-    txt = re.sub(r"`v0\.1\.\d+\.[0-9-]+`", f"`{ver}`", txt, count=1)
+    txt = re.sub(r"`v0\.[12]\.\d+\.[0-9-]+`", f"`{ver}`", txt, count=1)
     txt = re.sub(r"\*\*Last Built:\*\* .*", f"**Last Built:** {hts}", txt, count=1)
     # [BEGIN gemini&catara | 2026-11-29 12:04 CET] Record actual build features/fixes from git log instead of generic placeholder
     try:
@@ -101,7 +106,7 @@ if os.path.exists(hf):
     heol = b"\r\n" if b"\r\n" in hraw else b"\n"
     hstr = hraw.decode("latin1").replace("\r\n", "\n")
     d_only = datetime.datetime.now().strftime("%Y-%m-%d")
-    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.1\.\d+\)", f"as of {d_only} (Catara\x27s fork v0.1.{cnt})", hstr)
+    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[12]\.\d+\)", f"as of {d_only} (Catara\x27s fork v0.2.{cnt})", hstr)
     open(hf, "wb").write(hstr.replace("\n", "\r\n" if heol == b"\r\n" else "\n").encode("latin1"))
 print(f"Updated README_MACOS_BUILD.md -> {ver}")
 '
@@ -111,7 +116,7 @@ print(f"Updated README_MACOS_BUILD.md -> {ver}")
 for arg in "$@"; do
   if [ "$arg" = "--run" ]; then
     echo "Launching built app (--run)..."
-    killall -9 eof 2>/dev/null || true; open "$HOME/Desktop/EOF-Cocoa.app"
+    killall -9 eof 2>/dev/null || true; open "$FINAL_APP"
   fi
 done
 # [END Gemini4Hydrogen&catara | 2026-12-05 23:38 CET]
