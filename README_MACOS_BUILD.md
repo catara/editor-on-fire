@@ -74,6 +74,8 @@
 
    ![Rocksmith Export Quality Checklist (1/10 - 10/10)](docs/screenshots/eof-rs-export-checklist.png)
 
+   ![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)
+
 5. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
    - **Auto-Load Last Project:** Saves the active `.eof` path to `~/Library/Application Support/EOF/last_song.txt` on exit and re-opens it automatically on next launch if no CLI argument is passed.
    - **Session & Dual-Lane State Persistence (`[autoload_state]` in `eof.cfg`):** Saves and restores active primary track (`track1`, falling back to `PART REAL_BASS`), secondary piano roll state & track (`second_piano_roll`, `track2`), and playback speed (`playback_speed`) across launches on the **1st difficulty (`0`)**.
@@ -412,4 +414,3 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.191.20261227-2214` | 2026-12-27 22:14 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,gp_import.c,gp_import.h,main.c,menu/help.c,menu/song.c,song.c |
 | `v0.1.192.20261227-2232` | 2026-12-27 22:32 | macOS Cocoa arm64 | Incremental macOS Cocoa arm64 build |
 
-![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)

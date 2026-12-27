@@ -12,10 +12,13 @@
 
 - **GP5 Multi-Track Direct Import & External Apps (`E-APPs`)**: Inspect all `.gp5`/`.gp` tracks with GM instrument names and batch-import directly into EoF destinations, normalize German/French/Romanian UTF-8 lyrics, and launch `DLCBuilder` (auto-loading the latest `.rs2dlc`), `StemRoller`, and `UltraStar-Creator` in one click.
 
+![Default Tones & Sections Summary Dialog](docs/screenshots/eof-default-tones-sections.png)
+
+![CDLC / Fork Properties (33 Fields & Remote Sync)](docs/screenshots/eof-cdlc-fork-properties.png)
+
 ![Rocksmith Export Quality Checklist](docs/screenshots/eof-rs-export-checklist.png)
 
 ![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)
-
 
 ![External Apps (E-APPs) Launcher](docs/screenshots/eof-external-apps.png)
 
