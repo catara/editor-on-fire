@@ -306,7 +306,7 @@ DIALOG eof_ini_add_dialog[] =
 #include <dirent.h>
 #include <sys/stat.h>
 extern char eof_dlcm_mac[1024], eof_dlcm_pc[1024], eof_dlcm_remote[1024], eof_dlcm_nas[1024], eof_dlcm_temppath[1024];
-static char cdlc_tbufs[22][512], cdlc_remote_status_txt[8] = "NOK";
+static char cdlc_tbufs[24][512], cdlc_remote_status_txt[8] = "NOK";
 static int cdlc_remote_status_state = 0; /* 0=N/A, 1=OK, 2=NOK, 3=OLD */
 extern char eof_extapp_tuxguitar[2048];
 static int eof_resolve_first_path(const char *multi, char *out, size_t sz);
@@ -490,12 +490,12 @@ static void eof_cdlc_meta_filepath(char *out, size_t sz) {
 // [END Gemini4Hydrogen&catara | 2026-12-13 22:25 CET]
 static int eof_cdlc_paste_btn(DIALOG *d) {
 	int idx = d->d1; char clip[512] = {0}; FILE *fp = popen("pbpaste", "r");
-	if(fp && idx >= 0 && idx < 18) {
+	if(fp && idx >= 0 && idx < 24) {
 		size_t n = fread(clip, 1, sizeof(clip) - 1, fp); clip[n] = 0;
 		while(n > 0 && (clip[n - 1] == '\n' || clip[n - 1] == '\r')) clip[--n] = 0;
 		pclose(fp);
 		if(clip[0]) {
-			if(idx >= 4 && idx <= 8 && cdlc_tbufs[idx][0]) {
+			if(((idx >= 4 && idx <= 8) || idx == 22) && cdlc_tbufs[idx][0]) {
 				size_t cur = strlen(cdlc_tbufs[idx]);
 				if(cdlc_tbufs[idx][cur - 1] != ';') strncat(cdlc_tbufs[idx], ";", 510 - cur);
 				strncat(cdlc_tbufs[idx], clip, 510 - strlen(cdlc_tbufs[idx]));
@@ -676,18 +676,78 @@ static int eof_cdlc_open_field_btn(DIALOG *d) {
 	return D_O_K;
 }
 
+static void eof_resolve_song_dir(char *out, size_t sz);
+static int eof_cdlc_collect_guitar_oggs_semicolon(char *out, size_t sz) {
+	char sdir[1024] = {0}, gdir[1200] = {0}, full[1400], entry[300];
+	DIR *dp; struct dirent *ep; struct stat st;
+	int cnt = 0;
+	if(!out || sz == 0) return 0;
+	out[0] = 0;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) return 0;
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	dp = opendir(gdir);
+	if(!dp) return 0;
+	while((ep = readdir(dp)) != NULL) {
+		size_t nl = strlen(ep->d_name);
+		if(ep->d_name[0] == '.' || nl < 5) continue;
+		if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
+		snprintf(full, sizeof(full), "%s/%s", gdir, ep->d_name);
+		if(stat(full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+			snprintf(entry, sizeof(entry), "guitar\\%s", ep->d_name);
+			eof_cdlc_append_semicolon_item(out, sz, entry);
+			cnt++;
+		}
+	}
+	closedir(dp);
+	return cnt;
+}
+
+static void eof_cdlc_detect_track_flags(int *out_piano, int *out_tenor) {
+	unsigned long t;
+	int has_piano = 0, has_tenor = 0;
+	if(eof_song) {
+		for(t = 1; t < eof_song->tracks; t++) {
+			const char *n1, *n2;
+			char comb[256];
+			if(!eof_song->track[t]) continue;
+			if(eof_get_track_size_all(eof_song, t) == 0 && !(eof_song->track[t]->flags & EOF_TRACK_FLAG_ALT_NAME)) continue;
+			n1 = eof_song->track[t]->name;
+			n2 = (eof_song->track[t]->flags & EOF_TRACK_FLAG_ALT_NAME) ? eof_song->track[t]->altname : "";
+			snprintf(comb, sizeof(comb), "%s %s", n1, n2);
+			if(strcasestr(comb, "keyboard") || strcasestr(comb, "synth") || strcasestr(comb, "keys") ||
+			   strcasestr(comb, "synthesizer") || strcasestr(comb, "piano") || strcasestr(comb, "wind") ||
+			   strcasestr(comb, "strings")) {
+				has_piano = 1;
+			}
+			if(eof_track_is_pro_guitar_track(eof_song, t) || t == EOF_TRACK_GUITAR || t == EOF_TRACK_BASS || t == EOF_TRACK_RHYTHM || t == EOF_TRACK_GUITAR_COOP) {
+				if(strcasestr(comb, "vocal") || strcasestr(comb, "voice") || strcasestr(comb, "tenor") || strcasestr(comb, "sing")) {
+					has_tenor = 1;
+				}
+			}
+		}
+	}
+	if(out_piano) *out_piano = has_piano;
+	if(out_tenor) *out_tenor = has_tenor;
+}
+
 static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
-	char path[1024];
-	const char *tkeys[] = {"Version","CDLCID","txt_EoFPath","YBLink","BasedOnYB","BasedOnCF","BaseOnRB","BasedOn_GP","TabLinks","Spotify","Description","toDo","ToneDetails","SaveRemotelyPath","PackageDate","UpdateDate","PackageDetails","CF_Author","SongtitleSort","ArtistSort","AlbumSort","VideoClip_Path"};
-	const char *legacy[] = {"","","","","BasedOnYB -s (sepBy\";\"):","BasedOnCF -s (sepBy\";\"):","BaseOnRB -s (sepBy\";\"):","BasedOn_GP -s (sepBy\";\"):","TabLinks -s (sepBy\";\"):","","","","","","","","","","Songtitle","Artist","Album",""};
+	char path[1024], ogg_semicolon[512] = {0};
+	const char *tkeys[] = {"Version","CDLCID","txt_EoFPath","YBLink","BasedOnYB","BasedOnCF","BaseOnRB","BasedOn_GP","TabLinks","Spotify","Description","toDo","ToneDetails","SaveRemotelyPath","PackageDate","UpdateDate","PackageDetails","CF_Author","SongtitleSort","ArtistSort","AlbumSort","VideoClip_Path","Multitracks_Path"};
+	const char *legacy[] = {"","","","","BasedOnYB -s (sepBy\";\"):","BasedOnCF -s (sepBy\";\"):","BaseOnRB -s (sepBy\";\"):","BasedOn_GP -s (sepBy\";\"):","TabLinks -s (sepBy\";\"):","","","","","","","","","","Songtitle","Artist","Album","",""};
 	const char *ckeys[] = {"SaveInVerisonInfo","SaveInDB","SaveRemotely","Has_Slide","Has_Acoustic","NOTProductionReady","Has_AIUsedForGeneration","Is_AIFullyGenerated"};
-	int i; eof_cdlc_meta_filepath(path, sizeof(path));
+	const char *extra_ckeys[] = {"Has_Multitracks","Is_Amateur","Has_Piano-Synth-Wind-Strings","Has_TenorTrack"};
+	int i, ogg_stem_cnt = 0, wav_stem_cnt = 0, def_piano = 0, def_tenor = 0;
+	eof_cdlc_meta_filepath(path, sizeof(path));
+	ogg_stem_cnt = eof_cdlc_collect_guitar_oggs_semicolon(ogg_semicolon, sizeof(ogg_semicolon));
+	wav_stem_cnt = eof_cdlc_get_multitracks_info(NULL, 0, NULL, 0);
+	eof_cdlc_detect_track_flags(&def_piano, &def_tenor);
 	if(!save) {
 		const char *dt = (eof_song && eof_song->tags && eof_song->tags->title[0]) ? eof_song->tags->title : eof_etext;
 		const char *da = (eof_song && eof_song->tags && eof_song->tags->artist[0]) ? eof_song->tags->artist : eof_etext2;
 		const char *dl = (eof_song && eof_song->tags && eof_song->tags->album[0]) ? eof_song->tags->album : eof_etext8;
 		push_config_state(); set_config_file(path);
-		for(i = 0; i < 22; i++) {
+		for(i = 0; i < 23; i++) {
 			const char *val = get_config_string("CDLC", tkeys[i], "");
 			if(!val[0] && legacy[i][0]) val = get_config_string("CDLC", legacy[i], "");
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 17:05 CET] Default empty Version to eof_default_version (0.1)
@@ -700,26 +760,40 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			if(!val[0] && i == 20) val = dl;
 			strncpy(cdlc_tbufs[i], val, 510); cdlc_tbufs[i][510] = 0;
 		}
+		if(ogg_stem_cnt > 0 && (!cdlc_tbufs[22][0] || strcmp(cdlc_tbufs[22], "guitar/") == 0 || strcmp(cdlc_tbufs[22], "./") == 0)) {
+			snprintf(cdlc_tbufs[22], 511, "%s", ogg_semicolon);
+		}
 		eof_cdlc_scan_gp_files(cdlc_tbufs[7], 510);
 		eof_cdlc_scan_video_file(cdlc_tbufs[21], 510);
 		if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510);
 		if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510);
-		if(dlg) for(i = 0; i < 8; i++) dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
+		if(dlg) {
+			int def_mt = (ogg_stem_cnt >= 2 || wav_stem_cnt >= 2 || cdlc_tbufs[22][0]) ? 1 : 0;
+			int extra_defs[4] = { def_mt, 0, def_piano, def_tenor };
+			for(i = 0; i < 8; i++) dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
+			for(i = 0; i < 4; i++) dlg[88 + i].flags = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]) ? D_SELECTED : 0;
+		}
 		pop_config_state(); eof_cdlc_update_remote_status();
 	} else {
-		int cvals[8] = {0};
-		if(!dlg) { push_config_state(); set_config_file(path); for(i = 0; i < 8; i++) cvals[i] = get_config_int("CDLC", ckeys[i], 0); pop_config_state(); }
+		int cvals[8] = {0}, extra_vals[4] = {0};
+		int def_mt = (ogg_stem_cnt >= 2 || wav_stem_cnt >= 2 || cdlc_tbufs[22][0]) ? 1 : 0;
+		int extra_defs[4] = { def_mt, 0, def_piano, def_tenor };
+		if(!dlg) {
+			push_config_state(); set_config_file(path);
+			for(i = 0; i < 8; i++) cvals[i] = get_config_int("CDLC", ckeys[i], 0);
+			for(i = 0; i < 4; i++) extra_vals[i] = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]);
+			pop_config_state();
+		}
+		if(ogg_stem_cnt > 0 && (!cdlc_tbufs[22][0] || strcmp(cdlc_tbufs[22], "guitar/") == 0 || strcmp(cdlc_tbufs[22], "./") == 0)) {
+			snprintf(cdlc_tbufs[22], 511, "%s", ogg_semicolon);
+		}
 		FILE *f = fopen(path, "w");
 		if(f) {
 			fprintf(f, "[CDLC]\n");
 			for(i = 0; i < 22; i++) fprintf(f, "%s=%s\n", tkeys[i], cdlc_tbufs[i]);
 			for(i = 0; i < 8; i++) fprintf(f, "%s=%d\n", ckeys[i], dlg ? ((dlg[55 + i].flags & D_SELECTED) ? 1 : 0) : cvals[i]);
-			{
-				char mt_path[128] = {0};
-				int mt_cnt = eof_cdlc_get_multitracks_info(mt_path, sizeof(mt_path), NULL, 0);
-				fprintf(f, "Has_Multitracks=%d\n", mt_cnt >= 2 ? 1 : 0);
-				fprintf(f, "Multitracks_Path=%s\n", mt_cnt >= 2 ? mt_path : "");
-			}
+			for(i = 0; i < 4; i++) fprintf(f, "%s=%d\n", extra_ckeys[i], dlg ? ((dlg[88 + i].flags & D_SELECTED) ? 1 : 0) : extra_vals[i]);
+			fprintf(f, "Multitracks_Path=%s\n", cdlc_tbufs[22]);
 			const char *st_title = (eof_song && eof_song->tags) ? eof_song->tags->title : eof_etext;
 			const char *st_artist = (eof_song && eof_song->tags) ? eof_song->tags->artist : eof_etext2;
 			const char *st_charter = (eof_song && eof_song->tags) ? eof_song->tags->frettist : eof_etext3;
@@ -815,7 +889,7 @@ void eof_cdlc_on_ogg_import(const char *ogg_path) {
 	eof_cdlc_meta_rw(NULL, 1);
 }
 DIALOG eof_cdlc_metadata_dialog[] = {
-	{ eof_window_proc, 0, 0, 820, 468, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (33 Fields)", NULL, NULL },
+	{ eof_window_proc, 0, 0, 820, 504, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (38 Fields)", NULL, NULL },
 	{ d_agup_text_proc, 12, 30, 166, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
 	{ eof_edit_proc, 188, 26, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[0], NULL, NULL },
 	{ d_agup_push_proc, 424, 26, 44, 18, 0, 0, 0, 0, 0, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
@@ -885,8 +959,8 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ eof_edit_proc, 608, 224, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[18], NULL, NULL },
 	{ eof_edit_proc, 608, 268, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[19], NULL, NULL },
 	{ eof_edit_proc, 608, 312, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[20], NULL, NULL },
-	{ d_agup_button_proc, 608, 416, 92, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
-	{ d_agup_button_proc, 712, 416, 92, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
+	{ d_agup_button_proc, 608, 456, 92, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
+	{ d_agup_button_proc, 712, 456, 92, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
 	{ d_agup_push_proc, 472, 299, 32, 18, 0, 0, 0, 0, 0, 0, "...", NULL, (void *)eof_cdlc_browse_remote_btn },
 	{ d_agup_push_proc, 508, 299, 44, 18, 0, 0, 0, 0, 0, 0, "Copy", NULL, (void *)eof_cdlc_copy_remote_btn },
 	{ eof_cdlc_status_proc, 556, 299, 38, 18, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL },
@@ -907,6 +981,13 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_push_proc, 484, 173, 42, 18, 0, 0, 0, 0, 7, 0, "Open", NULL, (void *)eof_cdlc_open_field_btn },
 	{ d_agup_push_proc, 472, 194, 42, 18, 0, 0, 0, 0, 8, 0, "Open", NULL, (void *)eof_cdlc_open_field_btn },
 	{ d_agup_push_proc, 472, 215, 42, 18, 0, 0, 0, 0, 9, 0, "Open", NULL, (void *)eof_cdlc_open_field_btn },
+	{ d_agup_check_proc, 608, 344, 198, 16, 0, 0, 0, 0, 1, 0, "Has_MultiTrack", NULL, NULL },
+	{ d_agup_check_proc, 608, 366, 198, 16, 0, 0, 0, 0, 1, 0, "Is_Amateur", NULL, NULL },
+	{ d_agup_check_proc, 608, 388, 206, 16, 0, 0, 0, 0, 1, 0, "Has_Piano-Synth-Wind-Strings", NULL, NULL },
+	{ d_agup_check_proc, 608, 410, 198, 16, 0, 0, 0, 0, 1, 0, "Has_TenorTrack", NULL, NULL },
+	{ d_agup_text_proc, 12, 429, 166, 12, 0, 0, 0, 0, 0, 0, "MultitrackPath(s)", NULL, NULL },
+	{ eof_edit_proc, 188, 425, 348, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[22], NULL, NULL },
+	{ d_agup_push_proc, 540, 425, 44, 18, 0, 0, 0, 0, 22, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 // [BEGIN Gemini4Hydrogen&catara | 2026-11-30 18:08 CET] 10-point RS Export Quality Checklist (1/10 - 10/10)
