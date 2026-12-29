@@ -677,30 +677,94 @@ static int eof_cdlc_open_field_btn(DIALOG *d) {
 }
 
 static void eof_resolve_song_dir(char *out, size_t sz);
-static int eof_cdlc_collect_guitar_oggs_semicolon(char *out, size_t sz) {
-	char sdir[1024] = {0}, gdir[1200] = {0}, full[1400], entry[300];
+static int eof_cdlc_collect_oggs_from_dir_semicolon(const char *target_dir, char *out, size_t sz) {
+	char sdir[1024] = {0}, tdir[1200] = {0}, full[1400], entry[512], prefix[512] = {0};
 	DIR *dp; struct dirent *ep; struct stat st;
 	int cnt = 0;
 	if(!out || sz == 0) return 0;
 	out[0] = 0;
+	if(!target_dir || !target_dir[0]) return 0;
+	snprintf(tdir, sizeof(tdir), "%s", target_dir);
+	size_t tlen = strlen(tdir);
+	while(tlen > 1 && (tdir[tlen - 1] == '/' || tdir[tlen - 1] == '\\')) tdir[--tlen] = 0;
+
 	eof_resolve_song_dir(sdir, sizeof(sdir));
-	if(!sdir[0]) return 0;
-	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
-	dp = opendir(gdir);
+	if(sdir[0]) {
+		size_t slen = strlen(sdir);
+		if(strcmp(tdir, sdir) == 0) {
+			prefix[0] = 0;
+		} else if(strncmp(tdir, sdir, slen) == 0 && (tdir[slen] == '/' || tdir[slen] == '\\')) {
+			const char *rel = tdir + slen + 1;
+			snprintf(prefix, sizeof(prefix), "%s\\", rel);
+			char *p;
+			for(p = prefix; *p; p++) if(*p == '/') *p = '\\';
+		} else {
+			snprintf(prefix, sizeof(prefix), "%s/", tdir);
+		}
+	} else {
+		snprintf(prefix, sizeof(prefix), "%s/", tdir);
+	}
+
+	dp = opendir(tdir);
 	if(!dp) return 0;
 	while((ep = readdir(dp)) != NULL) {
 		size_t nl = strlen(ep->d_name);
 		if(ep->d_name[0] == '.' || nl < 5) continue;
 		if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
-		snprintf(full, sizeof(full), "%s/%s", gdir, ep->d_name);
+		if(strcmp(tdir, sdir) == 0 && strcasecmp(ep->d_name, "guitar.ogg") == 0) continue;
+		snprintf(full, sizeof(full), "%s/%s", tdir, ep->d_name);
 		if(stat(full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
-			snprintf(entry, sizeof(entry), "guitar\\%s", ep->d_name);
+			snprintf(entry, sizeof(entry), "%s%s", prefix, ep->d_name);
 			eof_cdlc_append_semicolon_item(out, sz, entry);
 			cnt++;
 		}
 	}
 	closedir(dp);
 	return cnt;
+}
+
+static int eof_cdlc_collect_guitar_oggs_semicolon(char *out, size_t sz) {
+	char sdir[1024] = {0}, gdir[1200] = {0};
+	if(!out || sz == 0) return 0;
+	out[0] = 0;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) return 0;
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	return eof_cdlc_collect_oggs_from_dir_semicolon(gdir, out, sz);
+}
+
+extern DIALOG eof_cdlc_metadata_dialog[];
+static int eof_cdlc_browse_multitrack_btn(DIALOG *d) {
+	(void)d;
+	char folder[1024] = {0}, sdir[1024] = {0}, gdir[1200] = {0}, cmd[1600];
+	char found_oggs[512] = {0};
+	struct stat st;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	if(sdir[0] && stat(gdir, &st) == 0 && S_ISDIR(st.st_mode)) {
+		snprintf(cmd, sizeof(cmd), "osascript -e 'POSIX path of (choose folder with prompt \"Select Multitracks Folder (.ogg stems)\" default location POSIX file \"%s\")' 2>/dev/null", gdir);
+	} else if(sdir[0]) {
+		snprintf(cmd, sizeof(cmd), "osascript -e 'POSIX path of (choose folder with prompt \"Select Multitracks Folder (.ogg stems)\" default location POSIX file \"%s\")' 2>/dev/null", sdir);
+	} else {
+		snprintf(cmd, sizeof(cmd), "osascript -e 'POSIX path of (choose folder with prompt \"Select Multitracks Folder (.ogg stems)\")' 2>/dev/null");
+	}
+	FILE *fp = popen(cmd, "r");
+	if(fp) {
+		size_t n = fread(folder, 1, sizeof(folder) - 1, fp);
+		folder[n] = 0;
+		while(n > 0 && (folder[n - 1] == '\n' || folder[n - 1] == '\r' || folder[n - 1] == '/')) folder[--n] = 0;
+		pclose(fp);
+	}
+	if(!folder[0]) return D_O_K;
+	int cnt = eof_cdlc_collect_oggs_from_dir_semicolon(folder, found_oggs, sizeof(found_oggs));
+	if(cnt > 0) {
+		snprintf(cdlc_tbufs[22], 511, "%s", found_oggs);
+		eof_cdlc_metadata_dialog[88].flags = (cnt >= 2) ? D_SELECTED : 0;
+		allegro_message("Detected %d .ogg multitrack stem(s) in:\n%s", cnt, folder);
+	} else {
+		allegro_message("No non-empty .ogg stem files found in:\n%s", folder);
+	}
+	return D_REDRAW;
 }
 
 static void eof_cdlc_detect_track_flags(int *out_piano, int *out_tenor) {
@@ -987,7 +1051,7 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_check_proc, 608, 410, 198, 16, 0, 0, 0, 0, 1, 0, "Has_TenorTrack", NULL, NULL },
 	{ d_agup_text_proc, 12, 429, 166, 12, 0, 0, 0, 0, 0, 0, "MultitrackPath(s)", NULL, NULL },
 	{ eof_edit_proc, 188, 425, 348, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[22], NULL, NULL },
-	{ d_agup_push_proc, 540, 425, 44, 18, 0, 0, 0, 0, 22, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
+	{ d_agup_push_proc, 540, 425, 36, 18, 0, 0, 0, 0, 0, 0, "...", NULL, (void *)eof_cdlc_browse_multitrack_btn },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 // [BEGIN Gemini4Hydrogen&catara | 2026-11-30 18:08 CET] 10-point RS Export Quality Checklist (1/10 - 10/10)
