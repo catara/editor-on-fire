@@ -3039,12 +3039,170 @@ static void eof_show_unified_export_and_gp5_summary(int launch_dlcbuilder, int i
 	if(launch_dlcbuilder) eof_launch_dlcbuilder_tool();
 }
 
+static char eof_wav2ogg_prompted_dir[1024] = "";
+static char eof_chk_wav2ogg_btn_lbl[24] = "WAV->OGG";
+
+static int eof_count_guitar_oggs(const char *sdir) {
+	char gdir[1200] = {0}, ogg_full[1400];
+	DIR *dp; struct dirent *ep; struct stat st;
+	int cnt = 0;
+	if(!sdir || !sdir[0]) return 0;
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	dp = opendir(gdir);
+	if(!dp) return 0;
+	while((ep = readdir(dp)) != NULL) {
+		size_t nl = strlen(ep->d_name);
+		if(ep->d_name[0] == '.' || nl < 5) continue;
+		if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
+		snprintf(ogg_full, sizeof(ogg_full), "%s/%s", gdir, ep->d_name);
+		if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) cnt++;
+	}
+	closedir(dp);
+	return cnt;
+}
+
+static int eof_count_unconverted_guitar_wavs(const char *sdir) {
+	char gdir[1200] = {0}, wav_full[1400], ogg_full[1400];
+	DIR *dp; struct dirent *ep; struct stat st;
+	int missing = 0;
+	if(!sdir || !sdir[0]) return 0;
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	dp = opendir(gdir);
+	if(!dp) return 0;
+	while((ep = readdir(dp)) != NULL) {
+		size_t nl = strlen(ep->d_name);
+		if(ep->d_name[0] == '.' || nl < 5) continue;
+		if(strcasecmp(ep->d_name + nl - 4, ".wav") != 0) continue;
+		snprintf(wav_full, sizeof(wav_full), "%s/%s", gdir, ep->d_name);
+		if(stat(wav_full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) continue;
+		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", gdir, (int)(nl - 4), ep->d_name);
+		if(stat(ogg_full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) missing++;
+	}
+	closedir(dp);
+	return missing;
+}
+
+static void eof_update_wav2ogg_btn_label(void) {
+	char sdir[1024] = {0};
+	int ogg_cnt;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	ogg_cnt = eof_count_guitar_oggs(sdir);
+	if(ogg_cnt > 0) {
+		snprintf(eof_chk_wav2ogg_btn_lbl, sizeof(eof_chk_wav2ogg_btn_lbl), "%d OGG%s", ogg_cnt, (ogg_cnt == 1) ? "" : "s");
+	} else {
+		snprintf(eof_chk_wav2ogg_btn_lbl, sizeof(eof_chk_wav2ogg_btn_lbl), "WAV->OGG");
+	}
+}
+
+static int eof_convert_guitar_wavs_to_ogg(const char *sdir, int interactive_button) {
+	char gdir[1200] = {0}, wav_full[1400], ogg_full[1400], cmd[3200];
+	char wav_list[1024] = {0}, ogg_list[1024] = {0}, msg[2600] = {0};
+	DIR *dp; struct dirent *ep; struct stat st;
+	int missing_ogg, converted = 0, wav_cnt = 0, ogg_cnt = 0;
+
+	if(!sdir || !sdir[0]) return 0;
+	missing_ogg = eof_count_unconverted_guitar_wavs(sdir);
+	if(missing_ogg == 0) {
+		eof_update_wav2ogg_btn_label();
+		if(interactive_button) {
+			ogg_cnt = eof_count_guitar_oggs(sdir);
+			if(ogg_cnt > 0) allegro_message("All stem WAVs in guitar/ are already converted (%d valid OGG file(s) > 0 bytes).", ogg_cnt);
+			else allegro_message("No stem WAV files found in guitar/ folder.");
+		}
+		return 0;
+	}
+
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	dp = opendir(gdir);
+	if(!dp) return 0;
+	while((ep = readdir(dp)) != NULL) {
+		size_t nl = strlen(ep->d_name);
+		if(ep->d_name[0] == '.' || nl < 5) continue;
+		if(strcasecmp(ep->d_name + nl - 4, ".wav") != 0) continue;
+		snprintf(wav_full, sizeof(wav_full), "%s/%s", gdir, ep->d_name);
+		if(stat(wav_full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) continue;
+		wav_cnt++;
+		if(strlen(wav_list) + nl + 16 < sizeof(wav_list)) {
+			char line[160];
+			snprintf(line, sizeof(line), "  - %s (%.1f MB)\n", ep->d_name, (double)st.st_size / (1024.0 * 1024.0));
+			strcat(wav_list, line);
+		}
+		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", gdir, (int)(nl - 4), ep->d_name);
+		if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) continue;
+		snprintf(cmd, sizeof(cmd), "oggenc -q 6 -o \"%s\" \"%s\" >/dev/null 2>&1", ogg_full, wav_full);
+		if(system(cmd) == 0) converted++;
+	}
+	closedir(dp);
+
+	dp = opendir(gdir);
+	if(dp) {
+		while((ep = readdir(dp)) != NULL) {
+			size_t nl = strlen(ep->d_name);
+			if(ep->d_name[0] == '.' || nl < 5) continue;
+			if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
+			snprintf(ogg_full, sizeof(ogg_full), "%s/%s", gdir, ep->d_name);
+			if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+				ogg_cnt++;
+				if(strlen(ogg_list) + nl + 16 < sizeof(ogg_list)) {
+					char line[160];
+					snprintf(line, sizeof(line), "  - %s (%.1f MB)\n", ep->d_name, (double)st.st_size / (1024.0 * 1024.0));
+					strcat(ogg_list, line);
+				}
+			}
+		}
+		closedir(dp);
+	}
+
+	eof_update_wav2ogg_btn_label();
+	if(ogg_cnt > 0) {
+		snprintf(msg, sizeof(msg),
+			"WAV -> OGG Conversion Complete!\n\n"
+			"WAVs found in guitar/ (%d):\n%s\n"
+			"Valid OGGs (> 0 bytes) in guitar/ (%d, +%d newly converted):\n%s",
+			wav_cnt, wav_list[0] ? wav_list : "  (none)\n",
+			ogg_cnt, converted, ogg_list);
+		allegro_message("%s", msg);
+	} else {
+		allegro_message("WAV -> OGG Conversion finished, but 0 valid OGG files (> 0 bytes) were created.\nEnsure oggenc is installed and check WAV files in guitar/.");
+	}
+	return converted;
+}
+
+static void eof_chk_maybe_prompt_wav_to_ogg(void) {
+	char sdir[1024] = {0};
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	eof_update_wav2ogg_btn_label();
+	if(!sdir[0]) return;
+	if(strcmp(eof_wav2ogg_prompted_dir, sdir) == 0) return;
+	if(eof_count_unconverted_guitar_wavs(sdir) <= 0) return;
+
+	snprintf(eof_wav2ogg_prompted_dir, sizeof(eof_wav2ogg_prompted_dir), "%s", sdir);
+	if(alert("Stem WAV file(s) found in guitar/ without .ogg versions.", "Convert stem WAV(s) in guitar/ to .ogg for EoF playback?", NULL, "&Yes", "&No", 'y', 'n') == 1) {
+		(void)eof_convert_guitar_wavs_to_ogg(sdir, 0);
+	}
+}
+
+static int eof_chk_convert_wavs_btn(DIALOG *d) {
+	char sdir[1024] = {0};
+	(void)d;
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) {
+		allegro_message("No active song project folder found.");
+		return D_O_K;
+	}
+	snprintf(eof_wav2ogg_prompted_dir, sizeof(eof_wav2ogg_prompted_dir), "%s", sdir);
+	(void)eof_convert_guitar_wavs_to_ogg(sdir, 1);
+	eof_chk_evaluate_all();
+	return D_REDRAW;
+}
+
 int eof_menu_rocksmith_export_checklist(void) {
 	DIALOG dlg[32]; int i, ret, open_dlc_after = 1, summarize_gp5_diff = 1;
+	eof_chk_maybe_prompt_wav_to_ogg();
 	eof_chk_evaluate_all(); memset(dlg, 0, sizeof(dlg));
 	dlg[0] = (DIALOG){ eof_window_proc, 0, 0, 760, 384, 0, 0, 0, 0, 0, 0, "Rocksmith Export Quality Checklist (1/10 - 10/10)", NULL, NULL };
 	for(i = 0; i < 10; i++) {
-		int y = 34 + i * 24, w = (i == 1 || i == 5) ? 662 : (i == 2) ? 404 : (i == 6) ? 606 : (i == 4 ? 454 : ((i == 8 || i == 9) ? 520 : 736));
+		int y = 34 + i * 24, w = (i == 1 || i == 5) ? 662 : (i == 2) ? 404 : (i == 6) ? 606 : (i == 4 ? 454 : (i == 8 ? 520 : (i == 9 ? 464 : 736)));
 		// [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Keep row 3/10 text at x=12 on the left with width ending before right-side controls
 		int lw = (i == 2) ? 520 : w;
 		dlg[1 + i] = (DIALOG){ eof_chk_draw_line_proc, 12, y, lw, 20, 0, 0, 0, 0, i, 0, chk_lines[i], NULL, NULL };
@@ -3052,8 +3210,8 @@ int eof_menu_rocksmith_export_checklist(void) {
 	}
 	dlg[11] = (DIALOG){ d_agup_push_proc, 538, 34 + 8 * 24, 140, 20, 0, 0, 0, 0, 0, 0, "Copy Remote", NULL, (void *)eof_chk_copy_remote_btn };
 	dlg[12] = (DIALOG){ eof_cdlc_status_proc, 684, 34 + 8 * 24, 64, 20, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL };
-	dlg[13] = (DIALOG){ d_agup_push_proc, 538, 34 + 9 * 24, 98, 20, 0, 0, 0, 0, 0, 0, "StemRoller", NULL, (void *)eof_chk_open_stemroller_btn };
-	dlg[14] = (DIALOG){ d_agup_push_proc, 642, 34 + 9 * 24, 106, 20, 0, 0, 0, 0, 0, 0, "Stem Dir", NULL, (void *)eof_chk_open_multitrack_dir_btn };
+	dlg[13] = (DIALOG){ d_agup_push_proc, 558, 34 + 9 * 24, 96, 20, 0, 0, 0, 0, 0, 0, "StemRoller", NULL, (void *)eof_chk_open_stemroller_btn };
+	dlg[14] = (DIALOG){ d_agup_push_proc, 658, 34 + 9 * 24, 90, 20, 0, 0, 0, 0, 0, 0, "Stem Dir", NULL, (void *)eof_chk_open_multitrack_dir_btn };
 	dlg[15] = (DIALOG){ d_agup_push_proc, 538, 34 + 4 * 24, 98, 20, 0, 0, 0, 0, 0, 0, "UltraStar", NULL, (void *)eof_chk_open_ultrastar_btn };
 	dlg[16] = (DIALOG){ d_agup_push_proc, 642, 34 + 4 * 24, 106, 20, 0, 0, 0, 0, 0, 0, "Latest .txt", NULL, (void *)eof_chk_open_latest_txt_btn };
 	dlg[17] = (DIALOG){ d_agup_push_proc, 12, 282, 96, 24, 0, 0, 0, 0, 0, 0, "Refresh", NULL, (void *)eof_chk_refresh_btn };
@@ -3068,7 +3226,8 @@ int eof_menu_rocksmith_export_checklist(void) {
 	dlg[26] = (DIALOG){ d_agup_check_proc, 234, 340, 280, 20, 0, 0, 0, eof_chk_summarize_gp5_diff_selected ? D_SELECTED : 0, 0, 0, "Summarize GP5 diff -> PackageDetails", NULL, NULL };
 	dlg[27] = (DIALOG){ d_agup_push_proc, 678, 34 + 5 * 24, 70, 20, 0, 0, 0, 0, 0, 0, "Props", NULL, (void *)eof_chk_props_btn };
 	dlg[28] = (DIALOG){ d_agup_push_proc, 470, 34 + 4 * 24, 62, 20, 0, 0, 0, 0, 0, 0, "Import", NULL, (void *)eof_chk_import_vocals_btn };
-	dlg[29] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	dlg[29] = (DIALOG){ d_agup_push_proc, 480, 34 + 9 * 24, 74, 20, 0, 0, 0, 0, 0, 0, eof_chk_wav2ogg_btn_lbl, NULL, (void *)eof_chk_convert_wavs_btn };
+	dlg[30] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
 	eof_active_chk_dlg = dlg;
 	centre_dialog(dlg);
 	ret = eof_popup_dialog(dlg, 20);
@@ -3149,7 +3308,7 @@ int eof_select_playback_audio_btn(DIALOG *d) {
 			char full[1400];
 			if(ep->d_name[0] == '.') continue;
 			if(nl < 5) continue;
-			if(strcasecmp(ep->d_name + nl - 4, ".wav") != 0 && strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
+			if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
 			if(di == 1 && eof_loaded_ogg_name[0] && strcasecmp(ep->d_name, eof_loaded_ogg_name) == 0) continue;
 			if(di == 1 && strcasecmp(ep->d_name, "guitar.ogg") == 0) continue;
 			snprintf(full, sizeof(full), "%s/%s", dirs[di], ep->d_name);
@@ -3166,7 +3325,7 @@ int eof_select_playback_audio_btn(DIALOG *d) {
 	}
 
 	memset(adlg, 0, sizeof(adlg));
-	adlg[0] = (DIALOG){ eof_window_proc, 0, 0, 460, 260, 0, 0, 0, 0, 0, 0, "Select Playback Audio Track (Stems / Full Mix)", NULL, NULL };
+	adlg[0] = (DIALOG){ eof_window_proc, 0, 0, 460, 260, 0, 0, 0, 0, 0, 0, "Select Playback OGG Track (Stems / Full Mix)", NULL, NULL };
 	adlg[1] = (DIALOG){ d_agup_list_proc, 14, 36, 432, 174, 0, 0, 0, D_EXIT, cur_sel, 0, (void *)eof_playback_aud_list_getter, NULL, NULL };
 	adlg[2] = (DIALOG){ d_agup_button_proc, 120, 220, 100, 26, 0, 0, '\r', D_EXIT, 0, 0, "Select", NULL, NULL };
 	adlg[3] = (DIALOG){ d_agup_button_proc, 240, 220, 100, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };

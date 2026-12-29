@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.2.197.20261229-1749` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.2.198.20261229-1759` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-12-17 15:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -418,3 +418,4 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.2.195.20261227-2300` | 2026-12-27 23:00 | macOS Cocoa arm64 | Track v0.2.19x version series and install EOF-Cocoa.app to /Applications/Rocksmith; Include all 6 workflow screenshots in both README.md and README_MACOS_BUILD.md; Add Export Complete & Package Summary screenshot and upd |
 | `v0.2.196.20261229-1024` | 2026-12-29 10:24 | macOS Cocoa arm64 | Increment version and update Help > About before compiling binary; Track v0.2.19x version series and install EOF-Cocoa.app to /Applications/Rocksmith; Include all 6 workflow screenshots in both README.md and README_MACOS |
 | `v0.2.197.20261229-1749` | 2026-12-29 17:49 | macOS Cocoa arm64 | Require >=2 stem WAVs for Multitracks OK and add Audio stem playback track selector; Increment version and update Help > About before compiling binary; Track v0.2.19x version series and install EOF-Cocoa.app to /Applicat |
+| `v0.2.198.20261229-1759` | 2026-12-29 17:59 | macOS Cocoa arm64 | Show completion summary of WAVs found and non-empty OGGs after WAV->OGG stem conversion; Require >=2 stem WAVs for Multitracks OK and add Audio stem playback track selector; Increment version and update Help > About befo |

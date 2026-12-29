@@ -44,3 +44,8 @@
 
 ### GP5 Multi Direct Track Import & Full GP5 Track Summary (2026-12-17 14:12)
 - Updated `eof_chk_gp5_multi_import_btn()` in `src/menu/song.c` (`// [BEGIN Gemini4Hydrogen&catara | 2026-12-17]`) to always open the `.gp5`/`.gp` file selector first, display all GP5 tracks as `<Track Name> (<Instrument>) ->` mapped to editable EoF destinations, and import checked tracks directly via `eof_gp_import_track()` (without calling `free(gp->measure)`).
+
+
+## 6. Build & GitHub Push Safety Rules (CRITICAL)
+- **Strict `&&` Command Chaining:** Always put `&& \` on the opening `python3 - << 'EOF' && \` line and `EOF` alone on the closing line, so any failed `assert` or patch error aborts immediately before compiling or pushing to GitHub.
+- **No Empty Commits/Pushes:** Never run `build_eof_cocoa.sh` or `git push` unless source/doc changes were actually written and verified.
