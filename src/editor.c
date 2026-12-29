@@ -6850,8 +6850,14 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 				// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 				int bx1 = bx2 - (6 * (w1 + 2)) - 6;
 				{
+					extern int eof_is_stem_playback_active(void);
 					char bpm_lbl[24] = "BPM:--";
 					int bxp = bx1 - 68;
+					int aud_x = bxp - 46;
+					int stem_on = eof_is_stem_playback_active();
+					rectfill(eof_screen, aud_x, 3, aud_x + 42, 21, stem_on ? makecol(30, 115, 165) : makecol(55, 55, 65));
+					rect(eof_screen, aud_x, 3, aud_x + 42, 21, eof_color_white);
+					textout_centre_ex(eof_screen, font, "Audio", aud_x + 21, 8, stem_on ? eof_color_yellow : eof_color_cyan, -1);
 					if(eof_song && eof_selected_beat < eof_song->beats && eof_song->beat[eof_selected_beat]->ppqn > 0) {
 						double cur_bpm = 60000000.0 / (double)eof_song->beat[eof_selected_beat]->ppqn;
 						snprintf(bpm_lbl, sizeof(bpm_lbl), "%.2fBPM", cur_bpm);
@@ -8503,6 +8509,7 @@ void eof_editor_logic_common(void)
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 		int bx2 = eof_screen_width - (14 * 40) - 4, bx1 = bx2 - (6 * 50) - 6;
 		if((mouse_b & 1) && eof_scaled_mouse_y >= 3 && eof_scaled_mouse_y <= 21) {
+			if(eof_scaled_mouse_x >= bx1 - 114 && eof_scaled_mouse_x <= bx1 - 72) rs_btn = 31;
 			if(eof_scaled_mouse_x >= bx1 - 68 && eof_scaled_mouse_x <= bx1 - 4) rs_btn = 30;
 			for(i = 0; i < 6; i++) if(eof_scaled_mouse_x >= bx1 + i*50 && eof_scaled_mouse_x <= bx1 + i*50 + 48) rs_btn = i;
 			for(i = 0; i < 14; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 10 + i;
@@ -8524,6 +8531,7 @@ void eof_editor_logic_common(void)
 			else if(act == 19) (void)eof_menu_song_add_silence();
 			// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 			else if(act == 30) (void)eof_menu_beat_bpm_change();
+			else if(act == 31) { extern int eof_select_playback_audio_btn(DIALOG *d); (void)eof_select_playback_audio_btn(NULL); }
 			else if(act == 20) { if(eof_selected_track == 6) (void)eof_menu_file_lyrics_import(); else (void)eof_menu_file_gp_import(); }
 		}
 	}

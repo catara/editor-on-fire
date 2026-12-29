@@ -717,8 +717,8 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			{
 				char mt_path[128] = {0};
 				int mt_cnt = eof_cdlc_get_multitracks_info(mt_path, sizeof(mt_path), NULL, 0);
-				fprintf(f, "Has_Multitracks=%d\n", mt_cnt > 0 ? 1 : 0);
-				fprintf(f, "Multitracks_Path=%s\n", mt_cnt > 0 ? mt_path : "");
+				fprintf(f, "Has_Multitracks=%d\n", mt_cnt >= 2 ? 1 : 0);
+				fprintf(f, "Multitracks_Path=%s\n", mt_cnt >= 2 ? mt_path : "");
 			}
 			const char *st_title = (eof_song && eof_song->tags) ? eof_song->tags->title : eof_etext;
 			const char *st_artist = (eof_song && eof_song->tags) ? eof_song->tags->artist : eof_etext2;
@@ -1000,7 +1000,7 @@ static int eof_chk_multitracks_exist(char *found_detail, size_t sz) {
 		}
 	}
 	if(!base_dir[0]) {
-		snprintf(found_detail, sz, "need >=1 stem WAV in guitar/");
+		snprintf(found_detail, sz, "need >=2 stem WAVs in guitar/");
 		return 0;
 	}
 	size_t blen = strlen(base_dir);
@@ -1019,12 +1019,15 @@ static int eof_chk_multitracks_exist(char *found_detail, size_t sz) {
 			if(stat(probe, &st_buf) == 0 && S_ISREG(st_buf.st_mode) && st_buf.st_size > 0) count++;
 		}
 		closedir(dirp);
-		if(count > 0) {
-			snprintf(found_detail, sz, "%d stem WAV(s) in %s/", count, subdirs[d][0] ? subdirs[d] : ".");
+		if(count >= 2) {
+			snprintf(found_detail, sz, "%d stem WAVs in %s/", count, subdirs[d][0] ? subdirs[d] : ".");
 			return 1;
+		} else if(count == 1) {
+			snprintf(found_detail, sz, "1 WAV in %s/ - need >=2 stem WAVs", subdirs[d][0] ? subdirs[d] : ".");
+			return 0;
 		}
 	}
-	snprintf(found_detail, sz, "need >=1 stem WAV in guitar/");
+	snprintf(found_detail, sz, "need >=2 stem WAVs in guitar/");
 	return 0;
 }
 // [END Gemini4Hydrogen&catara | 2026-12-13 18:05 CET]
@@ -3086,6 +3089,114 @@ int eof_menu_rocksmith_export_checklist(void) {
 // [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 // [END Gemini4Hydrogen&catara | 2026-12-13 21:16 CET]
 // [END Gemini4Hydrogen&catara | 2026-11-30 18:08 CET]
+
+
+static char eof_playback_aud_labels[24][128];
+static char eof_playback_aud_paths[24][1400];
+static int eof_playback_aud_count = 0;
+static char eof_playback_aud_active_label[64] = "";
+
+int eof_is_stem_playback_active(void) {
+	return eof_playback_aud_active_label[0] ? 1 : 0;
+}
+
+static char *eof_playback_aud_list_getter(int index, int *list_size) {
+	if(index < 0) {
+		if(list_size) *list_size = eof_playback_aud_count;
+		return NULL;
+	}
+	if(index >= 0 && index < eof_playback_aud_count) return eof_playback_aud_labels[index];
+	return NULL;
+}
+
+int eof_select_playback_audio_btn(DIALOG *d) {
+	char sdir[1024] = {0}, gdir[1200] = {0}, saved_ogg_name[1024] = {0};
+	DIR *dp; struct dirent *ep; struct stat st;
+	const char *dirs[2];
+	const char *prefixes[2] = {"guitar/", ""};
+	int di, cur_sel = 0, ret;
+	unsigned long saved_pos;
+	char was_playing;
+	DIALOG adlg[5];
+	(void)d;
+
+	if(!eof_song_loaded || !eof_song) {
+		allegro_message("No active song project loaded.");
+		return D_O_K;
+	}
+
+	eof_resolve_song_dir(sdir, sizeof(sdir));
+	if(!sdir[0]) return D_O_K;
+
+	eof_playback_aud_count = 0;
+	memset(eof_playback_aud_labels, 0, sizeof(eof_playback_aud_labels));
+	memset(eof_playback_aud_paths, 0, sizeof(eof_playback_aud_paths));
+
+	/* Entry 0: default chart audio (guitar.ogg) */
+	snprintf(eof_playback_aud_paths[0], sizeof(eof_playback_aud_paths[0]), "%s/%s", sdir, eof_loaded_ogg_name[0] ? eof_loaded_ogg_name : "guitar.ogg");
+	snprintf(eof_playback_aud_labels[0], sizeof(eof_playback_aud_labels[0]), "%s (Full Mix - Default)", eof_loaded_ogg_name[0] ? eof_loaded_ogg_name : "guitar.ogg");
+	eof_playback_aud_count = 1;
+
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	dirs[0] = gdir;
+	dirs[1] = sdir;
+
+	for(di = 0; di < 2; di++) {
+		dp = opendir(dirs[di]);
+		if(!dp) continue;
+		while((ep = readdir(dp)) != NULL && eof_playback_aud_count < 24) {
+			size_t nl = strlen(ep->d_name);
+			char full[1400];
+			if(ep->d_name[0] == '.') continue;
+			if(nl < 5) continue;
+			if(strcasecmp(ep->d_name + nl - 4, ".wav") != 0 && strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
+			if(di == 1 && eof_loaded_ogg_name[0] && strcasecmp(ep->d_name, eof_loaded_ogg_name) == 0) continue;
+			if(di == 1 && strcasecmp(ep->d_name, "guitar.ogg") == 0) continue;
+			snprintf(full, sizeof(full), "%s/%s", dirs[di], ep->d_name);
+			if(stat(full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+				snprintf(eof_playback_aud_paths[eof_playback_aud_count], sizeof(eof_playback_aud_paths[0]), "%s", full);
+				snprintf(eof_playback_aud_labels[eof_playback_aud_count], sizeof(eof_playback_aud_labels[0]), "%s%s", prefixes[di], ep->d_name);
+				if(eof_playback_aud_active_label[0] && strcasecmp(eof_playback_aud_labels[eof_playback_aud_count], eof_playback_aud_active_label) == 0) {
+					cur_sel = eof_playback_aud_count;
+				}
+				eof_playback_aud_count++;
+			}
+		}
+		closedir(dp);
+	}
+
+	memset(adlg, 0, sizeof(adlg));
+	adlg[0] = (DIALOG){ eof_window_proc, 0, 0, 460, 260, 0, 0, 0, 0, 0, 0, "Select Playback Audio Track (Stems / Full Mix)", NULL, NULL };
+	adlg[1] = (DIALOG){ d_agup_list_proc, 14, 36, 432, 174, 0, 0, 0, D_EXIT, cur_sel, 0, (void *)eof_playback_aud_list_getter, NULL, NULL };
+	adlg[2] = (DIALOG){ d_agup_button_proc, 120, 220, 100, 26, 0, 0, '\r', D_EXIT, 0, 0, "Select", NULL, NULL };
+	adlg[3] = (DIALOG){ d_agup_button_proc, 240, 220, 100, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
+	adlg[4] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+
+	centre_dialog(adlg);
+	ret = eof_popup_dialog(adlg, 1);
+	if((ret == 1 || ret == 2) && adlg[1].d1 >= 0 && adlg[1].d1 < eof_playback_aud_count) {
+		int pick = adlg[1].d1;
+		saved_pos = eof_music_pos.value;
+		was_playing = !eof_music_paused;
+		if(was_playing) eof_music_play(0);
+
+		/* Preserve eof_loaded_ogg_name so project saves/exports always reference guitar.ogg */
+		snprintf(saved_ogg_name, sizeof(saved_ogg_name), "%s", eof_loaded_ogg_name);
+		if(eof_load_ogg(eof_playback_aud_paths[pick], 0)) {
+			if(saved_ogg_name[0]) {
+				snprintf(eof_loaded_ogg_name, sizeof(eof_loaded_ogg_name), "%s", saved_ogg_name);
+			}
+			if(pick == 0) eof_playback_aud_active_label[0] = 0;
+			else snprintf(eof_playback_aud_active_label, sizeof(eof_playback_aud_active_label), "%s", eof_playback_aud_labels[pick]);
+			eof_set_seek_position(saved_pos);
+			if(was_playing) eof_music_play(1);
+		} else {
+			if(saved_ogg_name[0]) snprintf(eof_loaded_ogg_name, sizeof(eof_loaded_ogg_name), "%s", saved_ogg_name);
+			allegro_message("Could not load audio track:\n%s", eof_playback_aud_paths[pick]);
+		}
+	}
+	return D_REDRAW;
+}
 
 int eof_menu_cdlc_metadata(DIALOG *d) {
 	(void)d; eof_cdlc_meta_rw(eof_cdlc_metadata_dialog, 0);

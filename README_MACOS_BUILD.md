@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.2.195.20261227-2300` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.2.196.20261229-1024` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-12-17 15:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -416,3 +416,4 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.193.20261227-2252` | 2026-12-27 22:52 | macOS Cocoa arm64 | menu/help.c |
 | `v0.2.194.20261227-2257` | 2026-12-27 22:57 | macOS Cocoa arm64 | ../README_MACOS_BUILD.md,../build_eof_cocoa.sh,menu/help.c |
 | `v0.2.195.20261227-2300` | 2026-12-27 23:00 | macOS Cocoa arm64 | Track v0.2.19x version series and install EOF-Cocoa.app to /Applications/Rocksmith; Include all 6 workflow screenshots in both README.md and README_MACOS_BUILD.md; Add Export Complete & Package Summary screenshot and upd |
+| `v0.2.196.20261229-1024` | 2026-12-29 10:24 | macOS Cocoa arm64 | Increment version and update Help > About before compiling binary; Track v0.2.19x version series and install EOF-Cocoa.app to /Applications/Rocksmith; Include all 6 workflow screenshots in both README.md and README_MACOS |
