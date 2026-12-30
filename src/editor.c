@@ -6840,15 +6840,15 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 			textprintf_ex(eof_screen, eof_mono_font, eof_screen_layout.controls_x + 153, 23 + 8, eof_color_white, -1, "%02u:%02u", min, sec);
 			{
 				// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 00:32 CET] Render single-row full-height 17-button toolbar incl. DefT (Default Tones) (y=3..21)
-				const char *r1[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "Voc"};
-				int trs[] = {9, 8, 12, 14, 11, 6};
+				const char *r1[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "B33", "G33", "B44", "G44", "Voc"};
+				int trs[] = {9, 8, 12, 14, 11, 15, 16, 17, 18, 6};
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 				extern int eof_chk_open_eapps_btn(DIALOG *d);
 				const char *r2[] = {"+Tone", "DefT", "+Sect", "FHP", "Rest", "Prev", "Rate", "Swap", "Props", "Sil", "Imp", "E-APPs", "Save", "Export"};
-				int w1 = 48, w2 = 38, i;
+				int w1 = 44, w2 = 38, i;
 				int bx2 = eof_screen_width - (14 * (w2 + 2)) - 4;
 				// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
-				int bx1 = bx2 - (6 * (w1 + 2)) - 6;
+				int bx1 = bx2 - (10 * (w1 + 2)) - 6;
 				{
 					extern int eof_is_stem_playback_active(void);
 					char bpm_lbl[24] = "BPM:--";
@@ -6866,7 +6866,7 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 					rect(eof_screen, bxp, 3, bxp + 64, 21, eof_color_white);
 					textout_centre_ex(eof_screen, font, bpm_lbl, bxp + 32, 8, eof_color_cyan, -1);
 				}
-				for(i = 0; i < 6; i++) {
+				for(i = 0; i < 10; i++) {
 					char lbl[24]; int tr = trs[i], hn = (eof_song && tr > 0 && eof_get_track_size_all(eof_song, tr) > 0) ? 1 : 0, x1 = bx1 + i * (w1 + 2);
 					int col = (tr > 0 && eof_selected_track == tr) ? eof_color_green : (hn ? makecol(40, 105, 175) : makecol(60, 60, 60));
 					snprintf(lbl, sizeof(lbl), "%s%s", hn ? "*" : "", r1[i]);
@@ -8505,17 +8505,17 @@ void eof_editor_logic_common(void)
 
 	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] Handle 2-row toolbar clicks above timeline */
 	if(!eof_full_height_3d_preview && !eof_full_screen_3d) {
-		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 5}, i;
+		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 14, 15, 16, 17, 5}, i;
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
-		int bx2 = eof_screen_width - (14 * 40) - 4, bx1 = bx2 - (6 * 50) - 6;
+		int bx2 = eof_screen_width - (14 * 40) - 4, bx1 = bx2 - (10 * 46) - 6;
 		if((mouse_b & 1) && eof_scaled_mouse_y >= 3 && eof_scaled_mouse_y <= 21) {
 			if(eof_scaled_mouse_x >= bx1 - 114 && eof_scaled_mouse_x <= bx1 - 72) rs_btn = 31;
 			if(eof_scaled_mouse_x >= bx1 - 68 && eof_scaled_mouse_x <= bx1 - 4) rs_btn = 30;
-			for(i = 0; i < 6; i++) if(eof_scaled_mouse_x >= bx1 + i*50 && eof_scaled_mouse_x <= bx1 + i*50 + 48) rs_btn = i;
+			for(i = 0; i < 10; i++) if(eof_scaled_mouse_x >= bx1 + i*46 && eof_scaled_mouse_x <= bx1 + i*46 + 44) rs_btn = i;
 			for(i = 0; i < 14; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 10 + i;
 		} else if(rs_btn >= 0) {
 			int act = rs_btn; rs_btn = -1;
-			if(act < 6 && (eof_track_selected_menu + midx[act])->proc) (void)(eof_track_selected_menu + midx[act])->proc();
+			if(act < 10 && (eof_track_selected_menu + midx[act])->proc) (void)(eof_track_selected_menu + midx[act])->proc();
 			else if(act == 10) (void)eof_track_rs_tone_change_add();
 			else if(act == 11) eof_apply_default_rs_tones();
 			else if(act == 12) (void)eof_rocksmith_section_dialog_add();

@@ -793,7 +793,7 @@ static void eof_cdlc_detect_track_flags(int *out_piano, int *out_tenor) {
 				has_piano = 1;
 			}
 			if(eof_track_is_pro_guitar_track(eof_song, t) || t == EOF_TRACK_GUITAR || t == EOF_TRACK_BASS || t == EOF_TRACK_RHYTHM || t == EOF_TRACK_GUITAR_COOP) {
-				if(strcasestr(comb, "vocal") || strcasestr(comb, "voice") || strcasestr(comb, "tenor") || strcasestr(comb, "sing")) {
+				if(strcasestr(comb, "vocal") || strcasestr(comb, "voice") || strcasestr(comb, "tenor") || strcasestr(comb, "sax") || strcasestr(comb, "sing")) {
 					has_tenor = 1;
 				}
 			}
@@ -843,7 +843,11 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			int def_mt = (ogg_stem_cnt >= 2 || wav_stem_cnt >= 2 || cdlc_tbufs[22][0]) ? 1 : 0;
 			int extra_defs[4] = { def_mt, 0, def_piano, def_tenor };
 			for(i = 0; i < 8; i++) dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
-			for(i = 0; i < 4; i++) dlg[88 + i].flags = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]) ? D_SELECTED : 0;
+			for(i = 0; i < 4; i++) {
+				int v = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]);
+				if(extra_defs[i]) v = 1;
+				dlg[88 + i].flags = v ? D_SELECTED : 0;
+			}
 		}
 		pop_config_state(); eof_cdlc_update_remote_status();
 	} else {
@@ -853,7 +857,10 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 		if(!dlg) {
 			push_config_state(); set_config_file(path);
 			for(i = 0; i < 8; i++) cvals[i] = get_config_int("CDLC", ckeys[i], 0);
-			for(i = 0; i < 4; i++) extra_vals[i] = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]);
+			for(i = 0; i < 4; i++) {
+				extra_vals[i] = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]);
+				if(extra_defs[i]) extra_vals[i] = 1;
+			}
 			pop_config_state();
 		}
 		if(ogg_stem_cnt > 0 && (!cdlc_tbufs[22][0] || strcmp(cdlc_tbufs[22], "guitar/") == 0 || strcmp(cdlc_tbufs[22], "./") == 0)) {
@@ -3550,12 +3557,47 @@ static char *eof_playback_aud_list_getter(int index, int *list_size) {
 	return NULL;
 }
 
+static void eof_playback_add_ogg_candidate(const char *full, const char *label, int *cur_sel) {
+	struct stat st;
+	int k;
+	if(!full || !full[0] || !label || !label[0] || eof_playback_aud_count >= 24) return;
+	if(stat(full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) return;
+	for(k = 0; k < eof_playback_aud_count; k++) {
+		if(strcmp(eof_playback_aud_paths[k], full) == 0) return;
+	}
+	snprintf(eof_playback_aud_paths[eof_playback_aud_count], sizeof(eof_playback_aud_paths[0]), "%s", full);
+	snprintf(eof_playback_aud_labels[eof_playback_aud_count], sizeof(eof_playback_aud_labels[0]), "%s", label);
+	if(eof_playback_aud_active_label[0] && strcasecmp(label, eof_playback_aud_active_label) == 0 && cur_sel) {
+		*cur_sel = eof_playback_aud_count;
+	}
+	eof_playback_aud_count++;
+}
+
+static void eof_playback_scan_dir_oggs(const char *dir_path, const char *prefix, int skip_default, int *cur_sel) {
+	DIR *dp; struct dirent *ep;
+	char full[1400], lbl[128];
+	if(!dir_path || !dir_path[0]) return;
+	dp = opendir(dir_path);
+	if(!dp) return;
+	while((ep = readdir(dp)) != NULL && eof_playback_aud_count < 24) {
+		size_t nl = strlen(ep->d_name);
+		if(ep->d_name[0] == '.' || nl < 5) continue;
+		if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
+		if(skip_default) {
+			if(eof_loaded_ogg_name[0] && strcasecmp(ep->d_name, eof_loaded_ogg_name) == 0) continue;
+			if(strcasecmp(ep->d_name, "guitar.ogg") == 0) continue;
+		}
+		snprintf(full, sizeof(full), "%s/%s", dir_path, ep->d_name);
+		snprintf(lbl, sizeof(lbl), "%s%s", prefix ? prefix : "", ep->d_name);
+		eof_playback_add_ogg_candidate(full, lbl, cur_sel);
+	}
+	closedir(dp);
+}
+
 int eof_select_playback_audio_btn(DIALOG *d) {
 	char sdir[1024] = {0}, gdir[1200] = {0}, saved_ogg_name[1024] = {0};
 	DIR *dp; struct dirent *ep; struct stat st;
-	const char *dirs[2];
-	const char *prefixes[2] = {"guitar/", ""};
-	int di, cur_sel = 0, ret;
+	int cur_sel = 0, ret;
 	unsigned long saved_pos;
 	char was_playing;
 	DIALOG adlg[5];
@@ -3578,32 +3620,43 @@ int eof_select_playback_audio_btn(DIALOG *d) {
 	snprintf(eof_playback_aud_labels[0], sizeof(eof_playback_aud_labels[0]), "%s (Full Mix - Default)", eof_loaded_ogg_name[0] ? eof_loaded_ogg_name : "guitar.ogg");
 	eof_playback_aud_count = 1;
 
+	/* 1. guitar/ subfolder */
 	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
-	dirs[0] = gdir;
-	dirs[1] = sdir;
+	eof_playback_scan_dir_oggs(gdir, "guitar/", 0, &cur_sel);
 
-	for(di = 0; di < 2; di++) {
-		dp = opendir(dirs[di]);
-		if(!dp) continue;
+	/* 2. All other immediate subfolders (e.g. StemRoller output folder) */
+	dp = opendir(sdir);
+	if(dp) {
 		while((ep = readdir(dp)) != NULL && eof_playback_aud_count < 24) {
-			size_t nl = strlen(ep->d_name);
-			char full[1400];
-			if(ep->d_name[0] == '.') continue;
-			if(nl < 5) continue;
-			if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
-			if(di == 1 && eof_loaded_ogg_name[0] && strcasecmp(ep->d_name, eof_loaded_ogg_name) == 0) continue;
-			if(di == 1 && strcasecmp(ep->d_name, "guitar.ogg") == 0) continue;
-			snprintf(full, sizeof(full), "%s/%s", dirs[di], ep->d_name);
-			if(stat(full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
-				snprintf(eof_playback_aud_paths[eof_playback_aud_count], sizeof(eof_playback_aud_paths[0]), "%s", full);
-				snprintf(eof_playback_aud_labels[eof_playback_aud_count], sizeof(eof_playback_aud_labels[0]), "%s%s", prefixes[di], ep->d_name);
-				if(eof_playback_aud_active_label[0] && strcasecmp(eof_playback_aud_labels[eof_playback_aud_count], eof_playback_aud_active_label) == 0) {
-					cur_sel = eof_playback_aud_count;
-				}
-				eof_playback_aud_count++;
+			char sub[1200], pfx[128];
+			if(ep->d_name[0] == '.' || strcasecmp(ep->d_name, "guitar") == 0) continue;
+			snprintf(sub, sizeof(sub), "%s/%s", sdir, ep->d_name);
+			if(stat(sub, &st) == 0 && S_ISDIR(st.st_mode)) {
+				snprintf(pfx, sizeof(pfx), "%.24s/", ep->d_name);
+				eof_playback_scan_dir_oggs(sub, pfx, 0, &cur_sel);
 			}
 		}
 		closedir(dp);
+	}
+
+	/* 3. Song root folder */
+	eof_playback_scan_dir_oggs(sdir, "", 1, &cur_sel);
+
+	/* 4. Any stems listed in MultitrackPath(s) */
+	eof_cdlc_meta_rw(NULL, 0);
+	if(cdlc_tbufs[22][0]) {
+		char mt_copy[512], *tok;
+		snprintf(mt_copy, sizeof(mt_copy), "%s", cdlc_tbufs[22]);
+		for(tok = strtok(mt_copy, ";"); tok && eof_playback_aud_count < 24; tok = strtok(NULL, ";")) {
+			char full[1400], *p;
+			while(*tok == ' ' || *tok == '\t') tok++;
+			if(!tok[0]) continue;
+			for(p = tok; *p; p++) if(*p == '\\') *p = '/';
+			if(tok[0] == '/') snprintf(full, sizeof(full), "%s", tok);
+			else snprintf(full, sizeof(full), "%s/%s", sdir, tok);
+			const char *b = strrchr(full, '/');
+			eof_playback_add_ogg_candidate(full, b ? b + 1 : tok, &cur_sel);
+		}
 	}
 
 	memset(adlg, 0, sizeof(adlg));
