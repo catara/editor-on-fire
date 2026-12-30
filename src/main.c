@@ -345,6 +345,10 @@ char        eof_last_part_real_bass_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};	//T
 char        eof_last_part_real_guitar_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_bass_22_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_guitar_22_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
+char        eof_last_part_real_bass_33_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
+char        eof_last_part_real_guitar_33_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
+char        eof_last_part_real_bass_44_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
+char        eof_last_part_real_guitar_44_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_guitar_bonus_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 
 char        eof_current_notes_panel_path[1024] = {0};	//The path to the current text file to display in the Notes panel (any non full path is expected to be relative to EOF's program folder)
@@ -6960,14 +6964,18 @@ void eof_hidden_mouse_callback(int flags)
 DIALOG eof_import_to_track_dialog[] =
 {
 	/* (proc)             (x)  (y)  (w)  (h) (fg) (bg) (key) (flags)     (d1) (d2)  (dp)                   (dp2) (dp3) */
-	{ d_agup_window_proc, 0,   48, 480, 190,   2,   23,  0,    0,        0,   0,  "Import track",           NULL, NULL },
+	{ d_agup_window_proc, 0,   48, 480, 250,   2,   23,  0,    0,        0,   0,  "Import track",           NULL, NULL },
 	{ d_agup_text_proc,   16,  75,  48,  15,   2,   23,  0,    0,        0,   0,  eof_etext,                NULL, NULL },
 	{ d_agup_radio_proc,  16, 105, 136,  15,   2,   23,  0,    0,        1,   0,  "PART REAL_BASS",         NULL, NULL },
 	{ d_agup_radio_proc,  16, 120, 152,  15,   2,   23,  0,   D_SELECTED,1,   0,  "PART REAL_GUITAR",       NULL, NULL },
 	{ d_agup_radio_proc,  16, 135, 156,  15,   2,   23,  0,    0,        1,   0,  "PART REAL_BASS_22",      NULL, NULL },
 	{ d_agup_radio_proc,  16, 150, 172 , 15,   2,   23,  0,    0,        1,   0,  "PART REAL_GUITAR_22",    NULL, NULL },
 	{ d_agup_radio_proc,  16, 165, 202 , 15,   2,   23,  0,    0,        1,   0,  "PART REAL_GUITAR_BONUS", NULL, NULL },
-	{ d_agup_button_proc, 100,195,  68,  28,   2,   23, '\r', D_EXIT,    0,   0,  "OK",                     NULL, NULL },
+	{ d_agup_radio_proc,  16, 180, 156,  15,   2,   23,  0,    0,        1,   0,  "PART REAL_BASS_33",      NULL, NULL },
+	{ d_agup_radio_proc,  16, 195, 172 , 15,   2,   23,  0,    0,        1,   0,  "PART REAL_GUITAR_33",    NULL, NULL },
+	{ d_agup_radio_proc,  16, 210, 156,  15,   2,   23,  0,    0,        1,   0,  "PART REAL_BASS_44",      NULL, NULL },
+	{ d_agup_radio_proc,  16, 225, 172 , 15,   2,   23,  0,    0,        1,   0,  "PART REAL_GUITAR_44",    NULL, NULL },
+	{ d_agup_button_proc, 100,255,  68,  28,   2,   23, '\r', D_EXIT,    0,   0,  "OK",                     NULL, NULL },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 
@@ -7002,6 +7010,10 @@ EOF_SONG *eof_create_new_project_select_pro_guitar(void)
 	{
 		user_selection = EOF_TRACK_PRO_GUITAR_B;
 	}
+	else if(eof_import_to_track_dialog[7].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_BASS_33;
+	else if(eof_import_to_track_dialog[8].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_GUITAR_33;
+	else if(eof_import_to_track_dialog[9].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_BASS_44;
+	else if(eof_import_to_track_dialog[10].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_GUITAR_44;
 
 	if(eof_song)
 	{

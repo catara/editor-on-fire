@@ -4760,7 +4760,7 @@ int eof_expand_notes_window_conditional_track_macro(char *macro, char *dest_buff
 	//A Rock Band 3 guitar pro guitar track is active
 	if(!ustricmp(macro, "IF_IS_ROCK_BAND_3_PRO_GUITAR_TRACK"))
 	{
-		if((eof_selected_track == EOF_TRACK_PRO_GUITAR) || (eof_selected_track == EOF_TRACK_PRO_GUITAR_22))
+		if((eof_selected_track == EOF_TRACK_PRO_GUITAR) || (eof_selected_track == EOF_TRACK_PRO_GUITAR_22) || (eof_selected_track == EOF_TRACK_PRO_GUITAR_33) || (eof_selected_track == EOF_TRACK_PRO_GUITAR_44))
 		{
 			dest_buffer[0] = '\0';
 			return 3;	//True
@@ -4772,7 +4772,7 @@ int eof_expand_notes_window_conditional_track_macro(char *macro, char *dest_buff
 	//A Rock Band 3 bass pro guitar track is active
 	if(!ustricmp(macro, "IF_IS_ROCK_BAND_3_PRO_BASS_TRACK"))
 	{
-		if((eof_selected_track == EOF_TRACK_PRO_BASS) || (eof_selected_track == EOF_TRACK_PRO_BASS_22))
+		if((eof_selected_track == EOF_TRACK_PRO_BASS) || (eof_selected_track == EOF_TRACK_PRO_BASS_22) || (eof_selected_track == EOF_TRACK_PRO_BASS_33) || (eof_selected_track == EOF_TRACK_PRO_BASS_44))
 		{
 			dest_buffer[0] = '\0';
 			return 3;	//True

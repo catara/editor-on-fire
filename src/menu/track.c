@@ -50,6 +50,10 @@ MENU eof_menu_thin_diff_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_thin_notes_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_thin_notes_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_thin_notes_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_thin_notes_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_thin_notes_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_thin_notes_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_thin_notes_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -60,6 +64,10 @@ MENU eof_rs_focus_menu_thin_diff_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_thin_notes_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_thin_notes_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_thin_notes_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_thin_notes_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_thin_notes_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_thin_notes_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_thin_notes_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -79,6 +87,10 @@ MENU eof_menu_track_clone_from_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_track_clone_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_track_clone_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_clone_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_clone_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_clone_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_clone_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_clone_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -89,6 +101,10 @@ MENU eof_rs_focus_menu_track_clone_from_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_track_clone_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_track_clone_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_clone_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_clone_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_clone_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_clone_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_clone_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -447,6 +463,10 @@ void eof_prepare_track_menu(void)
 		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[2].flags = eof_menu_track_rocksmith_popup_copy_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[3].flags = eof_menu_track_rocksmith_popup_copy_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[4].flags = eof_menu_track_rocksmith_popup_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[5].flags = eof_menu_track_rocksmith_popup_copy_menu[14].flags;
+		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[6].flags = eof_menu_track_rocksmith_popup_copy_menu[15].flags;
+		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[7].flags = eof_menu_track_rocksmith_popup_copy_menu[16].flags;
+		eof_rs_focus_menu_track_rocksmith_popup_copy_menu[8].flags = eof_menu_track_rocksmith_popup_copy_menu[17].flags;
 
 		/* tone change copy from */
 		for(i = 0; i < EOF_TRACKS_MAX; i++)
@@ -464,6 +484,10 @@ void eof_prepare_track_menu(void)
 		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[2].flags = eof_menu_track_rocksmith_tone_change_copy_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[3].flags = eof_menu_track_rocksmith_tone_change_copy_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[4].flags = eof_menu_track_rocksmith_tone_change_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[5].flags = eof_menu_track_rocksmith_tone_change_copy_menu[14].flags;
+		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[6].flags = eof_menu_track_rocksmith_tone_change_copy_menu[15].flags;
+		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[7].flags = eof_menu_track_rocksmith_tone_change_copy_menu[16].flags;
+		eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[8].flags = eof_menu_track_rocksmith_tone_change_copy_menu[17].flags;
 
 		/* fret hand positions copy from */
 		for(i = 0; i < EOF_TRACKS_MAX; i++)
@@ -481,6 +505,10 @@ void eof_prepare_track_menu(void)
 		eof_rs_focus_track_proguitar_fret_hand_copy_menu[2].flags = eof_track_proguitar_fret_hand_copy_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_track_proguitar_fret_hand_copy_menu[3].flags = eof_track_proguitar_fret_hand_copy_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_track_proguitar_fret_hand_copy_menu[4].flags = eof_track_proguitar_fret_hand_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_track_proguitar_fret_hand_copy_menu[5].flags = eof_track_proguitar_fret_hand_copy_menu[14].flags;
+		eof_rs_focus_track_proguitar_fret_hand_copy_menu[6].flags = eof_track_proguitar_fret_hand_copy_menu[15].flags;
+		eof_rs_focus_track_proguitar_fret_hand_copy_menu[7].flags = eof_track_proguitar_fret_hand_copy_menu[16].flags;
+		eof_rs_focus_track_proguitar_fret_hand_copy_menu[8].flags = eof_track_proguitar_fret_hand_copy_menu[17].flags;
 
 		/* Thin difficulty to match */
 		for(i = 0; i < EOF_TRACKS_MAX; i++)
@@ -505,6 +533,10 @@ void eof_prepare_track_menu(void)
 		eof_rs_focus_menu_thin_diff_menu[2].flags = eof_menu_thin_diff_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_thin_diff_menu[3].flags = eof_menu_thin_diff_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_thin_diff_menu[4].flags = eof_menu_thin_diff_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_thin_diff_menu[5].flags = eof_menu_thin_diff_menu[14].flags;
+		eof_rs_focus_menu_thin_diff_menu[6].flags = eof_menu_thin_diff_menu[15].flags;
+		eof_rs_focus_menu_thin_diff_menu[7].flags = eof_menu_thin_diff_menu[16].flags;
+		eof_rs_focus_menu_thin_diff_menu[8].flags = eof_menu_thin_diff_menu[17].flags;
 
 		/* Clone from track */
 		for(i = 0; i < EOF_TRACKS_MAX - 1; i++)
@@ -528,6 +560,10 @@ void eof_prepare_track_menu(void)
 		eof_rs_focus_menu_track_clone_from_menu[2].flags = eof_menu_track_clone_from_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_track_clone_from_menu[3].flags = eof_menu_track_clone_from_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_track_clone_from_menu[4].flags = eof_menu_track_clone_from_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_track_clone_from_menu[5].flags = eof_menu_track_clone_from_menu[14].flags;
+		eof_rs_focus_menu_track_clone_from_menu[6].flags = eof_menu_track_clone_from_menu[15].flags;
+		eof_rs_focus_menu_track_clone_from_menu[7].flags = eof_menu_track_clone_from_menu[16].flags;
+		eof_rs_focus_menu_track_clone_from_menu[8].flags = eof_menu_track_clone_from_menu[17].flags;
 
 		/* Clone from clipboard */
 		(void) snprintf(clipboard_path, sizeof(clipboard_path) - 1, "%seof.clone.clipboard", eof_temp_path_s);
@@ -1822,6 +1858,10 @@ MENU eof_track_proguitar_fret_hand_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_track_copy_fret_hand_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_unused_menu_function, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_copy_fret_hand_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_copy_fret_hand_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_copy_fret_hand_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_copy_fret_hand_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_copy_fret_hand_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -1832,6 +1872,10 @@ MENU eof_rs_focus_track_proguitar_fret_hand_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_track_copy_fret_hand_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_track_copy_fret_hand_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_copy_fret_hand_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_copy_fret_hand_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_copy_fret_hand_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_copy_fret_hand_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_copy_fret_hand_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -3007,6 +3051,10 @@ MENU eof_menu_track_rocksmith_tone_change_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_track_copy_tone_changes_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_unused_menu_function, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_copy_tone_changes_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_copy_tone_changes_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_copy_tone_changes_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_copy_tone_changes_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_copy_tone_changes_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -3017,6 +3065,10 @@ MENU eof_rs_focus_menu_track_rocksmith_tone_change_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_track_copy_tone_changes_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_track_copy_tone_changes_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_copy_tone_changes_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_copy_tone_changes_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_copy_tone_changes_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_copy_tone_changes_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_copy_tone_changes_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -3045,6 +3097,10 @@ MENU eof_menu_track_rocksmith_popup_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_track_copy_popups_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_unused_menu_function, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_copy_popups_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_copy_popups_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_copy_popups_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_copy_popups_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_copy_popups_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -3055,6 +3111,10 @@ MENU eof_rs_focus_menu_track_rocksmith_popup_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_track_copy_popups_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_track_copy_popups_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_track_copy_popups_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_track_copy_popups_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_track_copy_popups_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_track_copy_popups_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_track_copy_popups_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -4981,6 +5041,14 @@ int eof_menu_track_copy_tone_changes_track_14(void)
 {
 	return eof_menu_track_copy_tone_changes_track_number(eof_song, 14, eof_selected_track);
 }
+int eof_menu_track_copy_tone_changes_track_15(void) { return eof_menu_track_copy_tone_changes_track_number(eof_song, 15, eof_selected_track);
+ }
+int eof_menu_track_copy_tone_changes_track_16(void) { return eof_menu_track_copy_tone_changes_track_number(eof_song, 16, eof_selected_track);
+ }
+int eof_menu_track_copy_tone_changes_track_17(void) { return eof_menu_track_copy_tone_changes_track_number(eof_song, 17, eof_selected_track);
+ }
+int eof_menu_track_copy_tone_changes_track_18(void) { return eof_menu_track_copy_tone_changes_track_number(eof_song, 18, eof_selected_track);
+ }
 
 int eof_menu_track_copy_tone_changes_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack)
 {
@@ -5034,6 +5102,14 @@ int eof_menu_track_copy_popups_track_14(void)
 {
 	return eof_menu_track_copy_popups_track_number(eof_song, 14, eof_selected_track);
 }
+int eof_menu_track_copy_popups_track_15(void) { return eof_menu_track_copy_popups_track_number(eof_song, 15, eof_selected_track);
+ }
+int eof_menu_track_copy_popups_track_16(void) { return eof_menu_track_copy_popups_track_number(eof_song, 16, eof_selected_track);
+ }
+int eof_menu_track_copy_popups_track_17(void) { return eof_menu_track_copy_popups_track_number(eof_song, 17, eof_selected_track);
+ }
+int eof_menu_track_copy_popups_track_18(void) { return eof_menu_track_copy_popups_track_number(eof_song, 18, eof_selected_track);
+ }
 
 int eof_menu_track_copy_popups_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack)
 {
@@ -5092,6 +5168,14 @@ int eof_menu_track_copy_fret_hand_track_14(void)
 {
 	return eof_menu_track_copy_fret_hand_track_number(eof_song, 14, eof_selected_track);
 }
+int eof_menu_track_copy_fret_hand_track_15(void) { return eof_menu_track_copy_fret_hand_track_number(eof_song, 15, eof_selected_track);
+ }
+int eof_menu_track_copy_fret_hand_track_16(void) { return eof_menu_track_copy_fret_hand_track_number(eof_song, 16, eof_selected_track);
+ }
+int eof_menu_track_copy_fret_hand_track_17(void) { return eof_menu_track_copy_fret_hand_track_number(eof_song, 17, eof_selected_track);
+ }
+int eof_menu_track_copy_fret_hand_track_18(void) { return eof_menu_track_copy_fret_hand_track_number(eof_song, 18, eof_selected_track);
+ }
 
 int eof_menu_track_copy_fret_hand_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack)
 {
@@ -5189,6 +5273,14 @@ int eof_menu_track_clone_track_14(void)
 {
 	return eof_menu_track_clone_track_number(eof_song, 14, eof_selected_track);
 }
+int eof_menu_track_clone_track_15(void) { return eof_menu_track_clone_track_number(eof_song, 15, eof_selected_track);
+ }
+int eof_menu_track_clone_track_16(void) { return eof_menu_track_clone_track_number(eof_song, 16, eof_selected_track);
+ }
+int eof_menu_track_clone_track_17(void) { return eof_menu_track_clone_track_number(eof_song, 17, eof_selected_track);
+ }
+int eof_menu_track_clone_track_18(void) { return eof_menu_track_clone_track_number(eof_song, 18, eof_selected_track);
+ }
 
 int eof_menu_track_clone_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack)
 {
@@ -5369,6 +5461,14 @@ int eof_menu_thin_notes_track_14(void)
 {
 	return eof_thin_notes_to_match_target_difficulty(eof_song, 14, eof_selected_track, 2, eof_note_type);
 }
+int eof_menu_thin_notes_track_15(void) { return eof_thin_notes_to_match_target_difficulty(eof_song, 15, eof_selected_track, 2, eof_note_type);
+ }
+int eof_menu_thin_notes_track_16(void) { return eof_thin_notes_to_match_target_difficulty(eof_song, 16, eof_selected_track, 2, eof_note_type);
+ }
+int eof_menu_thin_notes_track_17(void) { return eof_thin_notes_to_match_target_difficulty(eof_song, 17, eof_selected_track, 2, eof_note_type);
+ }
+int eof_menu_thin_notes_track_18(void) { return eof_thin_notes_to_match_target_difficulty(eof_song, 18, eof_selected_track, 2, eof_note_type);
+ }
 
 int eof_track_fret_hand_positions_generate_all(void)
 {

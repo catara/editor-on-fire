@@ -448,6 +448,10 @@ int eof_menu_copy_solos_track_11(void);
 int eof_menu_copy_solos_track_12(void);
 int eof_menu_copy_solos_track_13(void);
 int eof_menu_copy_solos_track_14(void);
+int eof_menu_copy_solos_track_15(void);
+int eof_menu_copy_solos_track_16(void);
+int eof_menu_copy_solos_track_17(void);
+int eof_menu_copy_solos_track_18(void);
 	//Copies the solo phrases from the specified source track to the active track
 
 int eof_menu_copy_sp_track_1(void);
@@ -464,6 +468,10 @@ int eof_menu_copy_sp_track_11(void);
 int eof_menu_copy_sp_track_12(void);
 int eof_menu_copy_sp_track_13(void);
 int eof_menu_copy_sp_track_14(void);
+int eof_menu_copy_sp_track_15(void);
+int eof_menu_copy_sp_track_16(void);
+int eof_menu_copy_sp_track_17(void);
+int eof_menu_copy_sp_track_18(void);
 	//Copies the star power phrases from the specified source track to the active track
 
 int eof_menu_copy_arpeggio_track_1(void);
@@ -480,6 +488,10 @@ int eof_menu_copy_arpeggio_track_11(void);
 int eof_menu_copy_arpeggio_track_12(void);
 int eof_menu_copy_arpeggio_track_13(void);
 int eof_menu_copy_arpeggio_track_14(void);
+int eof_menu_copy_arpeggio_track_15(void);
+int eof_menu_copy_arpeggio_track_16(void);
+int eof_menu_copy_arpeggio_track_17(void);
+int eof_menu_copy_arpeggio_track_18(void);
 	//Uses eof_menu_copy_sections_from_track_number() to copy the arpeggio phrases from the specified source track to the active track
 
 int eof_menu_copy_handshape_track_1(void);
@@ -496,6 +508,10 @@ int eof_menu_copy_handshape_track_11(void);
 int eof_menu_copy_handshape_track_12(void);
 int eof_menu_copy_handshape_track_13(void);
 int eof_menu_copy_handshape_track_14(void);
+int eof_menu_copy_handshape_track_15(void);
+int eof_menu_copy_handshape_track_16(void);
+int eof_menu_copy_handshape_track_17(void);
+int eof_menu_copy_handshape_track_18(void);
 	//Uses eof_menu_copy_sections_from_track_number() to copy the handshape phrases from the specified source track to the active track
 
 int eof_menu_copy_trill_track_1(void);
@@ -512,6 +528,10 @@ int eof_menu_copy_trill_track_11(void);
 int eof_menu_copy_trill_track_12(void);
 int eof_menu_copy_trill_track_13(void);
 int eof_menu_copy_trill_track_14(void);
+int eof_menu_copy_trill_track_15(void);
+int eof_menu_copy_trill_track_16(void);
+int eof_menu_copy_trill_track_17(void);
+int eof_menu_copy_trill_track_18(void);
 	//Copies the trill phrases from the specified source track to the active track
 
 int eof_menu_copy_tremolo_track_1(void);
@@ -528,6 +548,10 @@ int eof_menu_copy_tremolo_track_11(void);
 int eof_menu_copy_tremolo_track_12(void);
 int eof_menu_copy_tremolo_track_13(void);
 int eof_menu_copy_tremolo_track_14(void);
+int eof_menu_copy_tremolo_track_15(void);
+int eof_menu_copy_tremolo_track_16(void);
+int eof_menu_copy_tremolo_track_17(void);
+int eof_menu_copy_tremolo_track_18(void);
 	//Copies the tremolo phrases from the specified source track to the active track
 
 int eof_menu_copy_sliders_track_1(void);
@@ -544,6 +568,10 @@ int eof_menu_copy_sliders_track_11(void);
 int eof_menu_copy_sliders_track_12(void);
 int eof_menu_copy_sliders_track_13(void);
 int eof_menu_copy_sliders_track_14(void);
+int eof_menu_copy_sliders_track_15(void);
+int eof_menu_copy_sliders_track_16(void);
+int eof_menu_copy_sliders_track_17(void);
+int eof_menu_copy_sliders_track_18(void);
 	//Copies the slider phrases from the specified source track to the active track
 
 int eof_menu_copy_kick_drum_lane_track_1(void);
@@ -560,6 +588,10 @@ int eof_menu_copy_kick_drum_lane_track_11(void);
 int eof_menu_copy_kick_drum_lane_track_12(void);
 int eof_menu_copy_kick_drum_lane_track_13(void);
 int eof_menu_copy_kick_drum_lane_track_14(void);
+int eof_menu_copy_kick_drum_lane_track_15(void);
+int eof_menu_copy_kick_drum_lane_track_16(void);
+int eof_menu_copy_kick_drum_lane_track_17(void);
+int eof_menu_copy_kick_drum_lane_track_18(void);
 	//Copies the kick drum lane phrases from the specified source track to the active track
 
 int eof_menu_copy_lyric_lines_set_0(void);

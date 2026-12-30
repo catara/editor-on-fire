@@ -57,6 +57,10 @@ MENU eof_menu_solo_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_solos_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_solos_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_solos_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_solos_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_solos_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_solos_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_solos_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -86,6 +90,10 @@ MENU eof_menu_sp_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_sp_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_sp_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_sp_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_sp_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_sp_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_sp_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_sp_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -146,6 +154,10 @@ MENU eof_menu_arpeggio_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_arpeggio_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_arpeggio_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_arpeggio_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_arpeggio_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_arpeggio_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_arpeggio_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_arpeggio_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -156,6 +168,10 @@ MENU eof_rs_focus_menu_arpeggio_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_copy_arpeggio_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_copy_arpeggio_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_arpeggio_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_arpeggio_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_arpeggio_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_arpeggio_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_arpeggio_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -185,6 +201,10 @@ MENU eof_menu_handshape_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_handshape_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_handshape_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_handshape_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_handshape_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_handshape_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_handshape_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_handshape_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -195,6 +215,10 @@ MENU eof_rs_focus_menu_handshape_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_copy_handshape_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_copy_handshape_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_handshape_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_handshape_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_handshape_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_handshape_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_handshape_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -245,6 +269,10 @@ MENU eof_menu_trill_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_trill_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_trill_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_trill_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_trill_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_trill_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_trill_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_trill_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -274,6 +302,10 @@ MENU eof_menu_tremolo_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_tremolo_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_tremolo_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_tremolo_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_tremolo_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_tremolo_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_tremolo_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_tremolo_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -284,6 +316,10 @@ MENU eof_rs_focus_menu_tremolo_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_copy_tremolo_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_copy_tremolo_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_tremolo_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_tremolo_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_tremolo_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_tremolo_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_tremolo_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -313,6 +349,10 @@ MENU eof_menu_slider_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_sliders_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_sliders_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_sliders_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_sliders_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_sliders_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_sliders_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_sliders_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -342,6 +382,10 @@ MENU eof_menu_kick_drum_lane_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_copy_kick_drum_lane_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_copy_kick_drum_lane_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_copy_kick_drum_lane_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_copy_kick_drum_lane_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_copy_kick_drum_lane_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_copy_kick_drum_lane_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_copy_kick_drum_lane_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -1403,6 +1447,10 @@ void eof_prepare_note_menu(void)
 		eof_rs_focus_menu_arpeggio_copy_menu[2].flags = eof_menu_arpeggio_copy_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_arpeggio_copy_menu[3].flags = eof_menu_arpeggio_copy_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_arpeggio_copy_menu[4].flags = eof_menu_arpeggio_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_arpeggio_copy_menu[5].flags = eof_menu_arpeggio_copy_menu[14].flags;
+		eof_rs_focus_menu_arpeggio_copy_menu[6].flags = eof_menu_arpeggio_copy_menu[15].flags;
+		eof_rs_focus_menu_arpeggio_copy_menu[7].flags = eof_menu_arpeggio_copy_menu[16].flags;
+		eof_rs_focus_menu_arpeggio_copy_menu[8].flags = eof_menu_arpeggio_copy_menu[17].flags;
 
 		/* handshape copy from */
 		for(i = 0; i < EOF_TRACKS_MAX; i++)
@@ -1420,6 +1468,10 @@ void eof_prepare_note_menu(void)
 		eof_rs_focus_menu_handshape_copy_menu[2].flags = eof_menu_handshape_copy_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_handshape_copy_menu[3].flags = eof_menu_handshape_copy_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_handshape_copy_menu[4].flags = eof_menu_handshape_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_handshape_copy_menu[5].flags = eof_menu_handshape_copy_menu[14].flags;
+		eof_rs_focus_menu_handshape_copy_menu[6].flags = eof_menu_handshape_copy_menu[15].flags;
+		eof_rs_focus_menu_handshape_copy_menu[7].flags = eof_menu_handshape_copy_menu[16].flags;
+		eof_rs_focus_menu_handshape_copy_menu[8].flags = eof_menu_handshape_copy_menu[17].flags;
 
 		/* star power erase all */
 		if(eof_get_num_star_power_paths(eof_song, eof_selected_track) > 0)
@@ -1817,6 +1869,10 @@ void eof_prepare_note_menu(void)
 			eof_rs_focus_menu_tremolo_copy_menu[2].flags = eof_menu_tremolo_copy_menu[10].flags;	//PART REAL_BASS_22
 			eof_rs_focus_menu_tremolo_copy_menu[3].flags = eof_menu_tremolo_copy_menu[11].flags;	//PART REAL_GUITAR_22
 			eof_rs_focus_menu_tremolo_copy_menu[4].flags = eof_menu_tremolo_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_tremolo_copy_menu[5].flags = eof_menu_tremolo_copy_menu[14].flags;
+		eof_rs_focus_menu_tremolo_copy_menu[6].flags = eof_menu_tremolo_copy_menu[15].flags;
+		eof_rs_focus_menu_tremolo_copy_menu[7].flags = eof_menu_tremolo_copy_menu[16].flags;
+		eof_rs_focus_menu_tremolo_copy_menu[8].flags = eof_menu_tremolo_copy_menu[17].flags;
 
 			/* Rename Trill and Tremolo menus as necessary for the drum track */
 			if((eof_song->track[eof_selected_track]->track_behavior == EOF_GUITAR_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_PRO_GUITAR_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_KEYS_TRACK_BEHAVIOR) || (eof_song->track[eof_selected_track]->track_behavior == EOF_PRO_KEYS_TRACK_BEHAVIOR))
@@ -10107,6 +10163,10 @@ int eof_menu_copy_solos_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_SOLO_SECTION);
 }
+int eof_menu_copy_solos_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_SOLO_SECTION); }
+int eof_menu_copy_solos_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_SOLO_SECTION); }
+int eof_menu_copy_solos_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_SOLO_SECTION); }
+int eof_menu_copy_solos_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_SOLO_SECTION); }
 
 int eof_menu_copy_sp_track_1(void)
 {
@@ -10177,6 +10237,10 @@ int eof_menu_copy_sp_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_SP_SECTION);
 }
+int eof_menu_copy_sp_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_SP_SECTION); }
+int eof_menu_copy_sp_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_SP_SECTION); }
+int eof_menu_copy_sp_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_SP_SECTION); }
+int eof_menu_copy_sp_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_SP_SECTION); }
 
 int eof_menu_copy_arpeggio_track_1(void)
 {
@@ -10247,6 +10311,10 @@ int eof_menu_copy_arpeggio_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_ARPEGGIO_SECTION);
 }
+int eof_menu_copy_arpeggio_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_ARPEGGIO_SECTION); }
+int eof_menu_copy_arpeggio_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_ARPEGGIO_SECTION); }
+int eof_menu_copy_arpeggio_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_ARPEGGIO_SECTION); }
+int eof_menu_copy_arpeggio_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_ARPEGGIO_SECTION); }
 
 int eof_menu_copy_handshape_track_1(void)
 {
@@ -10317,6 +10385,10 @@ int eof_menu_copy_handshape_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_HANDSHAPE_SECTION);
 }
+int eof_menu_copy_handshape_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_HANDSHAPE_SECTION); }
+int eof_menu_copy_handshape_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_HANDSHAPE_SECTION); }
+int eof_menu_copy_handshape_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_HANDSHAPE_SECTION); }
+int eof_menu_copy_handshape_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_HANDSHAPE_SECTION); }
 
 int eof_menu_copy_trill_track_1(void)
 {
@@ -10387,6 +10459,10 @@ int eof_menu_copy_trill_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_TRILL_SECTION);
 }
+int eof_menu_copy_trill_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_TRILL_SECTION); }
+int eof_menu_copy_trill_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_TRILL_SECTION); }
+int eof_menu_copy_trill_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_TRILL_SECTION); }
+int eof_menu_copy_trill_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_TRILL_SECTION); }
 
 int eof_menu_copy_tremolo_track_1(void)
 {
@@ -10457,6 +10533,10 @@ int eof_menu_copy_tremolo_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_TREMOLO_SECTION);
 }
+int eof_menu_copy_tremolo_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_TREMOLO_SECTION); }
+int eof_menu_copy_tremolo_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_TREMOLO_SECTION); }
+int eof_menu_copy_tremolo_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_TREMOLO_SECTION); }
+int eof_menu_copy_tremolo_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_TREMOLO_SECTION); }
 
 int eof_menu_copy_sliders_track_1(void)
 {
@@ -10527,6 +10607,10 @@ int eof_menu_copy_sliders_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_SLIDER_SECTION);
 }
+int eof_menu_copy_sliders_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_SLIDER_SECTION); }
+int eof_menu_copy_sliders_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_SLIDER_SECTION); }
+int eof_menu_copy_sliders_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_SLIDER_SECTION); }
+int eof_menu_copy_sliders_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_SLIDER_SECTION); }
 
 int eof_menu_copy_kick_drum_lane_track_1(void)
 {
@@ -10597,6 +10681,10 @@ int eof_menu_copy_kick_drum_lane_track_14(void)
 {
 	return eof_menu_copy_sections_from_track_number(eof_song, 14, eof_selected_track, EOF_KICK_DRUM_LANE);
 }
+int eof_menu_copy_kick_drum_lane_track_15(void) { return eof_menu_copy_sections_from_track_number(eof_song, 15, eof_selected_track, EOF_KICK_DRUM_LANE); }
+int eof_menu_copy_kick_drum_lane_track_16(void) { return eof_menu_copy_sections_from_track_number(eof_song, 16, eof_selected_track, EOF_KICK_DRUM_LANE); }
+int eof_menu_copy_kick_drum_lane_track_17(void) { return eof_menu_copy_sections_from_track_number(eof_song, 17, eof_selected_track, EOF_KICK_DRUM_LANE); }
+int eof_menu_copy_kick_drum_lane_track_18(void) { return eof_menu_copy_sections_from_track_number(eof_song, 18, eof_selected_track, EOF_KICK_DRUM_LANE); }
 
 int eof_menu_copy_lyric_lines_set_0(void)
 {

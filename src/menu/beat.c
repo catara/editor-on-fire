@@ -703,6 +703,10 @@ void eof_prepare_beat_menu(void)
 		eof_rs_focus_menu_beat_events_copy_menu[2].flags = eof_menu_beat_events_copy_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_menu_beat_events_copy_menu[3].flags = eof_menu_beat_events_copy_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_menu_beat_events_copy_menu[4].flags = eof_menu_beat_events_copy_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_menu_beat_events_copy_menu[5].flags = eof_menu_beat_events_copy_menu[14].flags;
+		eof_rs_focus_menu_beat_events_copy_menu[6].flags = eof_menu_beat_events_copy_menu[15].flags;
+		eof_rs_focus_menu_beat_events_copy_menu[7].flags = eof_menu_beat_events_copy_menu[16].flags;
+		eof_rs_focus_menu_beat_events_copy_menu[8].flags = eof_menu_beat_events_copy_menu[17].flags;
 	}//If a song is loaded
 }
 
@@ -4356,6 +4360,10 @@ MENU eof_menu_beat_events_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_beat_copy_events_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[12], eof_menu_beat_copy_events_track_13, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_beat_copy_events_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_beat_copy_events_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_beat_copy_events_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_beat_copy_events_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_beat_copy_events_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -4366,6 +4374,10 @@ MENU eof_rs_focus_menu_beat_events_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_beat_copy_events_track_11, NULL, 0, NULL},
 	{eof_menu_track_names[11], eof_menu_beat_copy_events_track_12, NULL, 0, NULL},
 	{eof_menu_track_names[13], eof_menu_beat_copy_events_track_14, NULL, 0, NULL},
+	{eof_menu_track_names[14], eof_menu_beat_copy_events_track_15, NULL, 0, NULL},
+	{eof_menu_track_names[15], eof_menu_beat_copy_events_track_16, NULL, 0, NULL},
+	{eof_menu_track_names[16], eof_menu_beat_copy_events_track_17, NULL, 0, NULL},
+	{eof_menu_track_names[17], eof_menu_beat_copy_events_track_18, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -4438,6 +4450,10 @@ int eof_menu_beat_copy_events_track_14(void)
 {
 	return eof_menu_beat_copy_events_track_number(eof_song, 14, eof_selected_track);
 }
+int eof_menu_beat_copy_events_track_15(void) { return eof_menu_beat_copy_events_track_number(eof_song, 15, eof_selected_track); }
+int eof_menu_beat_copy_events_track_16(void) { return eof_menu_beat_copy_events_track_number(eof_song, 16, eof_selected_track); }
+int eof_menu_beat_copy_events_track_17(void) { return eof_menu_beat_copy_events_track_number(eof_song, 17, eof_selected_track); }
+int eof_menu_beat_copy_events_track_18(void) { return eof_menu_beat_copy_events_track_number(eof_song, 18, eof_selected_track); }
 
 int eof_menu_beat_copy_events_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack)
 {

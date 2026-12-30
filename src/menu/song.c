@@ -112,6 +112,10 @@ MENU eof_track_selected_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[11], eof_menu_track_selected_12, NULL, D_USER, NULL},
 	{eof_menu_track_names[12], eof_menu_track_selected_13, NULL, D_USER, NULL},
 	{eof_menu_track_names[13], eof_menu_track_selected_14, NULL, D_USER, NULL},
+	{eof_menu_track_names[14], eof_menu_track_selected_15, NULL, D_USER, NULL},
+	{eof_menu_track_names[15], eof_menu_track_selected_16, NULL, D_USER, NULL},
+	{eof_menu_track_names[16], eof_menu_track_selected_17, NULL, D_USER, NULL},
+	{eof_menu_track_names[17], eof_menu_track_selected_18, NULL, D_USER, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -123,6 +127,10 @@ MENU eof_rs_focus_track_selected_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[10], eof_menu_track_selected_11, NULL, D_USER, NULL},
 	{eof_menu_track_names[11], eof_menu_track_selected_12, NULL, D_USER, NULL},
 	{eof_menu_track_names[13], eof_menu_track_selected_14, NULL, D_USER, NULL},
+	{eof_menu_track_names[14], eof_menu_track_selected_15, NULL, D_USER, NULL},
+	{eof_menu_track_names[15], eof_menu_track_selected_16, NULL, D_USER, NULL},
+	{eof_menu_track_names[16], eof_menu_track_selected_17, NULL, D_USER, NULL},
+	{eof_menu_track_names[17], eof_menu_track_selected_18, NULL, D_USER, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -1753,7 +1761,11 @@ void eof_repair_canonical_track_names(void) {
 		"PART REAL_BASS_22",
 		"PART REAL_GUITAR_22",
 		"PART DANCE",
-		"PART REAL_GUITAR_BONUS"
+		"PART REAL_GUITAR_BONUS",
+		"PART REAL_BASS_33",
+		"PART REAL_GUITAR_33",
+		"PART REAL_BASS_44",
+		"PART REAL_GUITAR_44"
 	};
 	unsigned long t;
 	if(!eof_song) return;
@@ -1834,12 +1846,16 @@ static int eof_chk_auto_fingerings_btn(DIALOG *d) {
 	return D_REDRAW;
 }
 
-static const char * const eof_gp5_dest_options[7] = {
+static const char * const eof_gp5_dest_options[11] = {
 	"PART REAL_GUITAR",
 	"PART REAL_BASS",
 	"PART REAL_GUITAR_22",
 	"PART REAL_GUITAR_BONUS",
+	"PART REAL_GUITAR_33",
+	"PART REAL_GUITAR_44",
 	"PART REAL_BASS_22",
+	"PART REAL_BASS_33",
+	"PART REAL_BASS_44",
 	"PART VOCALS",
 	"DRUMS (skipped for RS2014)"
 };
@@ -1866,10 +1882,10 @@ static int eof_gp5_dropdown_push_proc(int msg, DIALOG *d, int c) {
 
 static char *eof_gp5_dest_list_getter(int index, int *list_size) {
 	if(index < 0) {
-		if(list_size) *list_size = 7;
+		if(list_size) *list_size = 11;
 		return NULL;
 	}
-	if(index >= 0 && index < 7) return (char *)eof_gp5_dest_options[index];
+	if(index >= 0 && index < 11) return (char *)eof_gp5_dest_options[index];
 	return NULL;
 }
 
@@ -1878,7 +1894,7 @@ static int eof_gp5_dest_dropdown_btn(DIALOG *d) {
 	int cur_sel = 0, k, lret;
 	DIALOG ddlg[4];
 	if(row < 0 || row >= 16) return D_O_K;
-	for(k = 0; k < 7; k++) {
+	for(k = 0; k < 11; k++) {
 		if(!strcasecmp(eof_gp5_active_dest_bufs[row], eof_gp5_dest_options[k])) {
 			cur_sel = k;
 			break;
@@ -1893,7 +1909,7 @@ static int eof_gp5_dest_dropdown_btn(DIALOG *d) {
 	ddlg[1] = (DIALOG){ d_agup_list_proc, lx, ly, 286, 142, 0, 0, 0, D_EXIT, cur_sel, 0, (void *)eof_gp5_dest_list_getter, NULL, NULL };
 	ddlg[2] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
 	lret = eof_popup_dialog(ddlg, 1);
-	if(lret == 1 && ddlg[1].d1 >= 0 && ddlg[1].d1 < 7) {
+	if(lret == 1 && ddlg[1].d1 >= 0 && ddlg[1].d1 < 11) {
 		snprintf(eof_gp5_active_dest_bufs[row], sizeof(eof_gp5_active_dest_bufs[row]), "%s", eof_gp5_dest_options[ddlg[1].d1]);
 		eof_gp5_sync_dropdown_label(row);
 	}
@@ -1903,7 +1919,7 @@ static int eof_gp5_dest_dropdown_btn(DIALOG *d) {
 static int eof_gp5_is_valid_dest_name(const char *s) {
 	int k;
 	if(!s || !s[0]) return 0;
-	for(k = 0; k < 7; k++) {
+	for(k = 0; k < 11; k++) {
 		if(!strcasecmp(s, eof_gp5_dest_options[k])) return 1;
 	}
 	return 0;
@@ -2016,9 +2032,13 @@ static int eof_gp5_resolve_eof_track_by_name(const char *dest_name) {
 	if(!eof_song || !dest_name || !dest_name[0]) return 0;
 	if(strcasestr(dest_name, "DRUM")) return 0;
 	if(strcasestr(dest_name, "VOCAL")) return EOF_TRACK_VOCALS;
+	if(strcasestr(dest_name, "REAL_BASS_44") || strcasestr(dest_name, "REALBASS_44")) return EOF_TRACK_PRO_BASS_44;
+	if(strcasestr(dest_name, "REAL_BASS_33") || strcasestr(dest_name, "REALBASS_33")) return EOF_TRACK_PRO_BASS_33;
 	if(strcasestr(dest_name, "REAL_BASS_22") || strcasestr(dest_name, "REALBASS_22")) return EOF_TRACK_PRO_BASS_22;
 	if(strcasestr(dest_name, "REAL_BASS") || strcasestr(dest_name, "REALBASS")) return EOF_TRACK_PRO_BASS;
 	if(strcasestr(dest_name, "REAL_GUITAR_BONUS") || strcasestr(dest_name, "BONUS")) return EOF_TRACK_PRO_GUITAR_B;
+	if(strcasestr(dest_name, "REAL_GUITAR_44") || strcasestr(dest_name, "REALGUITAR_44")) return EOF_TRACK_PRO_GUITAR_44;
+	if(strcasestr(dest_name, "REAL_GUITAR_33") || strcasestr(dest_name, "REALGUITAR_33")) return EOF_TRACK_PRO_GUITAR_33;
 	if(strcasestr(dest_name, "REAL_GUITAR_22") || strcasestr(dest_name, "REALGUITAR_22")) return EOF_TRACK_PRO_GUITAR_22;
 	if(strcasestr(dest_name, "REAL_GUITAR") || strcasestr(dest_name, "REALGUITAR")) return EOF_TRACK_PRO_GUITAR;
 	for(t = 1; t < (int)eof_song->tracks; t++) {
@@ -3751,6 +3771,10 @@ void eof_prepare_song_menu(void)
 		eof_rs_focus_track_selected_menu[3].flags = eof_track_selected_menu[10].flags;	//PART REAL_BASS_22
 		eof_rs_focus_track_selected_menu[4].flags = eof_track_selected_menu[11].flags;	//PART REAL_GUITAR_22
 		eof_rs_focus_track_selected_menu[5].flags = eof_track_selected_menu[13].flags;	//PART REAL_GUITAR_BONUS
+		eof_rs_focus_track_selected_menu[6].flags = eof_track_selected_menu[14].flags;	//PART REAL_BASS_33
+		eof_rs_focus_track_selected_menu[7].flags = eof_track_selected_menu[15].flags;	//PART REAL_GUITAR_33
+		eof_rs_focus_track_selected_menu[8].flags = eof_track_selected_menu[16].flags;	//PART REAL_BASS_44
+		eof_rs_focus_track_selected_menu[9].flags = eof_track_selected_menu[17].flags;	//PART REAL_GUITAR_44
 
 		/* seek start */
 		if(eof_music_pos.value == eof_av_delay)
@@ -5080,6 +5104,10 @@ int eof_menu_track_selected_14(void)
 {
 	return eof_menu_track_selected_track_number(14, 1);
 }
+int eof_menu_track_selected_15(void) { return eof_menu_track_selected_track_number(15, 1); }
+int eof_menu_track_selected_16(void) { return eof_menu_track_selected_track_number(16, 1); }
+int eof_menu_track_selected_17(void) { return eof_menu_track_selected_track_number(17, 1); }
+int eof_menu_track_selected_18(void) { return eof_menu_track_selected_track_number(18, 1); }
 
 int eof_menu_track_selected_track_number(unsigned long tracknum, int updatetitle)
 {

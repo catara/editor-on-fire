@@ -6591,6 +6591,22 @@ int eof_apply_arrangement_string(EOF_SONG *sp, unsigned long track)
 		str = eof_last_part_real_guitar_22_arr_type;
 	else if(track == EOF_TRACK_PRO_GUITAR_B)
 		str = eof_last_part_real_guitar_bonus_arr_type;
+	else if(track == EOF_TRACK_PRO_BASS_33)
+		str = eof_last_part_real_bass_33_arr_type;
+	else if(track == EOF_TRACK_PRO_GUITAR_33)
+		str = eof_last_part_real_guitar_33_arr_type;
+	else if(track == EOF_TRACK_PRO_BASS_44)
+		str = eof_last_part_real_bass_44_arr_type;
+	else if(track == EOF_TRACK_PRO_GUITAR_44)
+		str = eof_last_part_real_guitar_44_arr_type;
+	else if(track == EOF_TRACK_PRO_BASS_33)
+		str = eof_last_part_real_bass_33_arr_type;
+	else if(track == EOF_TRACK_PRO_GUITAR_33)
+		str = eof_last_part_real_guitar_33_arr_type;
+	else if(track == EOF_TRACK_PRO_BASS_44)
+		str = eof_last_part_real_bass_44_arr_type;
+	else if(track == EOF_TRACK_PRO_GUITAR_44)
+		str = eof_last_part_real_guitar_44_arr_type;
 	else
 		return 0;	//Return error
 

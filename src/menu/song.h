@@ -139,6 +139,10 @@ int eof_menu_track_selected_11(void);
 int eof_menu_track_selected_12(void);
 int eof_menu_track_selected_13(void);
 int eof_menu_track_selected_14(void);
+int eof_menu_track_selected_15(void);
+int eof_menu_track_selected_16(void);
+int eof_menu_track_selected_17(void);
+int eof_menu_track_selected_18(void);
 int eof_menu_track_selected_track_number(unsigned long tracknum, int updatetitle);
 	//Changes to the specified track number
 	//If updatetitle is nonzero, EOF's program window title is set (it should not be updated when used to render the second piano roll)

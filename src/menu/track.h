@@ -233,6 +233,10 @@ int eof_menu_track_copy_tone_changes_track_9(void);
 int eof_menu_track_copy_tone_changes_track_11(void);
 int eof_menu_track_copy_tone_changes_track_12(void);
 int eof_menu_track_copy_tone_changes_track_14(void);
+int eof_menu_track_copy_tone_changes_track_15(void);
+int eof_menu_track_copy_tone_changes_track_16(void);
+int eof_menu_track_copy_tone_changes_track_17(void);
+int eof_menu_track_copy_tone_changes_track_18(void);
 int eof_menu_track_copy_tone_changes_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack);
 	//Copies the tone changes from the specified source track to the destination track
 
@@ -243,6 +247,10 @@ int eof_menu_track_copy_popups_track_9(void);
 int eof_menu_track_copy_popups_track_11(void);
 int eof_menu_track_copy_popups_track_12(void);
 int eof_menu_track_copy_popups_track_14(void);
+int eof_menu_track_copy_popups_track_15(void);
+int eof_menu_track_copy_popups_track_16(void);
+int eof_menu_track_copy_popups_track_17(void);
+int eof_menu_track_copy_popups_track_18(void);
 int eof_menu_track_copy_popups_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack);
 	//Copies the popup messages from the specified source track to the destination track
 
@@ -253,6 +261,10 @@ int eof_menu_track_copy_fret_hand_track_9(void);
 int eof_menu_track_copy_fret_hand_track_11(void);
 int eof_menu_track_copy_fret_hand_track_12(void);
 int eof_menu_track_copy_fret_hand_track_14(void);
+int eof_menu_track_copy_fret_hand_track_15(void);
+int eof_menu_track_copy_fret_hand_track_16(void);
+int eof_menu_track_copy_fret_hand_track_17(void);
+int eof_menu_track_copy_fret_hand_track_18(void);
 int eof_menu_track_copy_fret_hand_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack);
 	//Copies the fret hand positions from the specified source track to the destination track
 
@@ -270,6 +282,10 @@ int eof_menu_track_clone_track_11(void);
 int eof_menu_track_clone_track_12(void);
 int eof_menu_track_clone_track_13(void);
 int eof_menu_track_clone_track_14(void);
+int eof_menu_track_clone_track_15(void);
+int eof_menu_track_clone_track_16(void);
+int eof_menu_track_clone_track_17(void);
+int eof_menu_track_clone_track_18(void);
 int eof_menu_track_clone_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack);
 	//Replaces the contents of the destination track with a copy of all content from the source track
 
@@ -287,6 +303,10 @@ int eof_menu_thin_notes_track_11(void);
 int eof_menu_thin_notes_track_12(void);
 int eof_menu_thin_notes_track_13(void);
 int eof_menu_thin_notes_track_14(void);
+int eof_menu_thin_notes_track_15(void);
+int eof_menu_thin_notes_track_16(void);
+int eof_menu_thin_notes_track_17(void);
+int eof_menu_thin_notes_track_18(void);
 	//Thins out the notes in the active track difficulty to match those in the active difficulty in the specified track
 	//If a note in the active track isn't within a threshold distance of any note in the specified track, it is deleted
 

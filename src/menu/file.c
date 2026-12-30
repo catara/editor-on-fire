@@ -3842,6 +3842,10 @@ int eof_new_chart(char * filename)
 		eof_song->track[EOF_TRACK_PRO_BASS_22]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
 		eof_song->track[EOF_TRACK_PRO_GUITAR_22]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
 		eof_song->track[EOF_TRACK_PRO_GUITAR_B]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
+		eof_song->track[EOF_TRACK_PRO_BASS_33]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
+		eof_song->track[EOF_TRACK_PRO_GUITAR_33]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
+		eof_song->track[EOF_TRACK_PRO_BASS_44]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
+		eof_song->track[EOF_TRACK_PRO_GUITAR_44]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
 		eof_note_type = 0;	//And start in the first difficulty tab
 	}
 
@@ -3863,6 +3867,10 @@ int eof_new_chart(char * filename)
 	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_BASS_22);
 	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_22);
 	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_B);
+	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_BASS_33);
+	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_33);
+	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_BASS_44);
+	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_44);
 
 
 	//Cleanup
@@ -5110,8 +5118,11 @@ int eof_save_helper(char *destfilename, char silent)
 				return 1;	//Return cancellation
 			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_22, &user_warned) == 2)
 				return 1;	//Return cancellation
-			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_B, &user_warned) == 2)
-				return 1;	//Return cancellation
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_B, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_33, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_33, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_44, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_44, &user_warned) == 2) return 1;
 		}
 		if(eof_write_rs2_files)
 		{	//If the user wants to save Rocksmith 2 files
@@ -5123,8 +5134,11 @@ int eof_save_helper(char *destfilename, char silent)
 				return 1;	//Return cancellation
 			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_22, &user_warned) == 2)
 				return 1;	//Return cancellation
-			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_B, &user_warned) == 2)
-				return 1;	//Return cancellation
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_B, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_33, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_33, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_44, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_44, &user_warned) == 2) return 1;
 		}
 		if(eof_get_track_diff_size(eof_song, EOF_TRACK_VOCALS, 0))
 		{	//If there are lyrics in the main vocal set, export them in Rocksmith format as well
@@ -6884,7 +6898,9 @@ int eof_command_line_rs_import(char *fn)
 	else if(strcasestr_spec(fn, "_bass"))
 	{	//If the name of the specified XML file implies bass guitar
 		eof_import_to_track_dialog[3].flags = 0;			//Deselect PART REAL_GUITAR as the default destination track for the import
-		if(strstr(fn, "_22"))
+		if(strstr(fn, "_44")) eof_import_to_track_dialog[9].flags = D_SELECTED;
+		else if(strstr(fn, "_33")) eof_import_to_track_dialog[7].flags = D_SELECTED;
+		else if(strstr(fn, "_22"))
 		{	//If the name of the file implies it was originally a 22 fret track
 			eof_import_to_track_dialog[4].flags = D_SELECTED;	//Select PART REAL_BASS_22 instead
 		}
@@ -6893,6 +6909,8 @@ int eof_command_line_rs_import(char *fn)
 			eof_import_to_track_dialog[2].flags = D_SELECTED;	//Select PART REAL_BASS instead
 		}
 	}
+	else if(strstr(fn, "_44")) { eof_import_to_track_dialog[3].flags = 0; eof_import_to_track_dialog[10].flags = D_SELECTED; }
+	else if(strstr(fn, "_33")) { eof_import_to_track_dialog[3].flags = 0; eof_import_to_track_dialog[8].flags = D_SELECTED; }
 	else if(strstr(fn, "_22"))
 	{	//If the name of the file implies it was originally a 22 fret track
 		eof_import_to_track_dialog[3].flags = 0;			//Deselect PART REAL_GUITAR as the default destination track for the import
