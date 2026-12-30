@@ -3659,12 +3659,30 @@ int eof_select_playback_audio_btn(DIALOG *d) {
 		}
 	}
 
-	memset(adlg, 0, sizeof(adlg));
-	adlg[0] = (DIALOG){ eof_window_proc, 0, 0, 460, 260, 0, 0, 0, 0, 0, 0, "Select Playback OGG Track (Stems / Full Mix)", NULL, NULL };
-	adlg[1] = (DIALOG){ d_agup_list_proc, 14, 36, 432, 174, 0, 0, 0, D_EXIT, cur_sel, 0, (void *)eof_playback_aud_list_getter, NULL, NULL };
-	adlg[2] = (DIALOG){ d_agup_button_proc, 120, 220, 100, 26, 0, 0, '\r', D_EXIT, 0, 0, "Select", NULL, NULL };
-	adlg[3] = (DIALOG){ d_agup_button_proc, 240, 220, 100, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
-	adlg[4] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	{
+		int max_tw = text_length(font, "Select Playback OGG Track (Stems / Full Mix)") + 40;
+		int k, row_h = text_height(font) + 4;
+		for(k = 0; k < eof_playback_aud_count; k++) {
+			int tw = text_length(font, eof_playback_aud_labels[k]);
+			if(tw > max_tw) max_tw = tw;
+		}
+		int win_w = max_tw + 52;
+		if(win_w < 460) win_w = 460;
+		if(eof_screen_width > 60 && win_w > eof_screen_width - 40) win_w = eof_screen_width - 40;
+		int vis_rows = eof_playback_aud_count < 4 ? 4 : (eof_playback_aud_count > 16 ? 16 : eof_playback_aud_count);
+		int list_h = vis_rows * row_h + 8;
+		int win_h = list_h + 86;
+		if(eof_screen_height > 60 && win_h > eof_screen_height - 40) {
+			win_h = eof_screen_height - 40;
+			list_h = win_h - 86;
+		}
+		memset(adlg, 0, sizeof(adlg));
+		adlg[0] = (DIALOG){ eof_window_proc, 0, 0, win_w, win_h, 0, 0, 0, 0, 0, 0, "Select Playback OGG Track (Stems / Full Mix)", NULL, NULL };
+		adlg[1] = (DIALOG){ d_agup_list_proc, 14, 36, win_w - 28, list_h, 0, 0, 0, D_EXIT, cur_sel, 0, (void *)eof_playback_aud_list_getter, NULL, NULL };
+		adlg[2] = (DIALOG){ d_agup_button_proc, win_w / 2 - 110, win_h - 40, 100, 26, 0, 0, '\r', D_EXIT, 0, 0, "Select", NULL, NULL };
+		adlg[3] = (DIALOG){ d_agup_button_proc, win_w / 2 + 10, win_h - 40, 100, 26, 0, 0, 27, D_EXIT, 0, 0, "Cancel", NULL, NULL };
+		adlg[4] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	}
 
 	centre_dialog(adlg);
 	ret = eof_popup_dialog(adlg, 1);
