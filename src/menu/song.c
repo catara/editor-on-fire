@@ -1127,51 +1127,68 @@ static int eof_cdlc_get_multitracks_info(char *rel_path, size_t rel_sz, char *fi
 	return 0;
 }
 
-static int eof_chk_multitracks_exist(char *found_detail, size_t sz) {
-	const char *subdirs[2] = {"guitar", ""};
-	char base_dir[1024] = {0}, dir_path[1100], probe[1400];
+static void eof_count_dir_wav_ogg(const char *dir_path, int *out_wav, int *out_ogg) {
 	DIR *dirp; struct dirent *ent; struct stat st_buf;
-	int d, wav_cnt = 0, ogg_cnt = 0;
-	found_detail[0] = 0;
-	if(eof_song_path[0]) {
-		snprintf(base_dir, sizeof(base_dir), "%s", eof_song_path);
-	} else if(eof_filename[0]) {
-		const char *slash = strrchr(eof_filename, '/');
-		if(slash) {
-			size_t n = (size_t)(slash - eof_filename);
-			if(n >= sizeof(base_dir)) n = sizeof(base_dir) - 1;
-			memcpy(base_dir, eof_filename, n);
-			base_dir[n] = 0;
-		}
-	}
-	if(!base_dir[0]) {
-		snprintf(found_detail, sz, "0 WAVs, 0 OGGs - need >=2 in guitar/");
-		return 0;
-	}
-	size_t blen = strlen(base_dir);
-	while(blen > 1 && base_dir[blen - 1] == '/') base_dir[--blen] = 0;
-	for(d = 0; d < 2; d++) {
-		if(subdirs[d][0]) snprintf(dir_path, sizeof(dir_path), "%s/%s", base_dir, subdirs[d]);
-		else snprintf(dir_path, sizeof(dir_path), "%s", base_dir);
-		dirp = opendir(dir_path);
-		if(!dirp) continue;
-		wav_cnt = 0; ogg_cnt = 0;
+	char probe[1400];
+	int w = 0, o = 0;
+	dirp = opendir(dir_path);
+	if(dirp) {
 		while((ent = readdir(dirp)) != NULL) {
 			size_t nlen = strlen(ent->d_name);
 			if(ent->d_name[0] == '.' || nlen < 5) continue;
 			snprintf(probe, sizeof(probe), "%s/%s", dir_path, ent->d_name);
 			if(stat(probe, &st_buf) != 0 || !S_ISREG(st_buf.st_mode) || st_buf.st_size == 0) continue;
-			if(strcasecmp(ent->d_name + nlen - 4, ".wav") == 0) wav_cnt++;
-			else if(strcasecmp(ent->d_name + nlen - 4, ".ogg") == 0) ogg_cnt++;
+			if(strcasecmp(ent->d_name + nlen - 4, ".wav") == 0) w++;
+			else if(strcasecmp(ent->d_name + nlen - 4, ".ogg") == 0) o++;
 		}
 		closedir(dirp);
-		if(wav_cnt >= 2 || ogg_cnt >= 2) {
-			snprintf(found_detail, sz, "%d WAVs, %d OGGs in %s/", wav_cnt, ogg_cnt, subdirs[d][0] ? subdirs[d] : ".");
-			return 1;
-		} else if(wav_cnt == 1 || ogg_cnt == 1) {
-			snprintf(found_detail, sz, "%d WAV, %d OGG in %s/ - need >=2", wav_cnt, ogg_cnt, subdirs[d][0] ? subdirs[d] : ".");
-			return 0;
+	}
+	if(out_wav) *out_wav = w;
+	if(out_ogg) *out_ogg = o;
+}
+
+static int eof_chk_multitracks_exist(char *found_detail, size_t sz) {
+	char base_dir[1024] = {0}, gdir[1200], sub[1200];
+	DIR *dirp; struct dirent *ent; struct stat st_buf;
+	int wav_cnt = 0, ogg_cnt = 0;
+	found_detail[0] = 0;
+	eof_resolve_song_dir(base_dir, sizeof(base_dir));
+	if(!base_dir[0]) {
+		snprintf(found_detail, sz, "0 WAVs, 0 OGGs - need >=2 in guitar/");
+		return 0;
+	}
+	/* 1. Prefer guitar/ subfolder */
+	snprintf(gdir, sizeof(gdir), "%s/guitar", base_dir);
+	eof_count_dir_wav_ogg(gdir, &wav_cnt, &ogg_cnt);
+	if(wav_cnt >= 2 || ogg_cnt >= 2) {
+		snprintf(found_detail, sz, "%d WAVs, %d OGGs in guitar/", wav_cnt, ogg_cnt);
+		return 1;
+	}
+	/* 2. Check immediate subdirectories other than guitar/ */
+	dirp = opendir(base_dir);
+	if(dirp) {
+		while((ent = readdir(dirp)) != NULL) {
+			if(ent->d_name[0] == '.' || strcasecmp(ent->d_name, "guitar") == 0) continue;
+			snprintf(sub, sizeof(sub), "%s/%s", base_dir, ent->d_name);
+			if(stat(sub, &st_buf) != 0 || !S_ISDIR(st_buf.st_mode)) continue;
+			int sw = 0, so = 0;
+			eof_count_dir_wav_ogg(sub, &sw, &so);
+			if(sw >= 2 || so >= 2) {
+				closedir(dirp);
+				snprintf(found_detail, sz, "%d WAVs, %d OGGs in %.24s/", sw, so, ent->d_name);
+				return 1;
+			}
 		}
+		closedir(dirp);
+	}
+	/* 3. Fallback to root song folder */
+	eof_count_dir_wav_ogg(base_dir, &wav_cnt, &ogg_cnt);
+	if(wav_cnt >= 2 || ogg_cnt >= 2) {
+		snprintf(found_detail, sz, "%d WAVs, %d OGGs in ./", wav_cnt, ogg_cnt);
+		return 1;
+	} else if(wav_cnt == 1 || ogg_cnt == 1) {
+		snprintf(found_detail, sz, "%d WAV, %d OGG in ./ - need >=2", wav_cnt, ogg_cnt);
+		return 0;
 	}
 	snprintf(found_detail, sz, "0 WAVs, 0 OGGs - need >=2 in guitar/");
 	return 0;
@@ -3189,89 +3206,129 @@ static void eof_show_unified_export_and_gp5_summary(int launch_dlcbuilder, int i
 static char eof_wav2ogg_prompted_dir[1024] = "";
 static char eof_chk_wav2ogg_btn_lbl[24] = "WAV->OGG";
 
-static int eof_count_guitar_oggs(const char *sdir) {
-	char gdir[1200] = {0}, ogg_full[1400];
+static int eof_find_alt_wav_subdir(const char *sdir, char *out_sub, size_t sub_sz, char *out_name, size_t name_sz) {
 	DIR *dp; struct dirent *ep; struct stat st;
-	int cnt = 0;
+	char cand[1200];
+	if(out_sub && sub_sz > 0) out_sub[0] = 0;
+	if(out_name && name_sz > 0) out_name[0] = 0;
 	if(!sdir || !sdir[0]) return 0;
-	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
-	dp = opendir(gdir);
+	dp = opendir(sdir);
 	if(!dp) return 0;
 	while((ep = readdir(dp)) != NULL) {
-		size_t nl = strlen(ep->d_name);
-		if(ep->d_name[0] == '.' || nl < 5) continue;
-		if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
-		snprintf(ogg_full, sizeof(ogg_full), "%s/%s", gdir, ep->d_name);
-		if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) cnt++;
+		if(ep->d_name[0] == '.' || strcasecmp(ep->d_name, "guitar") == 0) continue;
+		snprintf(cand, sizeof(cand), "%s/%s", sdir, ep->d_name);
+		if(stat(cand, &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+		int w = 0, o = 0;
+		eof_count_dir_wav_ogg(cand, &w, &o);
+		if(w > 0) {
+			if(out_sub) snprintf(out_sub, sub_sz, "%s", cand);
+			if(out_name) snprintf(out_name, name_sz, "%s", ep->d_name);
+			closedir(dp);
+			return w;
+		}
 	}
 	closedir(dp);
-	return cnt;
+	return 0;
 }
 
-static int eof_count_unconverted_guitar_wavs(const char *sdir) {
-	char gdir[1200] = {0}, wav_full[1400], ogg_full[1400];
+static int eof_count_unconverted_wavs_in_dir(const char *target_dir) {
+	char wav_full[1400], ogg_full[1400];
 	DIR *dp; struct dirent *ep; struct stat st;
 	int missing = 0;
-	if(!sdir || !sdir[0]) return 0;
-	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
-	dp = opendir(gdir);
+	if(!target_dir || !target_dir[0]) return 0;
+	dp = opendir(target_dir);
 	if(!dp) return 0;
 	while((ep = readdir(dp)) != NULL) {
 		size_t nl = strlen(ep->d_name);
 		if(ep->d_name[0] == '.' || nl < 5) continue;
 		if(strcasecmp(ep->d_name + nl - 4, ".wav") != 0) continue;
-		snprintf(wav_full, sizeof(wav_full), "%s/%s", gdir, ep->d_name);
+		snprintf(wav_full, sizeof(wav_full), "%s/%s", target_dir, ep->d_name);
 		if(stat(wav_full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) continue;
-		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", gdir, (int)(nl - 4), ep->d_name);
+		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", target_dir, (int)(nl - 4), ep->d_name);
 		if(stat(ogg_full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) missing++;
 	}
 	closedir(dp);
 	return missing;
 }
 
+static int eof_pick_wav_folder(const char *default_dir, char *out_dir, size_t sz) {
+	char cmd[1800];
+	if(!out_dir || sz == 0) return 0;
+	out_dir[0] = 0;
+	if(default_dir && default_dir[0]) {
+		snprintf(cmd, sizeof(cmd), "osascript -e 'POSIX path of (choose folder with prompt \"Select Folder Containing Stem WAV Files\" default location POSIX file \"%s\")' 2>/dev/null", default_dir);
+	} else {
+		snprintf(cmd, sizeof(cmd), "osascript -e 'POSIX path of (choose folder with prompt \"Select Folder Containing Stem WAV Files\")' 2>/dev/null");
+	}
+	FILE *fp = popen(cmd, "r");
+	if(fp) {
+		size_t n = fread(out_dir, 1, sz - 1, fp);
+		out_dir[n] = 0;
+		while(n > 0 && (out_dir[n - 1] == '\n' || out_dir[n - 1] == '\r' || out_dir[n - 1] == '/')) out_dir[--n] = 0;
+		pclose(fp);
+	}
+	return out_dir[0] ? 1 : 0;
+}
+
 static void eof_update_wav2ogg_btn_label(void) {
 	snprintf(eof_chk_wav2ogg_btn_lbl, sizeof(eof_chk_wav2ogg_btn_lbl), "WAV->OGG");
 }
 
-static void eof_show_wav2ogg_summary_dialog(int wav_cnt, const char *wav_list, int ogg_cnt, int newly_converted, const char *ogg_list) {
-	char summary[2600];
+static void eof_show_wav2ogg_summary_dialog(const char *dir_lbl, int wav_cnt, const char *wav_list, int ogg_cnt, int newly_converted, const char *ogg_list, const char *err_list) {
+	char summary[3400];
 	DIALOG sdlg[4];
-	snprintf(summary, sizeof(summary),
-		"WAV -> OGG Conversion Complete!\n\n"
-		"WAVs found in guitar/ (%d):\n%s\n"
-		"Valid OGGs (> 0 bytes) in guitar/ (%d, +%d newly converted):\n%s",
-		wav_cnt, (wav_list && wav_list[0]) ? wav_list : "  (none)\n",
-		ogg_cnt, newly_converted, (ogg_list && ogg_list[0]) ? ogg_list : "  (none)\n");
+	const char *dl = (dir_lbl && dir_lbl[0]) ? dir_lbl : "guitar/";
+	if(err_list && err_list[0]) {
+		snprintf(summary, sizeof(summary),
+			"WAV -> OGG Conversion Finished with Errors!\n\n"
+			"WAVs found in %s (%d):\n%s\n"
+			"Valid OGGs (> 0 bytes) in %s (%d, +%d newly converted):\n%s\n"
+			"Errors:\n%s",
+			dl, wav_cnt, (wav_list && wav_list[0]) ? wav_list : "  (none)\n",
+			dl, ogg_cnt, newly_converted, (ogg_list && ogg_list[0]) ? ogg_list : "  (none)\n",
+			err_list);
+	} else {
+		snprintf(summary, sizeof(summary),
+			"WAV -> OGG Conversion Complete!\n\n"
+			"WAVs found in %s (%d):\n%s\n"
+			"Valid OGGs (> 0 bytes) in %s (%d, +%d newly converted):\n%s",
+			dl, wav_cnt, (wav_list && wav_list[0]) ? wav_list : "  (none)\n",
+			dl, ogg_cnt, newly_converted, (ogg_list && ogg_list[0]) ? ogg_list : "  (none)\n");
+	}
 	memset(sdlg, 0, sizeof(sdlg));
-	sdlg[0] = (DIALOG){ eof_window_proc, 0, 0, 560, 340, 2, 23, 0, 0, 0, 0, "WAV -> OGG Conversion Summary", NULL, NULL };
-	sdlg[1] = (DIALOG){ d_agup_textbox_proc, 14, 34, 532, 260, 2, 23, 0, 0, 0, 0, summary, NULL, NULL };
-	sdlg[2] = (DIALOG){ d_agup_button_proc, 230, 304, 100, 26, 2, 23, '\r', D_EXIT, 0, 0, "&OK", NULL, NULL };
+	sdlg[0] = (DIALOG){ eof_window_proc, 0, 0, 580, 360, 2, 23, 0, 0, 0, 0, "WAV -> OGG Conversion Summary", NULL, NULL };
+	sdlg[1] = (DIALOG){ d_agup_textbox_proc, 14, 34, 552, 280, 2, 23, 0, 0, 0, 0, summary, NULL, NULL };
+	sdlg[2] = (DIALOG){ d_agup_button_proc, 240, 324, 100, 26, 2, 23, '\r', D_EXIT, 0, 0, "&OK", NULL, NULL };
 	sdlg[3] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
 	eof_color_dialog(sdlg, gui_fg_color, gui_bg_color);
 	centre_dialog(sdlg);
 	(void)eof_popup_dialog(sdlg, 2);
 }
 
-static int eof_convert_guitar_wavs_to_ogg(const char *sdir, int interactive_button) {
-	char gdir[1200] = {0}, wav_full[1400], ogg_full[1400], cmd[3200];
-	char wav_list[1024] = {0}, ogg_list[1024] = {0};
+static int eof_convert_wavs_in_folder(const char *target_dir, int interactive_button) {
+	char wav_full[1400], ogg_full[1400], cmd[3400], dir_lbl[256] = {0};
+	char wav_list[1024] = {0}, ogg_list[1024] = {0}, err_list[1024] = {0};
 	DIR *dp; struct dirent *ep; struct stat st;
 	int missing_ogg, converted = 0, wav_cnt = 0, ogg_cnt = 0;
 
-	if(!sdir || !sdir[0]) return 0;
-	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
-	missing_ogg = eof_count_unconverted_guitar_wavs(sdir);
+	if(!target_dir || !target_dir[0]) {
+		if(interactive_button) allegro_message("Error: No folder specified.");
+		return 0;
+	}
+	const char *base = strrchr(target_dir, '/');
+	snprintf(dir_lbl, sizeof(dir_lbl), "%s/", base ? base + 1 : target_dir);
+	missing_ogg = eof_count_unconverted_wavs_in_dir(target_dir);
 
-	dp = opendir(gdir);
+	dp = opendir(target_dir);
 	if(!dp) {
-		if(interactive_button) allegro_message("No guitar/ folder found in project directory.");
+		if(interactive_button) allegro_message("Error: Cannot open folder:\n%s\n(%s)", target_dir, strerror(errno));
 		return 0;
 	}
 	while((ep = readdir(dp)) != NULL) {
 		size_t nl = strlen(ep->d_name);
 		if(ep->d_name[0] == '.' || nl < 5) continue;
 		if(strcasecmp(ep->d_name + nl - 4, ".wav") != 0) continue;
-		snprintf(wav_full, sizeof(wav_full), "%s/%s", gdir, ep->d_name);
+		snprintf(wav_full, sizeof(wav_full), "%s/%s", target_dir, ep->d_name);
 		if(stat(wav_full, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size == 0) continue;
 		wav_cnt++;
 		if(strlen(wav_list) + nl + 24 < sizeof(wav_list)) {
@@ -3279,21 +3336,38 @@ static int eof_convert_guitar_wavs_to_ogg(const char *sdir, int interactive_butt
 			snprintf(line, sizeof(line), "  - %s (%.1f MB)\n", ep->d_name, (double)st.st_size / (1024.0 * 1024.0));
 			strcat(wav_list, line);
 		}
-		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", gdir, (int)(nl - 4), ep->d_name);
+		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", target_dir, (int)(nl - 4), ep->d_name);
 		if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) continue;
-		snprintf(cmd, sizeof(cmd), "oggenc -q 6 -o \"%s\" \"%s\" >/dev/null 2>&1", ogg_full, wav_full);
-		if(system(cmd) == 0) converted++;
+
+		snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" oggenc -q 6 -o \"%s\" \"%s\" 2>&1", ogg_full, wav_full);
+		FILE *pp = popen(cmd, "r");
+		char out_buf[256] = {0};
+		if(pp) {
+			size_t rn = fread(out_buf, 1, sizeof(out_buf) - 1, pp);
+			out_buf[rn] = 0;
+			int rc = pclose(pp);
+			if(rc == 0 && stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
+				converted++;
+			} else if(strlen(err_list) + nl + 180 < sizeof(err_list)) {
+				char eline[320];
+				snprintf(eline, sizeof(eline), "  - %s failed (rc=%d): %s\n", ep->d_name, rc, out_buf[0] ? out_buf : "oggenc produced 0-byte output");
+				strcat(err_list, eline);
+			}
+		} else if(strlen(err_list) + nl + 80 < sizeof(err_list)) {
+			char eline[180];
+			snprintf(eline, sizeof(eline), "  - %s: popen(oggenc) failed (%s)\n", ep->d_name, strerror(errno));
+			strcat(err_list, eline);
+		}
 	}
 	closedir(dp);
 
-	/* Re-scan guitar/ for all non-empty (> 0 bytes) .ogg files */
-	dp = opendir(gdir);
+	dp = opendir(target_dir);
 	if(dp) {
 		while((ep = readdir(dp)) != NULL) {
 			size_t nl = strlen(ep->d_name);
 			if(ep->d_name[0] == '.' || nl < 5) continue;
 			if(strcasecmp(ep->d_name + nl - 4, ".ogg") != 0) continue;
-			snprintf(ogg_full, sizeof(ogg_full), "%s/%s", gdir, ep->d_name);
+			snprintf(ogg_full, sizeof(ogg_full), "%s/%s", target_dir, ep->d_name);
 			if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) {
 				ogg_cnt++;
 				if(strlen(ogg_list) + nl + 24 < sizeof(ogg_list)) {
@@ -3307,32 +3381,48 @@ static int eof_convert_guitar_wavs_to_ogg(const char *sdir, int interactive_butt
 	}
 
 	eof_update_wav2ogg_btn_label();
-	if(missing_ogg > 0 || interactive_button) {
-		if(wav_cnt == 0 && ogg_cnt == 0) {
-			allegro_message("No stem WAV or OGG files found in guitar/ folder.");
+	if(missing_ogg > 0 || interactive_button || err_list[0]) {
+		if(wav_cnt == 0 && ogg_cnt == 0 && !err_list[0]) {
+			allegro_message("No stem WAV or OGG files found in:\n%s", target_dir);
 		} else {
-			eof_show_wav2ogg_summary_dialog(wav_cnt, wav_list, ogg_cnt, converted, ogg_list);
+			eof_show_wav2ogg_summary_dialog(dir_lbl, wav_cnt, wav_list, ogg_cnt, converted, ogg_list, err_list);
 		}
 	}
 	return converted;
 }
 
 static void eof_chk_maybe_prompt_wav_to_ogg(void) {
-	char sdir[1024] = {0};
+	char sdir[1024] = {0}, gdir[1200] = {0}, alt_dir[1200] = {0}, alt_name[256] = {0}, chosen[1200] = {0};
+	char prompt_msg[320];
 	eof_resolve_song_dir(sdir, sizeof(sdir));
 	eof_update_wav2ogg_btn_label();
 	if(!sdir[0]) return;
 	if(strcmp(eof_wav2ogg_prompted_dir, sdir) == 0) return;
-	if(eof_count_unconverted_guitar_wavs(sdir) <= 0) return;
 
-	snprintf(eof_wav2ogg_prompted_dir, sizeof(eof_wav2ogg_prompted_dir), "%s", sdir);
-	if(alert("Stem WAV file(s) found in guitar/ without .ogg versions.", "Convert stem WAV(s) in guitar/ to .ogg for EoF playback?", NULL, "&Yes", "&No", 'y', 'n') == 1) {
-		(void)eof_convert_guitar_wavs_to_ogg(sdir, 0);
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	if(eof_count_unconverted_wavs_in_dir(gdir) > 0) {
+		snprintf(eof_wav2ogg_prompted_dir, sizeof(eof_wav2ogg_prompted_dir), "%s", sdir);
+		if(alert("Stem WAV file(s) found in guitar/ without .ogg versions.", "Convert stem WAV(s) in guitar/ to .ogg for EoF playback?", NULL, "&Yes", "&No", 'y', 'n') == 1) {
+			(void)eof_convert_wavs_in_folder(gdir, 0);
+		}
+		return;
+	}
+
+	if(eof_find_alt_wav_subdir(sdir, alt_dir, sizeof(alt_dir), alt_name, sizeof(alt_name)) > 0 &&
+	   eof_count_unconverted_wavs_in_dir(alt_dir) > 0) {
+		snprintf(eof_wav2ogg_prompted_dir, sizeof(eof_wav2ogg_prompted_dir), "%s", sdir);
+		snprintf(prompt_msg, sizeof(prompt_msg), "No WAVs in guitar/, but stem WAVs found in %.48s/.", alt_name);
+		if(alert(prompt_msg, "Select folder and convert stem WAV(s) to .ogg?", NULL, "&Yes", "&No", 'y', 'n') == 1) {
+			if(eof_pick_wav_folder(alt_dir, chosen, sizeof(chosen))) {
+				(void)eof_convert_wavs_in_folder(chosen, 1);
+			}
+		}
 	}
 }
 
 static int eof_chk_convert_wavs_btn(DIALOG *d) {
-	char sdir[1024] = {0};
+	char sdir[1024] = {0}, gdir[1200] = {0}, alt_dir[1200] = {0}, chosen[1200] = {0};
+	int g_wavs = 0, g_oggs = 0;
 	(void)d;
 	eof_resolve_song_dir(sdir, sizeof(sdir));
 	if(!sdir[0]) {
@@ -3340,9 +3430,32 @@ static int eof_chk_convert_wavs_btn(DIALOG *d) {
 		return D_O_K;
 	}
 	snprintf(eof_wav2ogg_prompted_dir, sizeof(eof_wav2ogg_prompted_dir), "%s", sdir);
-	(void)eof_convert_guitar_wavs_to_ogg(sdir, 1);
-	eof_chk_evaluate_all();
-	return D_REDRAW;
+	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
+	eof_count_dir_wav_ogg(gdir, &g_wavs, &g_oggs);
+
+	/* 1. Default to guitar/ if it has WAV files */
+	if(g_wavs > 0) {
+		(void)eof_convert_wavs_in_folder(gdir, 1);
+		eof_chk_evaluate_all();
+		return D_REDRAW;
+	}
+
+	/* 2. Otherwise open folder selector (defaulting to another subfolder with WAVs if found, else song root) */
+	if(eof_find_alt_wav_subdir(sdir, alt_dir, sizeof(alt_dir), NULL, 0) > 0) {
+		if(eof_pick_wav_folder(alt_dir, chosen, sizeof(chosen))) {
+			(void)eof_convert_wavs_in_folder(chosen, 1);
+			eof_chk_evaluate_all();
+			return D_REDRAW;
+		}
+		return D_O_K;
+	}
+
+	if(eof_pick_wav_folder(sdir, chosen, sizeof(chosen))) {
+		(void)eof_convert_wavs_in_folder(chosen, 1);
+		eof_chk_evaluate_all();
+		return D_REDRAW;
+	}
+	return D_O_K;
 }
 
 int eof_menu_rocksmith_export_checklist(void) {

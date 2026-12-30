@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.2.204.20261229-1836` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.2.205.20261230-0153` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-12-17 15:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -425,3 +425,4 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.2.202.20261229-1829` | 2026-12-29 18:29 | macOS Cocoa arm64 | Keep WAV->OGG button label, show both WAV & OGG counts in 10/10 label, prompt once on Open/Refresh, and show modal summary dialog; Filter Audio selector to OGGs, add one-time Checklist WAV->OGG prompt with live OGG count |
 | `v0.2.203.20261229-1834` | 2026-12-29 18:34 | macOS Cocoa arm64 | Add Has_MultiTrack, MultitrackPath(s) with guitar\*.ogg list, Is_Amateur, Has_Piano-Synth-Wind-Strings, and Has_TenorTrack to CDLC Meta; Keep WAV->OGG button label, show both WAV & OGG counts in 10/10 label, prompt once  |
 | `v0.2.204.20261229-1836` | 2026-12-29 18:36 | macOS Cocoa arm64 | Add Has_MultiTrack, MultitrackPath(s) with guitar\*.ogg list, Is_Amateur, Has_Piano-Synth-Wind-Strings, and Has_TenorTrack to CDLC Meta; Keep WAV->OGG button label, show both WAV & OGG counts in 10/10 label, prompt once  |
+| `v0.2.205.20261230-0153` | 2026-12-30 01:53 | macOS Cocoa arm64 | Replace MultitrackPath(s) Paste button with folder picker that auto-detects all .ogg stems; Add Has_MultiTrack, MultitrackPath(s) with guitar\*.ogg list, Is_Amateur, Has_Piano-Synth-Wind-Strings, and Has_TenorTrack to CD |
