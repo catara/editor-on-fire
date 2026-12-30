@@ -3359,7 +3359,7 @@ static int eof_convert_wavs_in_folder(const char *target_dir, int interactive_bu
 		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", target_dir, (int)(nl - 4), ep->d_name);
 		if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) continue;
 
-		snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" ffmpeg -y -v error -i \"%s\" -c:a libvorbis -q:a 6 \"%s\" 2>&1", wav_full, ogg_full);
+		snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" ffmpeg -v error -i \"%s\" -f wav -acodec pcm_s16le - 2>&1 | oggenc -Q -q 6 -o \"%s\" - 2>&1", wav_full, ogg_full);
 		FILE *pp = popen(cmd, "r");
 		char out_buf[256] = {0};
 		if(pp) {
