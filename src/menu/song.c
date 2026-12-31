@@ -5800,6 +5800,10 @@ unsigned long eof_evaluate_leading_silence_dialog(void)
 		{
 			silence_length -= eof_song->beat[0]->pos;
 		}
+		else
+		{
+			silence_length = 0;
+		}
 	}
 	else if(eof_leading_silence_dialog[6].flags & D_SELECTED)
 	{	//Pad beats
@@ -5807,6 +5811,10 @@ unsigned long eof_evaluate_leading_silence_dialog(void)
 		if(silence_length > eof_song->beat[0]->pos)
 		{
 			silence_length -= eof_song->beat[0]->pos;
+		}
+		else
+		{
+			silence_length = 0;
 		}
 	}
 
@@ -5842,6 +5850,18 @@ static long get_ogg_length(const char * fn)
 	free(oggbuffer);
 
 	return length;
+}
+
+static void eof_mac_alert(const char *msg) {
+	char cmd[2048], esc[1024];
+	size_t i = 0, j = 0;
+	while(msg[i] && j < sizeof(esc) - 3) {
+		if(msg[i] == 34 || msg[i] == 92) esc[j++] = 92;
+		esc[j++] = msg[i++];
+	}
+	esc[j] = 0;
+	snprintf(cmd, sizeof(cmd), "osascript -e 'display dialog \"%s\" buttons {\"OK\"} default button \"OK\" with title \"EOF Leading Silence\"' >/dev/null 2>&1", esc);
+	(void)system(cmd);
 }
 
 int eof_menu_song_add_silence(void)
@@ -5916,6 +5936,11 @@ int eof_menu_song_add_silence(void)
 		silence_length = eof_evaluate_leading_silence_dialog();
 		if((silence_length == 0) || (silence_length == ULONG_MAX))
 		{	//If the user entered zero or there was an error, cancel the addition of leading silence
+			if((eof_leading_silence_dialog[5].flags & D_SELECTED) || (eof_leading_silence_dialog[6].flags & D_SELECTED))
+			{
+				{ char mbuf[512]; snprintf(mbuf, sizeof(mbuf), "No leading silence added: chart already starts at %lums (requested pad target is <= current start).", eof_song->beat[0]->pos); eof_mac_alert(mbuf); }
+				return 1;
+			}
 			if(eof_file_compare(fn, eof_loaded_ogg_name) == 0)
 			{	//If the backup audio is already loaded (the loaded file is an exact copy of the backup)
 				return 1;	//Return without making any changes
@@ -5940,6 +5965,12 @@ int eof_menu_song_add_silence(void)
 		}
 		else
 		{	//Add silence
+			{
+				const char *old_path = getenv("PATH");
+				char new_path[2048];
+				snprintf(new_path, sizeof(new_path), "/opt/homebrew/bin:/usr/local/bin:/Applications/Rocksmith/EOF-Cocoa.app/Contents/Resources/eof:%s", old_path ? old_path : "/usr/bin:/bin");
+				setenv("PATH", new_path, 1);
+			}
 			if((eof_leading_silence_dialog[11].flags == D_SELECTED) && eof_supports_oggcat)
 			{	//User opted to use oggCat
 				creationmethod = 11;		//Remember this as the default next time
@@ -5963,13 +5994,17 @@ int eof_menu_song_add_silence(void)
 			{	//If silence could not be inserted
 				(void) snprintf(eof_log_string, sizeof(eof_log_string) - 1, "\tError code %d when adding leading silence", retval);
 				eof_log(eof_log_string, 1);
-				allegro_message("Could not add leading silence (error %d)", retval);
+				{ char mbuf[512]; snprintf(mbuf, sizeof(mbuf), "Leading Silence failed (error %d).\nVerify oggenc / lame / oggCat are installed or bundled.", retval); eof_mac_alert(mbuf); }
+				eof_show_mouse(NULL);
+				eof_cursor_visible = 1;
+				eof_pen_visible = 1;
+				return 1;
 			}
 			after_silence_length = get_ogg_length(eof_loaded_ogg_name);
 			eof_song->tags->ogg[0].modified = 1;
 		}//Add silence
 
-		if(eof_music_length < old_eof_music_length)
+		if((eof_music_length < old_eof_music_length) || (after_silence_length > 0 && after_silence_length <= current_length))
 		{	//If the operation malfunctioned (usually due to an incompatibility between OggCat and the chart audio)
 			char *stream_copy_message = "Try re-doing this with the re-encode option.";
 
@@ -6061,6 +6096,7 @@ int eof_menu_song_add_silence(void)
 			(void) eof_detect_difficulties(eof_song, eof_selected_track);	//Update arrays for note set population and highlighting to reflect the active track
 			eof_window_title_dirty = 1;
 			eof_truncate_chart(eof_song);	//Update number of beats and the chart length as appropriate
+			{ char mbuf[512]; snprintf(mbuf, sizeof(mbuf), "Leading silence complete!\nAdded: %ld ms (audio: %ldms -> %ldms)\nFirst beat now at: %lu ms", adjust, current_length, after_silence_length, eof_song->beat[0]->pos); eof_mac_alert(mbuf); }
 		}
 	}//User clicked OK
 	eof_show_mouse(NULL);

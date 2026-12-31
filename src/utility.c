@@ -108,9 +108,17 @@ int eof_system(const char * command)
 		(void) uconvert(command, U_UTF8, (char *)(&wcommand[0]), U_UNICODE, 2048);
 		return _wsystem(wcommand);
 	#else
+		char fixed[4096], full[4600];
+		size_t i = 0, j = 0;
 		if(command == NULL)
 			return -1;
-		return system(command);
+		while(command[i] && j + 2 < sizeof(fixed)) {
+			if(command[i] == 96) fixed[j++] = 92;
+			fixed[j++] = command[i++];
+		}
+		fixed[j] = 0;
+		snprintf(full, sizeof(full), "PATH=\"/opt/homebrew/bin:/usr/local/bin:/Applications/Rocksmith/EOF-Cocoa.app/Contents/Resources/eof:$PATH\" %s", fixed);
+		return system(full);
 	#endif
 }
 

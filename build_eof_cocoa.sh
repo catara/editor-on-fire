@@ -102,7 +102,7 @@ xattr -cr "$APP_OUT"
 xattr -cr "$APP_OUT"
 xattr -cr "$APP_OUT"
 dylibbundler -od -b -s /usr/local/lib -s /opt/homebrew/lib -x "$APP_OUT/Contents/MacOS/eof" -d "$APP_OUT/Contents/libs/" -p @executable_path/../libs/
-cp /opt/homebrew/bin/lame /opt/homebrew/bin/oggenc "$APP_OUT/Contents/Resources/eof/" 2>/dev/null || true
+for tool in lame oggenc oggCat; do [ -f "/opt/homebrew/bin/$tool" ] && cp "/opt/homebrew/bin/$tool" "$APP_OUT/Contents/MacOS/" && cp "/opt/homebrew/bin/$tool" "$APP_OUT/Contents/Resources/eof/" && dylibbundler -of -b -s /usr/local/lib -s /opt/homebrew/lib -x "$APP_OUT/Contents/MacOS/$tool" -d "$APP_OUT/Contents/libs/" -p @executable_path/../libs/ 2>/dev/null || true; done
 cp ~/editor-on-fire/bin/rocksmith.panel.txt "$APP_OUT/Contents/Resources/eof/" 2>/dev/null || true
 cp /Applications/Rocksmith/EOF.app/Contents/Resources/eof/rocksmith.panel.txt /Applications/Rocksmith/EOF.app/Contents/Resources/eof/eof.cfg /Applications/Rocksmith/EOF.app/Contents/Resources/eof/oggCat "$APP_OUT/Contents/Resources/eof/" 2>/dev/null || true
 xattr -cr "$APP_OUT"
