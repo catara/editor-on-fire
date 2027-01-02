@@ -13010,7 +13010,7 @@ int eof_check_for_notes_preceding_sections(int function)
 						eof_clear_input();
 						if(function)
 						{	//If the calling function wanted to alert and prompt to cancel save
-							if(alert("At least one note occurs before the first section marker.", "Such notes won't show up when practicing sections in-game.", "Cancel save?", "&Yes", "&No", 'y', 'n') == 1)
+							if(alert("(RB:)  At least one note occurs before the first section marker.", "Such notes won't show up when practicing sections in-game.", "Cancel save?", "&Yes", "&No", 'y', 'n') == 1)
 							{	//If the user opts to cancel the save
 								return 1;	//Return cancellation
 							}
