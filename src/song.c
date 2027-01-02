@@ -52,6 +52,8 @@ EOF_TRACK_ENTRY eof_default_tracks[EOF_TRACKS_MAX + 1] =
 	{EOF_PRO_GUITAR_TRACK_FORMAT, EOF_PRO_GUITAR_TRACK_BEHAVIOR, EOF_TRACK_PRO_GUITAR_33, 0, "PART REAL_GUITAR_33", "", 0xFF, 5, 0},
 	{EOF_PRO_GUITAR_TRACK_FORMAT, EOF_PRO_GUITAR_TRACK_BEHAVIOR, EOF_TRACK_PRO_BASS_44, 0, "PART REAL_BASS_44", "", 0xFF, 5, 0},
 	{EOF_PRO_GUITAR_TRACK_FORMAT, EOF_PRO_GUITAR_TRACK_BEHAVIOR, EOF_TRACK_PRO_GUITAR_44, 0, "PART REAL_GUITAR_44", "", 0xFF, 5, 0},
+	{EOF_PRO_GUITAR_TRACK_FORMAT, EOF_PRO_GUITAR_TRACK_BEHAVIOR, EOF_TRACK_PRO_BASS_55, 0, "PART REAL_BASS_55", "", 0xFF, 5, 0},
+	{EOF_PRO_GUITAR_TRACK_FORMAT, EOF_PRO_GUITAR_TRACK_BEHAVIOR, EOF_TRACK_PRO_GUITAR_55, 0, "PART REAL_GUITAR_55", "", 0xFF, 5, 0},
 
 	//This pro format is not supported yet, but the entry describes the track's details
 	{EOF_PRO_KEYS_TRACK_FORMAT, EOF_PRO_KEYS_TRACK_BEHAVIOR, EOF_TRACK_PRO_KEYS, 0, "PART REAL_KEYS", "", 0xFF, 5, 0}
@@ -437,9 +439,9 @@ EOF_SONG * eof_load_song(const char * fn)
 			}
 		}
 		{
-			unsigned long xt[5] = {EOF_TRACK_PRO_GUITAR_B, EOF_TRACK_PRO_BASS_33, EOF_TRACK_PRO_GUITAR_33, EOF_TRACK_PRO_BASS_44, EOF_TRACK_PRO_GUITAR_44};
+			unsigned long xt[7] = {EOF_TRACK_PRO_GUITAR_B, EOF_TRACK_PRO_BASS_33, EOF_TRACK_PRO_GUITAR_33, EOF_TRACK_PRO_BASS_44, EOF_TRACK_PRO_GUITAR_44, EOF_TRACK_PRO_BASS_55, EOF_TRACK_PRO_GUITAR_55};
 			int et;
-			for(et = 0; et < 5; et++) {
+			for(et = 0; et < 7; et++) {
 				if(xt[et] >= sp->tracks) {
 					if(eof_song_add_track(sp, &eof_default_tracks[xt[et]]) == 0) {
 						eof_destroy_song(sp); (void) pack_fclose(fp); return NULL;
@@ -1780,7 +1782,7 @@ int eof_song_add_track(EOF_SONG * sp, EOF_TRACK_ENTRY * trackdetails)
 				maxfrets1 = 22;	//They only support 22 frets in the 22 fret track (ie. for Squier guitar controller)
 				maxfrets2 = 17;	//And 17 frets in the 17 fret track (ie. for Mustang guitar controller)
 			}
-			if((trackdetails->track_type == EOF_TRACK_PRO_BASS_22) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_33) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_44) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_22) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_B) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_33) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_33) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_44) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_44))
+			if((trackdetails->track_type == EOF_TRACK_PRO_BASS_22) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_33) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_44) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_22) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_B) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_33) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_33) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_44) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_44) || (trackdetails->track_type == EOF_TRACK_PRO_BASS_55) || (trackdetails->track_type == EOF_TRACK_PRO_GUITAR_55))
 			{	//If this is a track supporting more than 17 frets
 				ptr4->numfrets = maxfrets1;
 			}
@@ -5118,7 +5120,7 @@ int eof_song_has_pro_guitar_content(EOF_SONG *sp)
 	if(!sp)
 		return 0;	//Invalid parameter
 
-	if(eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_22) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_22) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_B) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_33) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_33) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_44) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_44))
+	if(eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_22) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_22) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_B) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_33) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_33) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_44) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_44) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_BASS_55) || eof_get_track_size_normal(sp, EOF_TRACK_PRO_GUITAR_55))
 	{	//If there are any notes or tech notes in any of the pro guitar tracks
 		return 1;
 	}
@@ -10065,7 +10067,7 @@ int eof_track_is_rock_band_3_compatible(EOF_SONG *sp, unsigned long track)
 	if((sp == NULL) || !track || (track >= sp->tracks))
 		return 0;
 
-	if((track == EOF_TRACK_GUITAR) || (track == EOF_TRACK_BASS) || (track == EOF_TRACK_DRUM) || (track == EOF_TRACK_VOCALS) || (track == EOF_TRACK_KEYS) || (track == EOF_TRACK_PRO_KEYS) || (track == EOF_TRACK_PRO_BASS) || (track == EOF_TRACK_PRO_GUITAR) || (track == EOF_TRACK_PRO_BASS_22) || (track == EOF_TRACK_PRO_GUITAR_22) || (track == EOF_TRACK_PRO_BASS_33) || (track == EOF_TRACK_PRO_GUITAR_33) || (track == EOF_TRACK_PRO_BASS_44) || (track == EOF_TRACK_PRO_GUITAR_44))
+	if((track == EOF_TRACK_GUITAR) || (track == EOF_TRACK_BASS) || (track == EOF_TRACK_DRUM) || (track == EOF_TRACK_VOCALS) || (track == EOF_TRACK_KEYS) || (track == EOF_TRACK_PRO_KEYS) || (track == EOF_TRACK_PRO_BASS) || (track == EOF_TRACK_PRO_GUITAR) || (track == EOF_TRACK_PRO_BASS_22) || (track == EOF_TRACK_PRO_GUITAR_22) || (track == EOF_TRACK_PRO_BASS_33) || (track == EOF_TRACK_PRO_GUITAR_33) || (track == EOF_TRACK_PRO_BASS_44) || (track == EOF_TRACK_PRO_GUITAR_44) || (track == EOF_TRACK_PRO_BASS_55) || (track == EOF_TRACK_PRO_GUITAR_55))
 	{	//If this is a track that is usable in Rock Band 3
 		return 1;
 	}
