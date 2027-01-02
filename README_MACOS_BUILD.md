@@ -76,6 +76,8 @@
 
    ![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)
 
+   ![Multitrack Audio Stem Playback Selector](docs/screenshots/eof-multitrack-playback_selection.png)
+
 5. **Smart Startup & Preference Persistence (`src/main.c`, `build_eof_cocoa.sh`)**
    - **Auto-Load Last Project:** Saves the active `.eof` path to `~/Library/Application Support/EOF/last_song.txt` on exit and re-opens it automatically on next launch if no CLI argument is passed.
    - **Session & Dual-Lane State Persistence (`[autoload_state]` in `eof.cfg`):** Saves and restores active primary track (`track1`, falling back to `PART REAL_BASS`), secondary piano roll state & track (`second_piano_roll`, `track2`), and playback speed (`playback_speed`) across launches on the **1st difficulty (`0`)**.

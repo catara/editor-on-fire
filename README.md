@@ -14,11 +14,13 @@
 
 ![Default Tones & Sections Summary Dialog](docs/screenshots/eof-default-tones-sections.png)
 
-![CDLC / Fork Properties (33 Fields & Remote Sync)](docs/screenshots/eof-cdlc-fork-properties.png)
+![CDLC / Fork Properties (41 Fields & Remote Sync)](docs/screenshots/eof-cdlc-fork-properties.png)
 
 ![Rocksmith Export Quality Checklist](docs/screenshots/eof-rs-export-checklist.png)
 
 ![Export Complete & Package Summary](docs/screenshots/eof-rs-export-summary.png)
+
+![Multitrack Audio Stem Playback Selector](docs/screenshots/eof-multitrack-playback_selection.png)
 
 ![External Apps (E-APPs) Launcher](docs/screenshots/eof-external-apps.png)
 
