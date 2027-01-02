@@ -225,8 +225,8 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.1.63.20261130-0050` | 2026-11-30 00:50 | macOS Cocoa arm64 | Verify `CDLC Meta...` clipboard paste buttons and remote path sync. |
 | `v0.1.64.20261130-1152` | 2026-11-30 11:52 | macOS Cocoa arm64 | Auto-log imported Guitar Pro filenames into `TabLinks` (`;`-separated) and save `Song Properties` snapshot under `[SongProperties]` in `cdlc_meta.ini`. |
 | `v0.1.65.20261130-1203` | 2026-11-30 12:03 | macOS Cocoa arm64 | Fix `cdlc_meta.ini` `[SongProperties]` read-only sync on save and preserve existing `[CDLC]` fields cleanly. |
-| `v0.1.66.20261130-1220` | 2026-11-30 12:20 | macOS Cocoa arm64 | Add `SongtitleSort`, `ArtistSort`, and `AlbumSort` fields (32-field CDLC Meta dialog) + extract YouTube link and `.ogg` bitrate on new project creation. |
-| `v0.1.67.20261130-1221` | 2026-11-30 12:21 | macOS Cocoa arm64 | Verify 32-field CDLC Meta dialog layout and `.ogg` Vorbis comment/bitrate extraction build. |
+| `v0.1.66.20261130-1220` | 2026-11-30 12:20 | macOS Cocoa arm64 | Add `SongtitleSort`, `ArtistSort`, and `AlbumSort` fields (41-field CDLC Meta dialog) + extract YouTube link and `.ogg` bitrate on new project creation. |
+| `v0.1.67.20261130-1221` | 2026-11-30 12:21 | macOS Cocoa arm64 | Verify 41-field CDLC Meta dialog layout and `.ogg` Vorbis comment/bitrate extraction build. |
 | `v0.1.68.20261130-1232` | 2026-11-30 12:32 | macOS Cocoa arm64 | Fix `cdlc_tbufs[21][512]` buffer sizing for `SongtitleSort`, `ArtistSort`, and `AlbumSort` to prevent `_FORTIFY_SOURCE` startup trap. |
 | `v0.1.69.20261130-1238` | 2026-11-30 12:38 | macOS Cocoa arm64 | Reposition `Song Title`, `Artist`, and `Album` `Paste` buttons above their input boxes in `Song Properties` so they never disappear on redraw. |
 | `v0.1.70.20261130-1245` | 2026-11-30 12:45 | Linux/XQuartz amd64 | 17-btn RS toolbar (+DefT summary & auto-sections), dual-lane/rate autoload, 10-100% rate presets, RS focus + Piano Roll + charter=catara defaults, macOS stability fixes |
