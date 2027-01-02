@@ -65,14 +65,20 @@ int eof_undo_load_state(const char * fn)
 		return 0;	//Return failure
 	}
 	(void) pack_fclose(fp);
-	if(EOF_TRACK_PRO_GUITAR_B >= sp->tracks)
-	{	//If the chart loaded does not contain a bonus pro guitar track (a pre 1.8RC12 chart or a post 1.8RC12 chart with an empty bonus track during save)
-		if(eof_song_add_track(sp, &eof_default_tracks[EOF_TRACK_PRO_GUITAR_B]) == 0)	//Add a blank bonus pro guitar track
-		{	//If the track failed to be added
-			allegro_message("Failed to perform undo");
-			(void) pack_fclose(rfp);	//Close this recovery file handle so that it will be deleted by the following call to eof_destroy_song()
-			eof_destroy_song(sp);
-			return 0;	//Return failure
+	{
+		unsigned long xt;
+		for(xt = EOF_TRACK_PRO_GUITAR_B; xt <= EOF_TRACK_PRO_GUITAR_55; xt++)
+		{
+			if(xt >= sp->tracks)
+			{
+				if(eof_song_add_track(sp, &eof_default_tracks[xt]) == 0)
+				{
+					allegro_message("Failed to perform undo");
+					(void) pack_fclose(rfp);
+					eof_destroy_song(sp);
+					return 0;
+				}
+			}
 		}
 	}
 	if(eof_song)
@@ -216,10 +222,10 @@ int eof_undo_apply(void)
 	}
 
 	//Determine whether each pro guitar tracks were in tech view
-	for(ctr = 0; ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
+	for(ctr = 0; ctr < eof_song->pro_guitar_tracks && ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
 	{	//For each pro guitar track in the project
 		tp = eof_song->pro_guitar_track[ctr];
-		if(tp->note == tp->technote)
+		if(tp && (tp->note == tp->technote))
 		{	//If tech view was in effect for this track
 			tech_view_status[ctr] = 1;
 		}
@@ -291,10 +297,10 @@ int eof_undo_apply(void)
 	eof_scale_fretboard(0);	//Recalculate the 2D screen positioning based on the current track
 
 	//Restore tech view for each pro guitar track that had it in use before the undo operation
-	for(ctr = 0; ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
+	for(ctr = 0; ctr < eof_song->pro_guitar_tracks && ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
 	{	//For each pro guitar track in the project
 		tp = eof_song->pro_guitar_track[ctr];
-		if(tech_view_status[ctr])
+		if(tp && tech_view_status[ctr])
 		{	//If tech view was in effect for this track
 			eof_menu_pro_guitar_track_enable_tech_view(tp);
 		}
@@ -323,10 +329,10 @@ void eof_redo_apply(void)
 		}
 
 		//Determine whether each pro guitar track was in tech view
-		for(ctr = 0; ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
+		for(ctr = 0; ctr < eof_song->pro_guitar_tracks && ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
 		{	//For each pro guitar track in the project
 			tp = eof_song->pro_guitar_track[ctr];
-			if(tp->note == tp->technote)
+			if(tp && (tp->note == tp->technote))
 			{	//If tech view was in effect for this track
 				tech_view_status[ctr] = 1;
 			}
@@ -387,10 +393,10 @@ void eof_redo_apply(void)
 		eof_scale_fretboard(0);	//Recalculate the 2D screen positioning based on the current track
 
 		//Restore tech view for each pro guitar track that had it in use before the redo operation
-		for(ctr = 0; ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
+		for(ctr = 0; ctr < eof_song->pro_guitar_tracks && ctr < EOF_PRO_GUITAR_TRACKS_MAX; ctr++)
 		{	//For each pro guitar track in the project
 			tp = eof_song->pro_guitar_track[ctr];
-			if(tech_view_status[ctr])
+			if(tp && tech_view_status[ctr])
 			{	//If tech view was in effect for this track
 				eof_menu_pro_guitar_track_enable_tech_view(tp);
 			}

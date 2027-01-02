@@ -116,6 +116,8 @@ MENU eof_track_selected_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[15], eof_menu_track_selected_16, NULL, D_USER, NULL},
 	{eof_menu_track_names[16], eof_menu_track_selected_17, NULL, D_USER, NULL},
 	{eof_menu_track_names[17], eof_menu_track_selected_18, NULL, D_USER, NULL},
+	{eof_menu_track_names[18], eof_menu_track_selected_19, NULL, D_USER, NULL},
+	{eof_menu_track_names[19], eof_menu_track_selected_20, NULL, D_USER, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -131,6 +133,8 @@ MENU eof_rs_focus_track_selected_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[15], eof_menu_track_selected_16, NULL, D_USER, NULL},
 	{eof_menu_track_names[16], eof_menu_track_selected_17, NULL, D_USER, NULL},
 	{eof_menu_track_names[17], eof_menu_track_selected_18, NULL, D_USER, NULL},
+	{eof_menu_track_names[18], eof_menu_track_selected_19, NULL, D_USER, NULL},
+	{eof_menu_track_names[19], eof_menu_track_selected_20, NULL, D_USER, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -315,6 +319,29 @@ DIALOG eof_ini_add_dialog[] =
 #include <sys/stat.h>
 extern char eof_dlcm_mac[1024], eof_dlcm_pc[1024], eof_dlcm_remote[1024], eof_dlcm_nas[1024], eof_dlcm_temppath[1024];
 static char cdlc_tbufs[24][512], cdlc_remote_status_txt[8] = "NOK";
+static const char * const cdlc_lang_options[7] = {"EN", "DE", "FR", "IT", "JP", "CH", "RO"};
+static char cdlc_lang_buf[16] = "EN";
+static char *eof_cdlc_lang_getter(int index, int *list_size) {
+	if(index < 0) { if(list_size) *list_size = 7; return NULL; }
+	if(index >= 0 && index < 7) return (char *)cdlc_lang_options[index];
+	return NULL;
+}
+static int eof_gp5_dropdown_push_proc(int msg, DIALOG *d, int c);
+static int eof_cdlc_lang_dropdown_btn(DIALOG *d) {
+	int cur = 0, k, ret;
+	DIALOG ddlg[3];
+	for(k = 0; k < 7; k++) if(!strcasecmp(cdlc_lang_buf, cdlc_lang_options[k])) { cur = k; break; }
+	memset(ddlg, 0, sizeof(ddlg));
+	int lx = d->x, ly = d->y + d->h;
+	if(ly + 116 > SCREEN_H) ly = d->y - 116;
+	if(ly < 4) ly = 4;
+	ddlg[0] = (DIALOG){ eof_shadow_box_proc, lx - 2, ly - 2, 92, 114, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	ddlg[1] = (DIALOG){ d_agup_list_proc, lx, ly, 88, 110, 0, 0, 0, D_EXIT, cur, 0, (void *)eof_cdlc_lang_getter, NULL, NULL };
+	ddlg[2] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
+	ret = eof_popup_dialog(ddlg, 1);
+	if(ret == 1 && ddlg[1].d1 >= 0 && ddlg[1].d1 < 7) snprintf(cdlc_lang_buf, sizeof(cdlc_lang_buf), "%s", cdlc_lang_options[ddlg[1].d1]);
+	return D_REDRAW;
+}
 static int cdlc_remote_status_state = 0; /* 0=N/A, 1=OK, 2=NOK, 3=OLD */
 extern char eof_extapp_tuxguitar[2048];
 static int eof_resolve_first_path(const char *multi, char *out, size_t sz);
@@ -684,6 +711,23 @@ static int eof_cdlc_open_field_btn(DIALOG *d) {
 	return D_O_K;
 }
 
+static void eof_sh_quote(const char *in, char *out, size_t sz) {
+	size_t j = 0;
+	if(!out || sz == 0) return;
+	if(j + 1 < sz) out[j++] = 39;
+	if(in) {
+		for(; *in && j + 5 < sz; in++) {
+			if(*in == 39) {
+				out[j++] = 39; out[j++] = 92; out[j++] = 39; out[j++] = 39;
+			} else {
+				out[j++] = *in;
+			}
+		}
+	}
+	if(j + 1 < sz) out[j++] = 39;
+	out[j] = 0;
+}
+
 static void eof_resolve_song_dir(char *out, size_t sz);
 static int eof_cdlc_collect_oggs_from_dir_semicolon(const char *target_dir, char *out, size_t sz) {
 	char sdir[1024] = {0}, tdir[1200] = {0}, full[1400], entry[512], prefix[512] = {0};
@@ -808,7 +852,7 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 	const char *tkeys[] = {"Version","CDLCID","txt_EoFPath","YBLink","BasedOnYB","BasedOnCF","BaseOnRB","BasedOn_GP","TabLinks","Spotify","Description","toDo","ToneDetails","SaveRemotelyPath","PackageDate","UpdateDate","PackageDetails","CF_Author","SongtitleSort","ArtistSort","AlbumSort","VideoClip_Path","Multitracks_Path"};
 	const char *legacy[] = {"","","","","BasedOnYB -s (sepBy\";\"):","BasedOnCF -s (sepBy\";\"):","BaseOnRB -s (sepBy\";\"):","BasedOn_GP -s (sepBy\";\"):","TabLinks -s (sepBy\";\"):","","","","","","","","","","Songtitle","Artist","Album","",""};
 	const char *ckeys[] = {"SaveInVerisonInfo","SaveInDB","SaveRemotely","Has_Slide","Has_Acoustic","NOTProductionReady","Has_AIUsedForGeneration","Is_AIFullyGenerated"};
-	const char *extra_ckeys[] = {"Has_Multitracks","Is_Amateur","Has_Piano-Synth-Wind-Strings","Has_TenorTrack"};
+	const char *extra_ckeys[] = {"Has_Multitracks","Is_Amateur","Has_Piano-Synth-Wind-Strings","Has_TenorTrack","Is_Live","Is_Cover"};
 	int i, ogg_stem_cnt = 0, wav_stem_cnt = 0, def_piano = 0, def_tenor = 0;
 	eof_cdlc_meta_filepath(path, sizeof(path));
 	ogg_stem_cnt = eof_cdlc_collect_guitar_oggs_semicolon(ogg_semicolon, sizeof(ogg_semicolon));
@@ -839,11 +883,15 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 		eof_cdlc_scan_video_file(cdlc_tbufs[21], 510);
 		if(!cdlc_tbufs[13][0]) eof_cdlc_pick_default_remote_path(cdlc_tbufs[13], 510);
 		if(!cdlc_tbufs[14][0]) eof_cdlc_today_str(cdlc_tbufs[14], 510);
+		{
+			const char *lval = get_config_string("CDLC", "Language", "EN");
+			snprintf(cdlc_lang_buf, sizeof(cdlc_lang_buf), "%s", (lval && lval[0]) ? lval : "EN");
+		}
 		if(dlg) {
 			int def_mt = (ogg_stem_cnt >= 2 || wav_stem_cnt >= 2 || cdlc_tbufs[22][0]) ? 1 : 0;
-			int extra_defs[4] = { def_mt, 0, def_piano, def_tenor };
+			int extra_defs[6] = { def_mt, 0, def_piano, def_tenor, 0, 0 };
 			for(i = 0; i < 8; i++) dlg[55 + i].flags = get_config_int("CDLC", ckeys[i], 0) ? D_SELECTED : 0;
-			for(i = 0; i < 4; i++) {
+			for(i = 0; i < 6; i++) {
 				int v = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]);
 				if(extra_defs[i]) v = 1;
 				dlg[88 + i].flags = v ? D_SELECTED : 0;
@@ -851,13 +899,13 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 		}
 		pop_config_state(); eof_cdlc_update_remote_status();
 	} else {
-		int cvals[8] = {0}, extra_vals[4] = {0};
+		int cvals[8] = {0}, extra_vals[6] = {0};
 		int def_mt = (ogg_stem_cnt >= 2 || wav_stem_cnt >= 2 || cdlc_tbufs[22][0]) ? 1 : 0;
-		int extra_defs[4] = { def_mt, 0, def_piano, def_tenor };
+		int extra_defs[6] = { def_mt, 0, def_piano, def_tenor, 0, 0 };
 		if(!dlg) {
 			push_config_state(); set_config_file(path);
 			for(i = 0; i < 8; i++) cvals[i] = get_config_int("CDLC", ckeys[i], 0);
-			for(i = 0; i < 4; i++) {
+			for(i = 0; i < 6; i++) {
 				extra_vals[i] = get_config_int("CDLC", extra_ckeys[i], extra_defs[i]);
 				if(extra_defs[i]) extra_vals[i] = 1;
 			}
@@ -871,7 +919,8 @@ static void eof_cdlc_meta_rw(DIALOG *dlg, int save) {
 			fprintf(f, "[CDLC]\n");
 			for(i = 0; i < 22; i++) fprintf(f, "%s=%s\n", tkeys[i], cdlc_tbufs[i]);
 			for(i = 0; i < 8; i++) fprintf(f, "%s=%d\n", ckeys[i], dlg ? ((dlg[55 + i].flags & D_SELECTED) ? 1 : 0) : cvals[i]);
-			for(i = 0; i < 4; i++) fprintf(f, "%s=%d\n", extra_ckeys[i], dlg ? ((dlg[88 + i].flags & D_SELECTED) ? 1 : 0) : extra_vals[i]);
+			for(i = 0; i < 6; i++) fprintf(f, "%s=%d\n", extra_ckeys[i], dlg ? ((dlg[88 + i].flags & D_SELECTED) ? 1 : 0) : extra_vals[i]);
+			fprintf(f, "Language=%s\n", cdlc_lang_buf[0] ? cdlc_lang_buf : "EN");
 			fprintf(f, "Multitracks_Path=%s\n", cdlc_tbufs[22]);
 			const char *st_title = (eof_song && eof_song->tags) ? eof_song->tags->title : eof_etext;
 			const char *st_artist = (eof_song && eof_song->tags) ? eof_song->tags->artist : eof_etext2;
@@ -968,7 +1017,7 @@ void eof_cdlc_on_ogg_import(const char *ogg_path) {
 	eof_cdlc_meta_rw(NULL, 1);
 }
 DIALOG eof_cdlc_metadata_dialog[] = {
-	{ eof_window_proc, 0, 0, 820, 504, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (38 Fields)", NULL, NULL },
+	{ eof_window_proc, 0, 0, 820, 540, 0, 0, 0, 0, 0, 0, "CDLC / Fork Properties (41 Fields)", NULL, NULL },
 	{ d_agup_text_proc, 12, 30, 166, 12, 0, 0, 0, 0, 0, 0, "Version", NULL, NULL },
 	{ eof_edit_proc, 188, 26, 229, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[0], NULL, NULL },
 	{ d_agup_push_proc, 424, 26, 44, 18, 0, 0, 0, 0, 0, 0, "Paste", NULL, (void *)eof_cdlc_paste_btn },
@@ -1038,8 +1087,8 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ eof_edit_proc, 608, 224, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[18], NULL, NULL },
 	{ eof_edit_proc, 608, 268, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[19], NULL, NULL },
 	{ eof_edit_proc, 608, 312, 148, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[20], NULL, NULL },
-	{ d_agup_button_proc, 608, 456, 92, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
-	{ d_agup_button_proc, 712, 456, 92, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
+	{ d_agup_button_proc, 608, 496, 92, 28, 0, 0, 13, D_EXIT, 0, 0, "Save", NULL, NULL },
+	{ d_agup_button_proc, 712, 496, 92, 28, 0, 0, 0, D_EXIT, 0, 0, "Cancel", NULL, NULL },
 	{ d_agup_push_proc, 472, 299, 32, 18, 0, 0, 0, 0, 0, 0, "...", NULL, (void *)eof_cdlc_browse_remote_btn },
 	{ d_agup_push_proc, 508, 299, 44, 18, 0, 0, 0, 0, 0, 0, "Copy", NULL, (void *)eof_cdlc_copy_remote_btn },
 	{ eof_cdlc_status_proc, 556, 299, 38, 18, 0, 0, 0, 0, 0, 0, cdlc_remote_status_txt, NULL, NULL },
@@ -1064,9 +1113,13 @@ DIALOG eof_cdlc_metadata_dialog[] = {
 	{ d_agup_check_proc, 608, 366, 198, 16, 0, 0, 0, 0, 1, 0, "Is_Amateur", NULL, NULL },
 	{ d_agup_check_proc, 608, 388, 206, 16, 0, 0, 0, 0, 1, 0, "Has_Piano-Synth-Wind-Strings", NULL, NULL },
 	{ d_agup_check_proc, 608, 410, 198, 16, 0, 0, 0, 0, 1, 0, "Has_TenorTrack", NULL, NULL },
+	{ d_agup_check_proc, 608, 432, 198, 16, 0, 0, 0, 0, 1, 0, "Is_Live", NULL, NULL },
+	{ d_agup_check_proc, 608, 454, 198, 16, 0, 0, 0, 0, 1, 0, "Is_Cover", NULL, NULL },
 	{ d_agup_text_proc, 12, 429, 166, 12, 0, 0, 0, 0, 0, 0, "MultitrackPath(s)", NULL, NULL },
 	{ eof_edit_proc, 188, 425, 348, 18, 0, 0, 0, 0, 510, 0, cdlc_tbufs[22], NULL, NULL },
 	{ d_agup_push_proc, 540, 425, 36, 18, 0, 0, 0, 0, 0, 0, "...", NULL, (void *)eof_cdlc_browse_multitrack_btn },
+	{ d_agup_text_proc, 12, 452, 166, 12, 0, 0, 0, 0, 0, 0, "Language", NULL, NULL },
+	{ eof_gp5_dropdown_push_proc, 188, 448, 88, 22, 0, 0, 0, 0, 0, 0, cdlc_lang_buf, NULL, (void *)eof_cdlc_lang_dropdown_btn },
 	{ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL }
 };
 // [BEGIN Gemini4Hydrogen&catara | 2026-11-30 18:08 CET] 10-point RS Export Quality Checklist (1/10 - 10/10)
@@ -1422,16 +1475,22 @@ static void eof_launch_external_tool(const char *name, const char *multi, int pa
 			has_rs2dlc = 1;
 		}
 	}
-	if(eof_ends_with_dot_app(resolved)) {
-		if(has_ogg && has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\" \"%s\"", resolved, ogg_path, rs2dlc_path);
-		else if(has_ogg) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\"", resolved, ogg_path);
-		else if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args \"%s\"", resolved, rs2dlc_path);
-		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", resolved);
-	} else {
-		if(has_ogg && has_rs2dlc) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" \"%s\" &", resolved, ogg_path, rs2dlc_path);
-		else if(has_ogg) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" &", resolved, ogg_path);
-		else if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "\"\"%s\" \"%s\" &", resolved, rs2dlc_path);
-		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", resolved);
+	{
+		char qres[2200], qogg[2600], qdlc[3800];
+		eof_sh_quote(resolved, qres, sizeof(qres));
+		eof_sh_quote(ogg_path, qogg, sizeof(qogg));
+		eof_sh_quote(rs2dlc_path, qdlc, sizeof(qdlc));
+		if(eof_ends_with_dot_app(resolved)) {
+			if(has_ogg && has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a %s --args --ogg %s %s &", qres, qogg, qdlc);
+			else if(has_ogg) snprintf(cmd, sizeof(cmd), "open -a %s --args --ogg %s &", qres, qogg);
+			else if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a %s --args %s &", qres, qdlc);
+			else snprintf(cmd, sizeof(cmd), "open -a %s &", qres);
+		} else {
+			if(has_ogg && has_rs2dlc) snprintf(cmd, sizeof(cmd), "%s --ogg %s %s &", qres, qogg, qdlc);
+			else if(has_ogg) snprintf(cmd, sizeof(cmd), "%s --ogg %s &", qres, qogg);
+			else if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "%s %s &", qres, qdlc);
+			else snprintf(cmd, sizeof(cmd), "%s &", qres);
+		}
 	}
 	(void)system(cmd);
 }
@@ -1450,13 +1509,13 @@ static int eof_eapp_launch_4(DIALOG *d) { (void)d; eof_launch_external_tool(eof_
 static int eof_eapp_launch_5(DIALOG *d) { (void)d; eof_launch_external_tool(eof_eapps_list_names[5], eof_eapps_list_multi[5], 0); return D_O_K; }
 
 static int eof_chk_open_stemroller_btn(DIALOG *d) {
-	(void)d; char app[1024] = {0}, ogg_path[1200] = {0}, cmd[2600];
+	(void)d; char app[1024] = {0}, ogg_path[1200] = {0}, cmd[4200];
 	struct stat st_buf;
 	if(!eof_resolve_first_path(eof_extapp_stemroller, app, sizeof(app))) {
 		snprintf(app, sizeof(app), "%s", eof_stemroller_path);
 		if(stat(app, &st_buf) != 0) {
-			if(stat("/Applications/Rocksmith/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/Rocksmith/StemRoller.app");
-			else if(stat("/Applications/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/StemRoller.app");
+			if(stat("/Applications/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/StemRoller.app");
+			else if(stat("/Applications/Rocksmith/StemRoller.app", &st_buf) == 0) snprintf(app, sizeof(app), "/Applications/Rocksmith/StemRoller.app");
 		}
 	}
 	if(!app[0] || stat(app, &st_buf) != 0) {
@@ -1464,12 +1523,17 @@ static int eof_chk_open_stemroller_btn(DIALOG *d) {
 		return D_O_K;
 	}
 	eof_resolve_song_ogg(ogg_path, sizeof(ogg_path));
-	if(eof_ends_with_dot_app(app)) {
-		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "open -a \"%s\" \"%s\"", app, ogg_path);
-		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app);
-	} else {
-		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "\"\"%s\" \"%s\" &", app, ogg_path);
-		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", app);
+	{
+		char qapp[2200], qogg[2600];
+		eof_sh_quote(app, qapp, sizeof(qapp));
+		eof_sh_quote(ogg_path, qogg, sizeof(qogg));
+		if(eof_ends_with_dot_app(app)) {
+			if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" open -a %s %s >/tmp/eof_stemroller.log 2>&1 &", qapp, qogg);
+			else snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" open -a %s >/tmp/eof_stemroller.log 2>&1 &", qapp);
+		} else {
+			if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" %s %s >/tmp/eof_stemroller.log 2>&1 &", qapp, qogg);
+			else snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" %s >/tmp/eof_stemroller.log 2>&1 &", qapp);
+		}
 	}
 	(void)system(cmd);
 	eof_chk_evaluate_all(); return D_REDRAW;
@@ -1490,12 +1554,17 @@ static int eof_chk_open_ultrastar_btn(DIALOG *d) {
 		return D_O_K;
 	}
 	eof_resolve_song_ogg(ogg_path, sizeof(ogg_path));
-	if(eof_ends_with_dot_app(app)) {
-		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args --ogg \"%s\"", app, ogg_path);
-		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", app);
-	} else {
-		if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "\"\"%s\" --ogg \"%s\" &", app, ogg_path);
-		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", app);
+	{
+		char qapp[2200], qogg[2600];
+		eof_sh_quote(app, qapp, sizeof(qapp));
+		eof_sh_quote(ogg_path, qogg, sizeof(qogg));
+		if(eof_ends_with_dot_app(app)) {
+			if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "open -a %s --args --ogg %s &", qapp, qogg);
+			else snprintf(cmd, sizeof(cmd), "open -a %s &", qapp);
+		} else {
+			if(ogg_path[0]) snprintf(cmd, sizeof(cmd), "%s --ogg %s &", qapp, qogg);
+			else snprintf(cmd, sizeof(cmd), "%s &", qapp);
+		}
 	}
 	(void)system(cmd);
 	eof_chk_evaluate_all(); return D_REDRAW;
@@ -1565,12 +1634,17 @@ static void eof_launch_dlcbuilder_tool(void) {
 		}
 	}
 	int has_rs2dlc = eof_resolve_latest_rs2dlc(sdir, rs2dlc_path, sizeof(rs2dlc_path));
-	if(eof_ends_with_dot_app(resolved)) {
-		if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a \"%s\" --args \"%s\"", resolved, rs2dlc_path);
-		else snprintf(cmd, sizeof(cmd), "open -a \"%s\"", resolved);
-	} else {
-		if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "\"\"%s\" \"%s\" &", resolved, rs2dlc_path);
-		else snprintf(cmd, sizeof(cmd), "\"\"%s\" &", resolved);
+	{
+		char qres[2200], qdlc[3800];
+		eof_sh_quote(resolved, qres, sizeof(qres));
+		eof_sh_quote(rs2dlc_path, qdlc, sizeof(qdlc));
+		if(eof_ends_with_dot_app(resolved)) {
+			if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "open -a %s --args %s &", qres, qdlc);
+			else snprintf(cmd, sizeof(cmd), "open -a %s &", qres);
+		} else {
+			if(has_rs2dlc) snprintf(cmd, sizeof(cmd), "%s %s &", qres, qdlc);
+			else snprintf(cmd, sizeof(cmd), "%s &", qres);
+		}
 	}
 	(void)system(cmd);
 }
@@ -1616,7 +1690,7 @@ static int eof_chk_open_latest_txt_btn(DIALOG *d) {
 	}
 	closedir(dirp);
 	if(!found) { allegro_message("No .txt file found in project folder:\n%s", sdir); return D_O_K; }
-	snprintf(cmd, sizeof(cmd), "open \"%s\"", newest_path);
+	{ char qtmp[3000]; eof_sh_quote(newest_path, qtmp, sizeof(qtmp)); snprintf(cmd, sizeof(cmd), "open %s &", qtmp); }
 	(void)system(cmd);
 	return D_O_K;
 }
@@ -1630,7 +1704,7 @@ static int eof_chk_open_multitrack_dir_btn(DIALOG *d) {
 	snprintf(gdir, sizeof(gdir), "%s/guitar", sdir);
 	if(stat(gdir, &st_b) == 0 && S_ISDIR(st_b.st_mode)) snprintf(target, sizeof(target), "%s", gdir);
 	else snprintf(target, sizeof(target), "%s", sdir);
-	snprintf(cmd, sizeof(cmd), "open \"%s\"", target);
+	{ char qtmp[2600]; eof_sh_quote(target, qtmp, sizeof(qtmp)); snprintf(cmd, sizeof(cmd), "open %s &", qtmp); }
 	(void)system(cmd);
 	return D_O_K;
 }
@@ -1772,12 +1846,15 @@ void eof_repair_canonical_track_names(void) {
 		"PART REAL_BASS_33",
 		"PART REAL_GUITAR_33",
 		"PART REAL_BASS_44",
-		"PART REAL_GUITAR_44"
+		"PART REAL_GUITAR_44",
+		"PART REAL_BASS_55",
+		"PART REAL_GUITAR_55",
+		"PART REAL_KEYS"
 	};
 	unsigned long t;
 	if(!eof_song) return;
 	for(t = 1; t < eof_song->tracks && t < EOF_TRACKS_MAX; t++) {
-		if(!eof_song->track[t] || !canonical[t][0]) continue;
+		if(!eof_song->track[t] || !canonical[t] || !canonical[t][0]) continue;
 		if(strcmp(eof_song->track[t]->name, canonical[t]) != 0) {
 			if(!(eof_song->track[t]->flags & EOF_TRACK_FLAG_ALT_NAME) && eof_song->track[t]->name[0]) {
 				snprintf(eof_song->track[t]->altname, sizeof(eof_song->track[t]->altname), "%s", eof_song->track[t]->name);
@@ -1853,16 +1930,18 @@ static int eof_chk_auto_fingerings_btn(DIALOG *d) {
 	return D_REDRAW;
 }
 
-static const char * const eof_gp5_dest_options[11] = {
+static const char * const eof_gp5_dest_options[13] = {
 	"PART REAL_GUITAR",
 	"PART REAL_BASS",
 	"PART REAL_GUITAR_22",
 	"PART REAL_GUITAR_BONUS",
 	"PART REAL_GUITAR_33",
 	"PART REAL_GUITAR_44",
+	"PART REAL_GUITAR_55",
 	"PART REAL_BASS_22",
 	"PART REAL_BASS_33",
 	"PART REAL_BASS_44",
+	"PART REAL_BASS_55",
 	"PART VOCALS",
 	"DRUMS (skipped for RS2014)"
 };
@@ -1889,10 +1968,10 @@ static int eof_gp5_dropdown_push_proc(int msg, DIALOG *d, int c) {
 
 static char *eof_gp5_dest_list_getter(int index, int *list_size) {
 	if(index < 0) {
-		if(list_size) *list_size = 11;
+		if(list_size) *list_size = 13;
 		return NULL;
 	}
-	if(index >= 0 && index < 11) return (char *)eof_gp5_dest_options[index];
+	if(index >= 0 && index < 13) return (char *)eof_gp5_dest_options[index];
 	return NULL;
 }
 
@@ -1901,7 +1980,7 @@ static int eof_gp5_dest_dropdown_btn(DIALOG *d) {
 	int cur_sel = 0, k, lret;
 	DIALOG ddlg[4];
 	if(row < 0 || row >= 16) return D_O_K;
-	for(k = 0; k < 11; k++) {
+	for(k = 0; k < 13; k++) {
 		if(!strcasecmp(eof_gp5_active_dest_bufs[row], eof_gp5_dest_options[k])) {
 			cur_sel = k;
 			break;
@@ -1916,7 +1995,7 @@ static int eof_gp5_dest_dropdown_btn(DIALOG *d) {
 	ddlg[1] = (DIALOG){ d_agup_list_proc, lx, ly, 286, 142, 0, 0, 0, D_EXIT, cur_sel, 0, (void *)eof_gp5_dest_list_getter, NULL, NULL };
 	ddlg[2] = (DIALOG){ NULL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, NULL, NULL, NULL };
 	lret = eof_popup_dialog(ddlg, 1);
-	if(lret == 1 && ddlg[1].d1 >= 0 && ddlg[1].d1 < 11) {
+	if(lret == 1 && ddlg[1].d1 >= 0 && ddlg[1].d1 < 13) {
 		snprintf(eof_gp5_active_dest_bufs[row], sizeof(eof_gp5_active_dest_bufs[row]), "%s", eof_gp5_dest_options[ddlg[1].d1]);
 		eof_gp5_sync_dropdown_label(row);
 	}
@@ -1926,7 +2005,7 @@ static int eof_gp5_dest_dropdown_btn(DIALOG *d) {
 static int eof_gp5_is_valid_dest_name(const char *s) {
 	int k;
 	if(!s || !s[0]) return 0;
-	for(k = 0; k < 11; k++) {
+	for(k = 0; k < 13; k++) {
 		if(!strcasecmp(s, eof_gp5_dest_options[k])) return 1;
 	}
 	return 0;
@@ -2016,22 +2095,55 @@ static const char *eof_gp5_gm_patch_name(int patch, int inst_type, const char *t
 	return "Instrument";
 }
 
+static int eof_gp5_dest_already_used(const char *cand, int up_to_idx) {
+	int k;
+	for(k = 0; k < up_to_idx; k++) {
+		if(!strcasecmp(eof_gp5_active_dest_bufs[k], cand)) return 1;
+	}
+	return 0;
+}
+
+static void eof_gp5_pick_unique_dest(const char * const *prefs, int nprefs, int track_idx, char *out, size_t sz) {
+	int p;
+	for(p = 0; p < nprefs; p++) {
+		if(!eof_gp5_dest_already_used(prefs[p], track_idx)) {
+			snprintf(out, sz, "%s", prefs[p]);
+			return;
+		}
+	}
+	snprintf(out, sz, "%s", prefs[nprefs - 1]);
+}
+
 static void eof_gp5_suggest_eof_dest(const char *gp_name, const char *gp_inst, int inst_type, int track_idx, char *out, size_t sz) {
+	static const char * const gtr_lead_prefs[] = {"PART REAL_GUITAR", "PART REAL_GUITAR_22", "PART REAL_GUITAR_BONUS", "PART REAL_GUITAR_33", "PART REAL_GUITAR_44", "PART REAL_GUITAR_55"};
+	static const char * const gtr_rhy_prefs[] = {"PART REAL_GUITAR_22", "PART REAL_GUITAR", "PART REAL_GUITAR_BONUS", "PART REAL_GUITAR_33", "PART REAL_GUITAR_44", "PART REAL_GUITAR_55"};
+	static const char * const gtr_tenor_prefs[] = {"PART REAL_GUITAR_55", "PART REAL_GUITAR_33", "PART REAL_GUITAR_44", "PART REAL_GUITAR_BONUS", "PART REAL_GUITAR_22", "PART REAL_GUITAR"};
+	static const char * const bass_prefs[] = {"PART REAL_BASS", "PART REAL_BASS_22", "PART REAL_BASS_33", "PART REAL_BASS_44", "PART REAL_BASS_55"};
 	char combined[160];
 	snprintf(combined, sizeof(combined), "%s %s", gp_name ? gp_name : "", gp_inst ? gp_inst : "");
 	if(inst_type == 3 || strcasestr(combined, "drum")) {
 		snprintf(out, sz, "DRUMS (skipped for RS2014)");
 		return;
 	}
-	if(strcasestr(combined, "vocal") || strcasestr(combined, "voice") || strcasestr(combined, "sing") || strcasestr(combined, "choir")) {
-		snprintf(out, sz, "PART VOCALS");
+	if(strcasestr(combined, "tenor") || strcasestr(combined, "sax")) {
+		eof_gp5_pick_unique_dest(gtr_tenor_prefs, 6, track_idx, out, sz);
 		return;
+	}
+	if(strcasestr(combined, "vocal") || strcasestr(combined, "voice") || strcasestr(combined, "sing") || strcasestr(combined, "choir")) {
+		if(!eof_gp5_dest_already_used("PART VOCALS", track_idx)) {
+			snprintf(out, sz, "PART VOCALS");
+			return;
+		}
 	}
 	if(inst_type == 2 || strcasestr(combined, "bass")) {
-		snprintf(out, sz, "PART REAL_BASS");
+		eof_gp5_pick_unique_dest(bass_prefs, 5, track_idx, out, sz);
 		return;
 	}
-	eof_gp5_default_dest_for_track(combined, track_idx, out, sz);
+	if(strcasestr(combined, "rhythm") || strcasestr(combined, "piano") || strcasestr(combined, "keys") || strcasestr(combined, "rhodes") || strcasestr(combined, "synth")) {
+		eof_gp5_pick_unique_dest(gtr_rhy_prefs, 6, track_idx, out, sz);
+		return;
+	}
+	eof_gp5_pick_unique_dest(gtr_lead_prefs, 6, track_idx, out, sz);
 }
 
 static int eof_gp5_resolve_eof_track_by_name(const char *dest_name) {
@@ -2039,11 +2151,13 @@ static int eof_gp5_resolve_eof_track_by_name(const char *dest_name) {
 	if(!eof_song || !dest_name || !dest_name[0]) return 0;
 	if(strcasestr(dest_name, "DRUM")) return 0;
 	if(strcasestr(dest_name, "VOCAL")) return EOF_TRACK_VOCALS;
+	if(strcasestr(dest_name, "REAL_BASS_55") || strcasestr(dest_name, "REALBASS_55")) return EOF_TRACK_PRO_BASS_55;
 	if(strcasestr(dest_name, "REAL_BASS_44") || strcasestr(dest_name, "REALBASS_44")) return EOF_TRACK_PRO_BASS_44;
 	if(strcasestr(dest_name, "REAL_BASS_33") || strcasestr(dest_name, "REALBASS_33")) return EOF_TRACK_PRO_BASS_33;
 	if(strcasestr(dest_name, "REAL_BASS_22") || strcasestr(dest_name, "REALBASS_22")) return EOF_TRACK_PRO_BASS_22;
 	if(strcasestr(dest_name, "REAL_BASS") || strcasestr(dest_name, "REALBASS")) return EOF_TRACK_PRO_BASS;
 	if(strcasestr(dest_name, "REAL_GUITAR_BONUS") || strcasestr(dest_name, "BONUS")) return EOF_TRACK_PRO_GUITAR_B;
+	if(strcasestr(dest_name, "REAL_GUITAR_55") || strcasestr(dest_name, "REALGUITAR_55")) return EOF_TRACK_PRO_GUITAR_55;
 	if(strcasestr(dest_name, "REAL_GUITAR_44") || strcasestr(dest_name, "REALGUITAR_44")) return EOF_TRACK_PRO_GUITAR_44;
 	if(strcasestr(dest_name, "REAL_GUITAR_33") || strcasestr(dest_name, "REALGUITAR_33")) return EOF_TRACK_PRO_GUITAR_33;
 	if(strcasestr(dest_name, "REAL_GUITAR_22") || strcasestr(dest_name, "REALGUITAR_22")) return EOF_TRACK_PRO_GUITAR_22;
@@ -3366,7 +3480,7 @@ static int eof_convert_wavs_in_folder(const char *target_dir, int interactive_bu
 		snprintf(ogg_full, sizeof(ogg_full), "%s/%.*s.ogg", target_dir, (int)(nl - 4), ep->d_name);
 		if(stat(ogg_full, &st) == 0 && S_ISREG(st.st_mode) && st.st_size > 0) continue;
 
-		snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" ffmpeg -v error -i \"%s\" -f wav -acodec pcm_s16le - 2>&1 | oggenc -Q -q 6 -o \"%s\" - 2>&1", wav_full, ogg_full);
+		{ char qwav[3000], qogg[3000]; eof_sh_quote(wav_full, qwav, sizeof(qwav)); eof_sh_quote(ogg_full, qogg, sizeof(qogg)); snprintf(cmd, sizeof(cmd), "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" ffmpeg -v error -i %s -f wav -acodec pcm_s16le - 2>&1 | oggenc -Q -q 6 -o %s - 2>&1", qwav, qogg); }
 		FILE *pp = popen(cmd, "r");
 		char out_buf[256] = {0};
 		if(pp) {
@@ -3846,6 +3960,8 @@ void eof_prepare_song_menu(void)
 		eof_rs_focus_track_selected_menu[7].flags = eof_track_selected_menu[15].flags;	//PART REAL_GUITAR_33
 		eof_rs_focus_track_selected_menu[8].flags = eof_track_selected_menu[16].flags;	//PART REAL_BASS_44
 		eof_rs_focus_track_selected_menu[9].flags = eof_track_selected_menu[17].flags;	//PART REAL_GUITAR_44
+		eof_rs_focus_track_selected_menu[10].flags = eof_track_selected_menu[18].flags;	//PART REAL_BASS_55
+		eof_rs_focus_track_selected_menu[11].flags = eof_track_selected_menu[19].flags;	//PART REAL_GUITAR_55
 
 		/* seek start */
 		if(eof_music_pos.value == eof_av_delay)
@@ -4045,22 +4161,22 @@ void eof_prepare_song_menu(void)
 		}
 
 		/* track */
-		for(i = 0; i < EOF_TRACKS_MAX - 1; i++)
+		for(i = 0; i < EOF_TRACKS_MAX - 1 && eof_track_selected_menu[i].text; i++)
 		{	//Access this array reflecting track numbering starting from 0 instead of 1
 			if(eof_get_track_size_all(eof_song, i + 1))
 			{	//If the track exists and is populated with normal notes or tech notes, draw the track populated indicator
 				if(eof_track_has_highlighting(eof_song, i + 1))
 				{	//If any of the track's notes are highlighted
-					eof_track_selected_menu[i].text[0] = '!';
+					if(eof_track_selected_menu[i].text) eof_track_selected_menu[i].text[0] = '!';
 				}
 				else
 				{
-					eof_track_selected_menu[i].text[0] = '*';
+					if(eof_track_selected_menu[i].text) eof_track_selected_menu[i].text[0] = '*';
 				}
 			}
 			else
 			{	//Otherwise clear the indicator from the menu
-				eof_track_selected_menu[i].text[0] = ' ';
+				if(eof_track_selected_menu[i].text) eof_track_selected_menu[i].text[0] = ' ';
 			}
 		}
 
@@ -5179,6 +5295,8 @@ int eof_menu_track_selected_15(void) { return eof_menu_track_selected_track_numb
 int eof_menu_track_selected_16(void) { return eof_menu_track_selected_track_number(16, 1); }
 int eof_menu_track_selected_17(void) { return eof_menu_track_selected_track_number(17, 1); }
 int eof_menu_track_selected_18(void) { return eof_menu_track_selected_track_number(18, 1); }
+int eof_menu_track_selected_19(void) { return eof_menu_track_selected_track_number(19, 1); }
+int eof_menu_track_selected_20(void) { return eof_menu_track_selected_track_number(20, 1); }
 
 int eof_menu_track_selected_track_number(unsigned long tracknum, int updatetitle)
 {

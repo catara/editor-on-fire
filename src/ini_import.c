@@ -450,27 +450,30 @@ int eof_import_ini(EOF_SONG * sp, char * fn, int function)
 		else
 		{
 			setting_stored = 0;
-			for(j = 0; (j < EOF_TRACKS_MAX) && (j < sp->tracks); j++)
-			{	//For each string in the eof_difficulty_ini_tags[] array (for each currently supported track number)
-				if(!eof_difficulty_ini_tags[j] || ustricmp(eof_import_ini_setting[i].type, eof_difficulty_ini_tags[j]))
+			for(j = 0; j < EOF_TRACKS_MAX; j++)
+			{	//For each string in the eof_difficulty_ini_tags[] array (including omitted empty extended tracks 14..20)
+				if(!eof_difficulty_ini_tags[j] || !eof_difficulty_ini_tags[j][0] || ustricmp(eof_import_ini_setting[i].type, eof_difficulty_ini_tags[j]))
 					continue;	//If this INI setting doesn't match the difficulty tag, skip it
 
-				//Otherwise store the difficulty value into the appropriate track structure
-				original = sp->track[j]->difficulty;
-				if(original == 0xFF)
-				{	//If the project does not have this difficulty defined
-					original = -1;	//Convert it to -1 so it can be accurately compared to the value in the INI file
-				}
-				if(atoi(value_index) >= 0)
-				{	//Only store the difficulty if it isn't negative (-1 means empty track)
-					if(eof_compare_set_ini_integer(&value, original, value_index, &function, eof_import_ini_setting[i].type))
-					{	//If the INI file is being merged with the project and the user did not want the project's setting replaced
-						free(textbuffer);	//Free buffered INI file from memory
-						return 0;
+				//Otherwise store the difficulty value into the appropriate track structure if present
+				if((j < sp->tracks) && sp->track[j])
+				{
+					original = sp->track[j]->difficulty;
+					if(original == 0xFF)
+					{	//If the project does not have this difficulty defined
+						original = -1;	//Convert it to -1 so it can be accurately compared to the value in the INI file
 					}
-					if((value < 0) || (value > 6))		//If the difficulty is invalid
-						value = 0xFF;					//Reset to undefined
-					sp->track[j]->difficulty = value;
+					if(atoi(value_index) >= 0)
+					{	//Only store the difficulty if it isn't negative (-1 means empty track)
+						if(eof_compare_set_ini_integer(&value, original, value_index, &function, eof_import_ini_setting[i].type))
+						{	//If the INI file is being merged with the project and the user did not want the project's setting replaced
+							free(textbuffer);	//Free buffered INI file from memory
+							return 0;
+						}
+						if((value < 0) || (value > 6))		//If the difficulty is invalid
+							value = 0xFF;					//Reset to undefined
+						sp->track[j]->difficulty = value;
+					}
 				}
 				setting_stored = 1;	//Consider this INI tag handled (if it was -1, it will be dropped instead of being stored as a custom INI tag)
 				break;

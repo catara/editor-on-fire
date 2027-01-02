@@ -4234,6 +4234,8 @@ eof_log("\tThird pass complete", 1);
 	if(!eof_get_track_size_all(sp, EOF_TRACK_PRO_GUITAR_33)) eof_apply_arrangement_string(sp, EOF_TRACK_PRO_GUITAR_33);
 	if(!eof_get_track_size_all(sp, EOF_TRACK_PRO_BASS_44)) eof_apply_arrangement_string(sp, EOF_TRACK_PRO_BASS_44);
 	if(!eof_get_track_size_all(sp, EOF_TRACK_PRO_GUITAR_44)) eof_apply_arrangement_string(sp, EOF_TRACK_PRO_GUITAR_44);
+	if(!eof_get_track_size_all(sp, EOF_TRACK_PRO_BASS_55)) eof_apply_arrangement_string(sp, EOF_TRACK_PRO_BASS_55);
+	if(!eof_get_track_size_all(sp, EOF_TRACK_PRO_GUITAR_55)) eof_apply_arrangement_string(sp, EOF_TRACK_PRO_GUITAR_55);
 
 //#ifdef EOF_DEBUG_MIDI_IMPORT
 eof_log("\tMIDI import complete", 1);

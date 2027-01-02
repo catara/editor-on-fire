@@ -79,6 +79,7 @@ static int ncd_file_select_allegro_want_all(NCDFS_FILTER_LIST * lp)
 
 #ifdef ALLEGRO_LEGACY
 
+	char * ncd_file_select_allegro(int type, char * initial, const char * title, NCDFS_FILTER_LIST * lp);
 	char * ncd_file_select_a5(int type, char * initial, const char * title, NCDFS_FILTER_LIST * lp)
 	{
 		ALLEGRO_FILECHOOSER * fcp = NULL;
@@ -112,11 +113,36 @@ static int ncd_file_select_allegro_want_all(NCDFS_FILTER_LIST * lp)
 			flags |= ALLEGRO_FILECHOOSER_FILE_MUST_EXIST;
 			flags |= ALLEGRO_FILECHOOSER_FOLDER;
 		}
-		fcp = al_create_native_file_dialog(initial, title, pattern, flags);
+		{
+			char init_buf[1024] = {0};
+			const char *use_init = NULL;
+			const char *use_pat = pattern[0] ? pattern : NULL;
+			if(initial && initial[0]) {
+				strncpy(init_buf, initial, sizeof(init_buf) - 1);
+				size_t ilen = strlen(init_buf);
+				while(ilen > 1 && (init_buf[ilen - 1] == '/' || init_buf[ilen - 1] == '\\')) init_buf[--ilen] = 0;
+				if(file_exists(init_buf, FA_ALL, NULL)) use_init = init_buf;
+			}
+			if(!use_init) {
+				const char *home = getenv("HOME");
+				if(home && home[0]) use_init = home;
+			}
+			if(use_pat && strstr(use_pat, "*.eof")) use_pat = NULL;
+			fcp = al_create_native_file_dialog(use_init, title, use_pat, flags);
+		}
+		if(!fcp)
+		{
+			return ncd_file_select_allegro(type, initial, title, lp);
+		}
 		if(fcp)
 		{
-			al_show_native_file_dialog(all_get_display(), fcp);
+			bool shown = al_show_native_file_dialog(NULL, fcp);
 			c = al_get_native_file_dialog_count(fcp);
+			if(!shown && c == 0)
+			{
+				al_destroy_native_file_dialog(fcp);
+				return ncd_file_select_allegro(type, initial, title, lp);
+			}
 			if(c > 0)
 			{
 				strncpy(ncdfs_internal_return_path, al_get_native_file_dialog_path(fcp, 0), 1024 - 1);	//Guarantee the destination buffer cannot overflow

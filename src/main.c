@@ -349,6 +349,8 @@ char        eof_last_part_real_bass_33_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_guitar_33_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_bass_44_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_guitar_44_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
+char        eof_last_part_real_bass_55_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
+char        eof_last_part_real_guitar_55_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 char        eof_last_part_real_guitar_bonus_arr_type[EOF_ARR_CONFIG_STR_SIZE] = {0};
 
 char        eof_current_notes_panel_path[1024] = {0};	//The path to the current text file to display in the Notes panel (any non full path is expected to be relative to EOF's program folder)
@@ -4677,14 +4679,15 @@ void eof_destroy_data(void)
 // [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:32 CET] Persist & auto-load last .eof song + default to PART REAL_BASS & 1st difficulty
 static void eof_save_last_song_path(void) {
 	const char *home = getenv("HOME");
-	if(home && eof_song_loaded && eof_filename[0]) {
-		char dir[1024], fp[1024], cmd[1100];
+	if(home && eof_song_loaded && eof_song_path[0] && eof_loaded_song_name[0]) {
+		char dir[1024], fp[1024], eofp[1024], cmd[1100];
+		append_filename(eofp, eof_song_path, eof_loaded_song_name, sizeof(eofp));
 		snprintf(dir, sizeof(dir), "%s/Library/Application Support/EOF", home);
 		snprintf(cmd, sizeof(cmd), "mkdir -p \"%s\"", dir);
 		(void)system(cmd);
 		snprintf(fp, sizeof(fp), "%s/last_song.txt", dir);
 		FILE *f = fopen(fp, "w");
-		if(f) { fprintf(f, "%s\n", eof_filename); fclose(f); }
+		if(f) { fprintf(f, "%s\n", eofp); fclose(f); }
 	}
 }
 static void eof_get_last_song_path(char *out, size_t sz) {
@@ -5563,6 +5566,7 @@ int eof_initialize(int argc, char * argv[])
 	}
 
 	#ifdef ALLEGRO_LEGACY
+		eof_prepare_menus();
 		eof_set_up_native_menus(eof_main_menu);
 	#endif
 
@@ -7014,6 +7018,8 @@ EOF_SONG *eof_create_new_project_select_pro_guitar(void)
 	else if(eof_import_to_track_dialog[8].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_GUITAR_33;
 	else if(eof_import_to_track_dialog[9].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_BASS_44;
 	else if(eof_import_to_track_dialog[10].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_GUITAR_44;
+	else if(eof_import_to_track_dialog[11].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_BASS_55;
+	else if(eof_import_to_track_dialog[12].flags == D_SELECTED) user_selection = EOF_TRACK_PRO_GUITAR_55;
 
 	if(eof_song)
 	{

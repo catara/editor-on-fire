@@ -569,7 +569,11 @@ int eof_export_rocksmith_1_track(EOF_SONG * sp, char * fn, unsigned long track, 
 	{	//Otherwise use the track's native name
 		arrangement_name = sp->track[track]->name;
 	}
-	(void) snprintf(buffer, 600, "%s.xml", arrangement_name);
+	{
+		char safe_arr[256] = {0};
+		eof_build_sanitized_filename_string(arrangement_name, safe_arr);
+		(void) snprintf(buffer, 600, "%s.xml", safe_arr[0] ? safe_arr : sp->track[track]->name);
+	}
 	(void) replace_filename(fn, fn, buffer, 1024);
 	fp = pack_fopen(fn, "w");
 	if(!fp)
@@ -1713,7 +1717,11 @@ int eof_export_rocksmith_2_track(EOF_SONG * sp, char * fn, unsigned long track, 
 	{	//Otherwise use the track's native name
 		arrangement_name = sp->track[track]->name;
 	}
-	(void) snprintf(buffer, 600, "%s_RS2.xml", arrangement_name);
+	{
+		char safe_arr[256] = {0};
+		eof_build_sanitized_filename_string(arrangement_name, safe_arr);
+		(void) snprintf(buffer, 600, "%s_RS2.xml", safe_arr[0] ? safe_arr : sp->track[track]->name);
+	}
 	(void) replace_filename(fn, fn, buffer, 1024);
 	fp = pack_fopen(fn, "w");
 	if(!fp)
@@ -6599,6 +6607,10 @@ int eof_apply_arrangement_string(EOF_SONG *sp, unsigned long track)
 		str = eof_last_part_real_bass_44_arr_type;
 	else if(track == EOF_TRACK_PRO_GUITAR_44)
 		str = eof_last_part_real_guitar_44_arr_type;
+	else if(track == EOF_TRACK_PRO_BASS_55)
+		str = eof_last_part_real_bass_55_arr_type;
+	else if(track == EOF_TRACK_PRO_GUITAR_55)
+		str = eof_last_part_real_guitar_55_arr_type;
 	else if(track == EOF_TRACK_PRO_BASS_33)
 		str = eof_last_part_real_bass_33_arr_type;
 	else if(track == EOF_TRACK_PRO_GUITAR_33)

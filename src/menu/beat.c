@@ -4364,6 +4364,8 @@ MENU eof_menu_beat_events_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[15], eof_menu_beat_copy_events_track_16, NULL, 0, NULL},
 	{eof_menu_track_names[16], eof_menu_beat_copy_events_track_17, NULL, 0, NULL},
 	{eof_menu_track_names[17], eof_menu_beat_copy_events_track_18, NULL, 0, NULL},
+	{eof_menu_track_names[18], eof_menu_beat_copy_events_track_19, NULL, 0, NULL},
+	{eof_menu_track_names[19], eof_menu_beat_copy_events_track_20, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -4378,6 +4380,8 @@ MENU eof_rs_focus_menu_beat_events_copy_menu[EOF_TRACKS_MAX] =
 	{eof_menu_track_names[15], eof_menu_beat_copy_events_track_16, NULL, 0, NULL},
 	{eof_menu_track_names[16], eof_menu_beat_copy_events_track_17, NULL, 0, NULL},
 	{eof_menu_track_names[17], eof_menu_beat_copy_events_track_18, NULL, 0, NULL},
+	{eof_menu_track_names[18], eof_menu_beat_copy_events_track_19, NULL, 0, NULL},
+	{eof_menu_track_names[19], eof_menu_beat_copy_events_track_20, NULL, 0, NULL},
 	{NULL, NULL, NULL, 0, NULL}
 };
 
@@ -4454,6 +4458,8 @@ int eof_menu_beat_copy_events_track_15(void) { return eof_menu_beat_copy_events_
 int eof_menu_beat_copy_events_track_16(void) { return eof_menu_beat_copy_events_track_number(eof_song, 16, eof_selected_track); }
 int eof_menu_beat_copy_events_track_17(void) { return eof_menu_beat_copy_events_track_number(eof_song, 17, eof_selected_track); }
 int eof_menu_beat_copy_events_track_18(void) { return eof_menu_beat_copy_events_track_number(eof_song, 18, eof_selected_track); }
+int eof_menu_beat_copy_events_track_19(void) { return eof_menu_beat_copy_events_track_number(eof_song, 19, eof_selected_track); }
+int eof_menu_beat_copy_events_track_20(void) { return eof_menu_beat_copy_events_track_number(eof_song, 20, eof_selected_track); }
 
 int eof_menu_beat_copy_events_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack)
 {

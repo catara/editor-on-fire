@@ -314,6 +314,8 @@ typedef struct
 #define EOF_TRACK_PRO_GUITAR_33	16
 #define EOF_TRACK_PRO_BASS_44	17
 #define EOF_TRACK_PRO_GUITAR_44	18
+#define EOF_TRACK_PRO_BASS_55	19
+#define EOF_TRACK_PRO_GUITAR_55	20
 #define EOF_TRACK_PRO_KEYS		0
 	//Leave the pro keys macro defined to 0 to ensure MIDI import knows it's not a supported track type
 
@@ -449,7 +451,7 @@ typedef struct
 
 } EOF_VOCAL_TRACK;
 
-#define EOF_PRO_GUITAR_TRACKS_MAX	9
+#define EOF_PRO_GUITAR_TRACKS_MAX 12
 #define EOF_TUNING_LENGTH 6	//For now, the tuning array will only track 6 strings
 #define EOF_NUM_DEFINED_CHORDS 37
 #define EOF_COMBO_ARRANGEMENT 1

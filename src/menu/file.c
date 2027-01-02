@@ -815,6 +815,10 @@ int eof_menu_file_load(void)
 	eof_render();
 	returnedfn = ncd_file_select(0, eof_last_eof_path, "Load Song", eof_filter_eof_files);
 	eof_clear_input();
+	if(!returnedfn)
+	{
+		allegro_message("Load dialog returned NULL (canceled or dialog failed to open).\nInitial path was: %s", eof_last_eof_path);
+	}
 	if(returnedfn)
 	{	//If the user selected a file
 		int warn = 1;	//By default, warn about differences in the INI file
@@ -860,17 +864,21 @@ int eof_menu_file_load(void)
 			ogg_profile_name = eof_song->tags->ogg[0].filename;	//Store the pointer to the OGG profile filename to be updated by eof_load_ogg()
 			if(!eof_load_ogg(temp_filename, 2))	//If user does not provide audio, fail over to using silent audio
 			{
-				eof_log("\tCouldn't load guitar.ogg, continuing with no audio", 1);
-				eof_destroy_song(eof_song);
-				eof_song = NULL;
-				eof_song_loaded = 0;
-				eof_changes = eof_project_unsaved = 0;
-				eof_change_count = 0;
-				eof_show_mouse(NULL);
-				eof_cursor_visible = 1;
-				eof_pen_visible = 1;
-				eof_window_title_dirty = 1;
-				return 1;
+				allegro_message("Warning: Could not load OGG audio:\n%s\nOpening chart with silent audio.", temp_filename);
+				if(!eof_load_ogg(temp_filename, 1))
+				{
+					eof_log("\tCouldn't load guitar.ogg or silence, aborting load", 1);
+					eof_destroy_song(eof_song);
+					eof_song = NULL;
+					eof_song_loaded = 0;
+					eof_changes = eof_project_unsaved = 0;
+					eof_change_count = 0;
+					eof_show_mouse(NULL);
+					eof_cursor_visible = 1;
+					eof_pen_visible = 1;
+					eof_window_title_dirty = 1;
+					return 1;
+				}
 			}
 		}
 
@@ -3846,6 +3854,8 @@ int eof_new_chart(char * filename)
 		eof_song->track[EOF_TRACK_PRO_GUITAR_33]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
 		eof_song->track[EOF_TRACK_PRO_BASS_44]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
 		eof_song->track[EOF_TRACK_PRO_GUITAR_44]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
+		eof_song->track[EOF_TRACK_PRO_BASS_55]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
+		eof_song->track[EOF_TRACK_PRO_GUITAR_55]->flags |= EOF_TRACK_FLAG_UNLIMITED_DIFFS;
 		eof_note_type = 0;	//And start in the first difficulty tab
 	}
 
@@ -3871,13 +3881,15 @@ int eof_new_chart(char * filename)
 	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_33);
 	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_BASS_44);
 	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_44);
+	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_BASS_55);
+	eof_apply_arrangement_string(eof_song, EOF_TRACK_PRO_GUITAR_55);
 
 
 	//Cleanup
+	eof_song_loaded = 1;
+	eof_init_after_load(0);	//Initialize variables before quick save renders notes panel
 	(void) eof_menu_file_quick_save();
 	delete_file(tempfilename);
-	eof_song_loaded = 1;
-	eof_init_after_load(0);	//Initialize variables
 	eof_changes = eof_project_unsaved = 1;	//Reflect that until a save has been performed, no project file has been written to disk
 	eof_window_title_dirty = 1;
 	eof_cursor_visible = 1;
@@ -3885,6 +3897,10 @@ int eof_new_chart(char * filename)
 	eof_show_mouse(NULL);
 
 	eof_cdlc_on_ogg_import(filename);
+	eof_prepare_menus();
+	#ifdef ALLEGRO_LEGACY
+	eof_update_native_menus();
+	#endif
 	return 0;	//Return success
 }
 
@@ -4912,7 +4928,9 @@ int eof_save_helper(char *destfilename, char silent)
  	eof_log("\tSaving project", 1);
 	if(!eof_save_song(eof_song, eof_temp_filename))
 	{
-		allegro_message("Could not save song!");
+		if(!eof_disable_backups && tempfilename2[0] && exists(tempfilename2) && !exists(eof_temp_filename))
+			(void) eof_copy_file(tempfilename2, eof_temp_filename);
+		allegro_message("Could not save song to:\n%s", eof_temp_filename);
 		eof_show_mouse(NULL);
 		eof_cursor_visible = 1;
 		eof_pen_visible = 1;
@@ -5123,6 +5141,8 @@ int eof_save_helper(char *destfilename, char silent)
 			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_33, &user_warned) == 2) return 1;
 			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_44, &user_warned) == 2) return 1;
 			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_44, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_55, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_1_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_55, &user_warned) == 2) return 1;
 		}
 		if(eof_write_rs2_files)
 		{	//If the user wants to save Rocksmith 2 files
@@ -5139,6 +5159,8 @@ int eof_save_helper(char *destfilename, char silent)
 			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_33, &user_warned) == 2) return 1;
 			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_44, &user_warned) == 2) return 1;
 			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_44, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_BASS_55, &user_warned) == 2) return 1;
+			if(eof_export_rocksmith_2_track(eof_song, eof_temp_filename, EOF_TRACK_PRO_GUITAR_55, &user_warned) == 2) return 1;
 		}
 		if(eof_get_track_diff_size(eof_song, EOF_TRACK_VOCALS, 0))
 		{	//If there are lyrics in the main vocal set, export them in Rocksmith format as well
@@ -5146,9 +5168,11 @@ int eof_save_helper(char *destfilename, char silent)
 			unsigned long numlines;
 			EOF_PHRASE_SECTION temp;
 
+			char safe_vox_arr[256] = {0};
 			if((eof_song->track[EOF_TRACK_VOCALS]->flags & EOF_TRACK_FLAG_ALT_NAME) && (eof_song->track[EOF_TRACK_VOCALS]->altname[0] != '\0'))
 			{	//If the vocal track has an alternate name
-				arrangement_name = eof_song->track[EOF_TRACK_VOCALS]->altname;
+				eof_build_sanitized_filename_string(eof_song->track[EOF_TRACK_VOCALS]->altname, safe_vox_arr);
+				arrangement_name = safe_vox_arr[0] ? safe_vox_arr : eof_song->track[EOF_TRACK_VOCALS]->name;
 			}
 			else
 			{	//Otherwise use the track's native name

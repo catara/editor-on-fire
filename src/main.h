@@ -361,6 +361,8 @@ extern char        eof_last_part_real_bass_33_arr_type[EOF_ARR_CONFIG_STR_SIZE];
 extern char        eof_last_part_real_guitar_33_arr_type[EOF_ARR_CONFIG_STR_SIZE];
 extern char        eof_last_part_real_bass_44_arr_type[EOF_ARR_CONFIG_STR_SIZE];
 extern char        eof_last_part_real_guitar_44_arr_type[EOF_ARR_CONFIG_STR_SIZE];
+extern char        eof_last_part_real_bass_55_arr_type[EOF_ARR_CONFIG_STR_SIZE];
+extern char        eof_last_part_real_guitar_55_arr_type[EOF_ARR_CONFIG_STR_SIZE];
 extern char        eof_last_part_real_guitar_bonus_arr_type[EOF_ARR_CONFIG_STR_SIZE];
 extern char        eof_current_notes_panel_path[1024];
 extern char        eof_loaded_song_name[1024];

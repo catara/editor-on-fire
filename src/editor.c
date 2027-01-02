@@ -4608,26 +4608,27 @@ static void eof_add_or_replace_rs_tone(EOF_PRO_GUITAR_TRACK *tp, unsigned long p
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-16] Allow checklist DefT button in src/menu/song.c to call eof_apply_default_rs_tones()
 void eof_apply_default_rs_tones(void) {
 // [END Gemini4Hydrogen&catara | 2026-12-16]
-	int trs[5] = {9, 8, 12, 14, 11};
-	const char *tr_labels[5] = {"Lead", "Bass", "Rhythm", "Bonus Lead", "Bonus Bass"};
+	int trs[11] = {9, 8, 12, 14, 11, 15, 16, 17, 18, 19, 20};
+	const char *tr_labels[11] = {"Lead", "Bass", "Rhythm", "Bonus Lead", "Bonus Bass", "Bass 33", "Guitar 33", "Bass 44", "Guitar 44", "Bass 55", "Guitar 55"};
 	const char *def_gtr = get_config_string("rocksmith_tones", "default_guitar", "Default_Guitar");
 	const char *def_bass = get_config_string("rocksmith_tones", "default_bass", "Default_Bass");
 	const char *lead_tone = get_config_string("rocksmith_tones", "lead_tone", "Guitar_Lead");
 	const char *rhy_tone = get_config_string("rocksmith_tones", "rhythm_tone", "Guitar_Rhythm");
 	const char *bass_tone = get_config_string("rocksmith_tones", "bass_tone", "Bass");
 	char summary[3072] = {0};
-	unsigned long tr_first_note[5] = {ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX};
-	unsigned long tr_pre_pos[5] = {0, 0, 0, 0, 0};
-	const char *tr_start_tone[5] = {NULL, NULL, NULL, NULL, NULL};
-	const char *tr_main_tone[5] = {NULL, NULL, NULL, NULL, NULL};
+	unsigned long tr_first_note[11] = {ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX, ULONG_MAX};
+	unsigned long tr_pre_pos[11] = {0};
+	const char *tr_start_tone[11] = {NULL};
+	const char *tr_main_tone[11] = {NULL};
 	int active_count = 0, has_rs_sections = 0, actions_needed = 0, t;
 	unsigned long ev, pad_end = 0;
 	unsigned long earliest_tone_pos = ULONG_MAX, earliest_note_pos = ULONG_MAX, second_note_pos = ULONG_MAX, lead_note_pos = ULONG_MAX;
 	if(!eof_song) return;
 	if(eof_song->beats > 0 && eof_song->beat[0]) pad_end = eof_song->beat[0]->pos;
-	for(t = 0; t < 5; t++) {
+	for(t = 0; t < 11; t++) {
 		int tr = trs[t]; EOF_PRO_GUITAR_TRACK *tp; unsigned long n, first_pos = ULONG_MAX, pre_pos, tnum;
-		int is_bass = (tr == 8 || tr == 11);
+		int is_bass = (tr == 8 || tr == 11 || tr == 15 || tr == 17 || tr == 19);
+		char comb[256] = {0};
 		if(tr >= (int)eof_song->tracks || !eof_song->track[tr]) continue;
 		tnum = eof_song->track[tr]->tracknum;
 		if(tnum >= eof_song->pro_guitar_tracks) continue;
@@ -4636,10 +4637,18 @@ void eof_apply_default_rs_tones(void) {
 		for(n = 0; n < tp->notes; n++)
 			if(tp->note[n] && tp->note[n]->pos < first_pos) first_pos = tp->note[n]->pos;
 		if(first_pos == ULONG_MAX) continue;
-		active_count++; tr_first_note[t] = first_pos; tr_start_tone[t] = is_bass ? def_bass : def_gtr;
-		if(is_bass) tr_main_tone[t] = bass_tone;
-		else if(tp->arrangement == 2) tr_main_tone[t] = rhy_tone;
-		else tr_main_tone[t] = lead_tone;
+		snprintf(comb, sizeof(comb), "%s %s", eof_song->track[tr]->name, (eof_song->track[tr]->flags & EOF_TRACK_FLAG_ALT_NAME) ? eof_song->track[tr]->altname : "");
+		active_count++; tr_first_note[t] = first_pos;
+		if(tp->arrangement == EOF_BASS_ARRANGEMENT) is_bass = 1;
+		if(strcasestr(comb, "bass") && !strcasestr(comb, "synth")) { tr_start_tone[t] = def_bass; tr_main_tone[t] = bass_tone; }
+		else if(strcasestr(comb, "piano") || strcasestr(comb, "keys") || strcasestr(comb, "rhodes")) { tr_start_tone[t] = "Default_Piano"; tr_main_tone[t] = "Piano"; }
+		else if(strcasestr(comb, "synth")) { tr_start_tone[t] = "Default_Synth"; tr_main_tone[t] = "Synth"; }
+		else if(strcasestr(comb, "string") || strcasestr(comb, "violin") || strcasestr(comb, "cello")) { tr_start_tone[t] = "Default_Strings"; tr_main_tone[t] = "Strings"; }
+		else if(strcasestr(comb, "wind") || strcasestr(comb, "flute") || strcasestr(comb, "clarinet") || strcasestr(comb, "oboe") || strcasestr(comb, "horn")) { tr_start_tone[t] = "Default_Wind"; tr_main_tone[t] = "Wind"; }
+		else if(strcasestr(comb, "sax") || strcasestr(comb, "tenor")) { tr_start_tone[t] = "Default_Sax"; tr_main_tone[t] = "Sax"; }
+		else if(is_bass) { tr_start_tone[t] = def_bass; tr_main_tone[t] = bass_tone; }
+		else if(tp->arrangement == 2) { tr_start_tone[t] = def_gtr; tr_main_tone[t] = rhy_tone; }
+		else { tr_start_tone[t] = def_gtr; tr_main_tone[t] = lead_tone; }
 		if(first_pos >= 500 && (pad_end == 0 || first_pos >= pad_end + 500)) pre_pos = first_pos - 500;
 		else pre_pos = (first_pos > 50) ? (first_pos - 50) : ((first_pos > 1) ? 1 : 0);
 		if(pre_pos == 0 && first_pos > 1) pre_pos = 1;
@@ -4653,7 +4662,7 @@ void eof_apply_default_rs_tones(void) {
 		  strncat(summary, line, sizeof(summary) - strlen(summary) - 1); }
 	}
 	if(active_count == 0) { allegro_message("No populated Pro Guitar/Bass tracks found."); return; }
-	for(t = 0; t < 5; t++)
+	for(t = 0; t < 11; t++)
 		if(tr_first_note[t] != ULONG_MAX && tr_first_note[t] > earliest_note_pos && tr_first_note[t] < second_note_pos) second_note_pos = tr_first_note[t];
 	int has_rs_phrases = 0;
 	unsigned long first_rs_section_beat = ULONG_MAX;
@@ -4712,7 +4721,7 @@ void eof_apply_default_rs_tones(void) {
 	}
 	eof_cursor_visible = 1; eof_pen_visible = 1;
 	eof_prepare_undo(EOF_UNDO_TYPE_NONE);
-	for(t = 0; t < 5; t++) {
+	for(t = 0; t < 11; t++) {
 		int tr = trs[t]; EOF_PRO_GUITAR_TRACK *tp;
 		if(tr_first_note[t] == ULONG_MAX) continue;
 		tp = eof_song->pro_guitar_track[eof_song->track[tr]->tracknum];
@@ -6840,15 +6849,28 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 			textprintf_ex(eof_screen, eof_mono_font, eof_screen_layout.controls_x + 153, 23 + 8, eof_color_white, -1, "%02u:%02u", min, sec);
 			{
 				// [BEGIN Gemini4Hydrogen&catara | 2026-11-26 00:32 CET] Render single-row full-height 17-button toolbar incl. DefT (Default Tones) (y=3..21)
-				const char *r1[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "B33", "G33", "B44", "G44", "Voc"};
-				int trs[] = {9, 8, 12, 14, 11, 15, 16, 17, 18, 6};
-// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
+				const char *r1[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "B33", "G33", "B44", "G44", "B55", "G55", "Voc"};
+				int trs[] = {9, 8, 12, 14, 11, 15, 16, 17, 18, 19, 20, 6};
+				char lbls1[12][24];
+				int ws1[12], tot_w1 = 0, cur_x1;
 				extern int eof_chk_open_eapps_btn(DIALOG *d);
 				const char *r2[] = {"+Tone", "DefT", "+Sect", "FHP", "Rest", "Prev", "Rate", "Swap", "Props", "Sil", "Imp", "E-APPs", "Save", "Export"};
-				int w1 = 44, w2 = 38, i;
+				int w2 = 38, i;
 				int bx2 = eof_screen_width - (14 * (w2 + 2)) - 4;
-				// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
-				int bx1 = bx2 - (10 * (w1 + 2)) - 6;
+				for(i = 0; i < 12; i++) {
+					int tr = trs[i], hn = (eof_song && tr > 0 && eof_get_track_size_all(eof_song, tr) > 0) ? 1 : 0;
+					snprintf(lbls1[i], sizeof(lbls1[i]), "%s%s", hn ? "*" : "", r1[i]);
+					if(eof_song && tr > 0 && tr < (int)eof_song->tracks && eof_song->track[tr] && tr != 6) {
+						unsigned long arr = eof_get_pro_guitar_track_arrangement_type(eof_song, tr), flg = eof_song->track[tr]->flags;
+						char tags[8] = {0}; int tp = 0;
+						if(arr == 2) tags[tp++] = 82; else if(arr == 3 && tr != 9) tags[tp++] = 76;
+						if(flg & 16) tags[tp++] = 66; if(flg & 64) tags[tp++] = 65;
+						if(tp > 0) { strncat(lbls1[i], ":", sizeof(lbls1[i])-strlen(lbls1[i])-1); strncat(lbls1[i], tags, sizeof(lbls1[i])-strlen(lbls1[i])-1); }
+					}
+					ws1[i] = (i >= 5 && i <= 10) ? (text_length(font, lbls1[i]) + 6) : 42;
+					tot_w1 += ws1[i] + 2;
+				}
+				int bx1 = bx2 - tot_w1 - 4;
 				{
 					extern int eof_is_stem_playback_active(void);
 					char bpm_lbl[24] = "BPM:--";
@@ -6866,19 +6888,13 @@ void eof_render_editor_window_common(EOF_WINDOW *window)
 					rect(eof_screen, bxp, 3, bxp + 64, 21, eof_color_white);
 					textout_centre_ex(eof_screen, font, bpm_lbl, bxp + 32, 8, eof_color_cyan, -1);
 				}
-				for(i = 0; i < 10; i++) {
-					char lbl[24]; int tr = trs[i], hn = (eof_song && tr > 0 && eof_get_track_size_all(eof_song, tr) > 0) ? 1 : 0, x1 = bx1 + i * (w1 + 2);
+				cur_x1 = bx1;
+				for(i = 0; i < 12; i++) {
+					int tr = trs[i], hn = (eof_song && tr > 0 && eof_get_track_size_all(eof_song, tr) > 0) ? 1 : 0, x1 = cur_x1, bw = ws1[i];
 					int col = (tr > 0 && eof_selected_track == tr) ? eof_color_green : (hn ? makecol(40, 105, 175) : makecol(60, 60, 60));
-					snprintf(lbl, sizeof(lbl), "%s%s", hn ? "*" : "", r1[i]);
-					if(eof_song && tr > 0 && tr != 6) {
-						unsigned long arr = eof_get_pro_guitar_track_arrangement_type(eof_song, tr), flg = eof_song->track[tr]->flags;
-						char tags[8] = {0}; int tp = 0;
-						if(arr == 2) tags[tp++] = 82; else if(arr == 3 && tr != 9) tags[tp++] = 76;
-						if(flg & 16) tags[tp++] = 66; if(flg & 64) tags[tp++] = 65;
-						if(tp > 0) { strncat(lbl, ":", sizeof(lbl)-strlen(lbl)-1); strncat(lbl, tags, sizeof(lbl)-strlen(lbl)-1); }
-					}
-					rectfill(eof_screen, x1, 3, x1 + w1, 21, col); rect(eof_screen, x1, 3, x1 + w1, 21, eof_color_white);
-					textout_centre_ex(eof_screen, font, lbl, x1 + w1 / 2, 8, eof_color_white, -1);
+					rectfill(eof_screen, x1, 3, x1 + bw, 21, col); rect(eof_screen, x1, 3, x1 + bw, 21, eof_color_white);
+					textout_centre_ex(eof_screen, font, lbls1[i], x1 + bw / 2, 8, eof_color_white, -1);
+					cur_x1 += bw + 2;
 				}
 // [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 				for(i = 0; i < 14; i++) {
@@ -8505,17 +8521,35 @@ void eof_editor_logic_common(void)
 
 	/* [BEGIN Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] Handle 2-row toolbar clicks above timeline */
 	if(!eof_full_height_3d_preview && !eof_full_screen_3d) {
-		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 14, 15, 16, 17, 5}, i;
-// [BEGIN Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
-		int bx2 = eof_screen_width - (14 * 40) - 4, bx1 = bx2 - (10 * 46) - 6;
+		static int rs_btn = -1; int midx[] = {8, 7, 11, 13, 10, 14, 15, 16, 17, 18, 19, 5}, i;
+		const char *r1c[] = {"Lead", "Bass", "Rhy", "BonG", "BonB", "B33", "G33", "B44", "G44", "B55", "G55", "Voc"};
+		int trsc[] = {9, 8, 12, 14, 11, 15, 16, 17, 18, 19, 20, 6}, ws1c[12], tot_w1c = 0, cx1c;
+		for(i = 0; i < 12; i++) {
+			char ltmp[24]; int tr = trsc[i], hn = (eof_song && tr > 0 && eof_get_track_size_all(eof_song, tr) > 0) ? 1 : 0;
+			snprintf(ltmp, sizeof(ltmp), "%s%s", hn ? "*" : "", r1c[i]);
+			if(eof_song && tr > 0 && tr < (int)eof_song->tracks && eof_song->track[tr] && tr != 6) {
+				unsigned long arr = eof_get_pro_guitar_track_arrangement_type(eof_song, tr), flg = eof_song->track[tr]->flags;
+				char tags[8] = {0}; int tp = 0;
+				if(arr == 2) tags[tp++] = 82; else if(arr == 3 && tr != 9) tags[tp++] = 76;
+				if(flg & 16) tags[tp++] = 66; if(flg & 64) tags[tp++] = 65;
+				if(tp > 0) { strncat(ltmp, ":", sizeof(ltmp)-strlen(ltmp)-1); strncat(ltmp, tags, sizeof(ltmp)-strlen(ltmp)-1); }
+			}
+			ws1c[i] = (i >= 5 && i <= 10) ? (text_length(font, ltmp) + 6) : 42;
+			tot_w1c += ws1c[i] + 2;
+		}
+		int bx2 = eof_screen_width - (14 * 40) - 4, bx1 = bx2 - tot_w1c - 4;
 		if((mouse_b & 1) && eof_scaled_mouse_y >= 3 && eof_scaled_mouse_y <= 21) {
 			if(eof_scaled_mouse_x >= bx1 - 114 && eof_scaled_mouse_x <= bx1 - 72) rs_btn = 31;
 			if(eof_scaled_mouse_x >= bx1 - 68 && eof_scaled_mouse_x <= bx1 - 4) rs_btn = 30;
-			for(i = 0; i < 10; i++) if(eof_scaled_mouse_x >= bx1 + i*46 && eof_scaled_mouse_x <= bx1 + i*46 + 44) rs_btn = i;
-			for(i = 0; i < 14; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 10 + i;
+			cx1c = bx1;
+			for(i = 0; i < 12; i++) { if(eof_scaled_mouse_x >= cx1c && eof_scaled_mouse_x <= cx1c + ws1c[i]) rs_btn = i; cx1c += ws1c[i] + 2; }
+			for(i = 0; i < 14; i++) if(eof_scaled_mouse_x >= bx2 + i*40 && eof_scaled_mouse_x <= bx2 + i*40 + 38) rs_btn = 12 + i;
 		} else if(rs_btn >= 0) {
 			int act = rs_btn; rs_btn = -1;
-			if(act < 10 && (eof_track_selected_menu + midx[act])->proc) (void)(eof_track_selected_menu + midx[act])->proc();
+			if(act < 12) { if((eof_track_selected_menu + midx[act])->proc) (void)(eof_track_selected_menu + midx[act])->proc(); }
+			else {
+				if(act >= 12 && act < 30) act -= 2;
+				if(0) {}
 			else if(act == 10) (void)eof_track_rs_tone_change_add();
 			else if(act == 11) eof_apply_default_rs_tones();
 			else if(act == 12) (void)eof_rocksmith_section_dialog_add();
@@ -8526,14 +8560,15 @@ void eof_editor_logic_common(void)
 			else if(act == 17) (void)eof_menu_song_swap_piano_rolls();
 			else if(act == 18) (void)eof_menu_song_properties();
 			else if(act == 21) (void)eof_chk_open_eapps_btn(NULL);
-			else if(act == 22) (void)eof_menu_file_quick_save();
+			else if(act == 22) (void)eof_menu_file_save();
 			else if(act == 23) (void)eof_menu_rocksmith_export_checklist();
 			else if(act == 19) (void)eof_menu_song_add_silence();
 			// [END Gemini4Hydrogen&catara | 2026-12-13 21:29 CET]
 			else if(act == 30) (void)eof_menu_beat_bpm_change();
 			else if(act == 31) { extern int eof_select_playback_audio_btn(DIALOG *d); (void)eof_select_playback_audio_btn(NULL); }
 			else if(act == 20) { if(eof_selected_track == 6) (void)eof_menu_file_lyrics_import(); else (void)eof_menu_file_gp_import(); }
-		}
+					}
+}
 	}
 	/* [END Gemini4Hydrogen&catara | 2026-11-24 15:52 CET] */
 

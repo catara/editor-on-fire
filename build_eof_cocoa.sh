@@ -29,31 +29,42 @@ if [ ! -d ~/editor-on-fire/.git ]; then
   git clone "$E"
 fi
 
-# [BEGIN gemini&catara | Auto-increment version v0.2.<counter>.<timestamp> in README_MACOS_BUILD.md]
+# [BEGIN gemini&catara | Auto-increment version v0.2.<newfeatures>.<fixes>.<compilation_counter>.<timestamp>]
 python3 -c '
 import datetime, os, re, subprocess
 repo = os.path.expanduser("~/editor-on-fire")
 cf = os.path.join(repo, ".build_counter")
+feat_f = os.path.join(repo, ".feature_counter")
+fix_f = os.path.join(repo, ".fix_counter")
 rf = os.path.join(repo, "README_MACOS_BUILD.md")
 cnt = int(open(cf).read().strip()) + 1 if os.path.exists(cf) else 1
+feat_cnt = int(open(feat_f).read().strip()) if os.path.exists(feat_f) else 25
+fix_cnt = int(open(fix_f).read().strip()) if os.path.exists(fix_f) else (cnt - feat_cnt if cnt > feat_cnt else 0)
+btype = os.environ.get("BUILD_TYPE", "fix").strip().lower()
+if btype in ("feature", "feat", "new"):
+    feat_cnt += 1
+else:
+    fix_cnt += 1
 open(cf, "w").write(str(cnt) + "\n")
+open(feat_f, "w").write(str(feat_cnt) + "\n")
+open(fix_f, "w").write(str(fix_cnt) + "\n")
 ts = datetime.datetime.now().strftime("%Y%m%d-%H%M")
 hts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
-ver = f"v0.2.{cnt}.{ts}"
+ver = f"v0.2.{feat_cnt}.{fix_cnt}.{cnt}.{ts}"
 if os.path.exists(rf):
     txt = open(rf).read()
-    txt = re.sub(r"`v0\.[12]\.\d+\.[0-9-]+`", f"`{ver}`", txt, count=1)
+    txt = re.sub(r"`v0\.[12]\.[0-9.]+-[0-9]+`", f"`{ver}`", txt, count=1)
     txt = re.sub(r"\*\*Last Built:\*\* .*", f"**Last Built:** {hts}", txt, count=1)
-    # [BEGIN gemini&catara | 2026-11-29 12:04 CET] Record actual build features/fixes from git log instead of generic placeholder
-    try:
-        commits = subprocess.check_output(["git", "-C", repo, "log", "-n", "5", "--pretty=format:%s"], text=True).splitlines()
-        changes = "; ".join(c for c in commits if not c.startswith("Update README_MACOS_BUILD.md"))[:220]
-    except Exception:
-        changes = ""
+    changes = os.environ.get("BUILD_DESC", "").strip()
     if not changes:
-        changes = os.environ.get("BUILD_DESC") or os.popen("git status -s | cut -c4- | paste -sd, -").read().strip() or "Incremental macOS Cocoa arm64 build"
+        try:
+            commits = subprocess.check_output(["git", "-C", repo, "log", "-n", "3", "--pretty=format:%s"], text=True).splitlines()
+            changes = "; ".join(c for c in commits if not c.startswith("Update README_MACOS_BUILD.md"))[:220]
+        except Exception:
+            changes = ""
+    if not changes:
+        changes = "Incremental macOS Cocoa arm64 build"
     row = f"| `{ver}` | {hts} | macOS Cocoa arm64 | {changes} |"
-    # [END gemini&catara | 2026-11-29 12:04 CET]
     if row not in txt:
         txt = txt.rstrip() + "\n" + row + "\n"
     open(rf, "w").write(txt)
@@ -63,9 +74,9 @@ if os.path.exists(hf):
     heol = b"\r\n" if b"\r\n" in hraw else b"\n"
     hstr = hraw.decode("latin1").replace("\r\n", "\n")
     d_only = datetime.datetime.now().strftime("%Y-%m-%d")
-    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[12]\.\d+\)", f"as of {d_only} (Catara\x27s fork v0.2.{cnt})", hstr)
+    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[12]\.[0-9.]+\)", f"as of {d_only} (Catara\x27s fork v0.2.{feat_cnt}.{fix_cnt}.{cnt})", hstr)
     open(hf, "wb").write(hstr.replace("\n", "\r\n" if heol == b"\r\n" else "\n").encode("latin1"))
-print(f"Updated README_MACOS_BUILD.md -> {ver}")
+print(f"Updated README_MACOS_BUILD.md -> {ver} (features={feat_cnt}, fixes={fix_cnt}, builds={cnt})")
 '
 # [END gemini&catara]
 

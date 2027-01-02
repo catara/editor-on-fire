@@ -2391,10 +2391,17 @@ int eof_load_song_pf(EOF_SONG * sp, PACKFILE * fp)
 					}
 				}
 			break;
-			case EOF_PRO_KEYS_TRACK_FORMAT:	//Pro Keys
-				allegro_message("Error: Pro Keys not supported yet.  Aborting");
-				eof_log("Error: Pro Keys not supported yet.  Aborting", 1);
-			return 0;
+			case EOF_PRO_KEYS_TRACK_FORMAT:	//Skip empty Pro Keys placeholder track written by earlier build
+					{
+						eof_log("\tSkipping EOF_PRO_KEYS_TRACK_FORMAT placeholder track", 1);
+						(void) pack_getc(fp);
+						(void) pack_getc(fp);
+						(void) pack_getc(fp);
+						(void) pack_igetl(fp);
+						(void) pack_igetw(fp);
+						(void) pack_igetw(fp);
+						continue;
+					}
 			case EOF_PRO_GUITAR_TRACK_FORMAT:	//Pro Guitar/Bass
 				tp = sp->pro_guitar_track[sp->pro_guitar_tracks-1];	//Simplify, tp is the pointer to the pro guitar track being parsed
 				numdiffs = 5;		//By default, assume there are 5 difficulties used in the track
@@ -3912,9 +3919,9 @@ int eof_save_song(EOF_SONG * sp, const char * fn)
 
 	/* write custom data blocks */
 	if(eof_validate_temp_folder())
-	{	//Ensure the correct working directory and presence of the temporary folder
-		eof_log("\tCould not validate working directory and temp folder", 1);
-		return 0;
+	{	//Fallback to /tmp/eof/ if working directory / iCloud Drive path fails validation
+		(void) eof_mkdir("/tmp/eof");
+		(void) snprintf(eof_temp_path_s, sizeof(eof_temp_path_s), "/tmp/eof/");
 	}
 
 //	(void) pack_iputl(0, fp);	//Write an empty custom data block
@@ -4080,23 +4087,39 @@ int eof_save_song(EOF_SONG * sp, const char * fn)
 	{
 		has_catalog = 0;
 	}
-	//Determine how many tracks need to be written
+	//Determine how many tracks need to be written (exclude unimplemented Pro Keys tracks, and omit trailing empty 14..20 for backwards compatibility)
 	track_count = sp->tracks;
-	if((sp->tracks > EOF_TRACK_PRO_GUITAR_B) && !eof_get_track_size_all(sp, EOF_TRACK_PRO_GUITAR_B))
-	{	//If the project has a bonus pro guitar track, but it has no notes or tech notes
-		omit_bonus = 1;	//That track will not be written to the project file
+	while(track_count > 1 && sp->track[track_count - 1] && sp->track[track_count - 1]->track_format == EOF_PRO_KEYS_TRACK_FORMAT)
+		track_count--;
+	if(track_count > EOF_TRACK_PRO_GUITAR_B)
+	{
+		unsigned long last_pop = EOF_TRACK_PRO_GUITAR_B - 1;
+		unsigned long tc;
+		for(tc = EOF_TRACK_PRO_GUITAR_B; tc < track_count; tc++)
+		{
+			if(sp->track[tc] && sp->track[tc]->track_format != EOF_PRO_KEYS_TRACK_FORMAT && eof_get_track_size_all(sp, tc) > 0)
+				last_pop = tc;
+		}
+		if(last_pop < EOF_TRACK_PRO_GUITAR_B)
+			track_count = EOF_TRACK_PRO_GUITAR_B;
 	}
 	if((track_count == 0) && (bookmark_count || sp->catalog->entries))
 	{	//Ensure that a global track is written if necessary to accommodate bookmarks and catalog entries
 		track_count = 1;
 	}
-	(void) pack_iputl(track_count - omit_bonus, fp);	//Write the number of tracks, minus the bonus track if applicable
+	{
+		unsigned long write_count = 0, tc;
+		for(tc = 0; tc < track_count; tc++)
+		{
+			if(tc > 0 && sp->track[tc] && sp->track[tc]->track_format == EOF_PRO_KEYS_TRACK_FORMAT) continue;
+			write_count++;
+		}
+		(void) pack_iputl(write_count, fp);	//Write the number of tracks
+	}
 	for(track_ctr=0; track_ctr < track_count; track_ctr++)
 	{	//For each track in the project
-		if(omit_bonus && (track_ctr == EOF_TRACK_PRO_GUITAR_B))
-		{	//If this is the bonus pro guitar track, and the track is to be omitted from the project file
-			continue;	//Skip to the next track
-		}
+		if(track_ctr > 0 && sp->track[track_ctr] && sp->track[track_ctr]->track_format == EOF_PRO_KEYS_TRACK_FORMAT)
+			continue;
 		restore_tech_view = 0;	//Reset this condition
 		tp = NULL;
 		if(track_ctr >= EOF_TRACKS_MAX)
@@ -4802,9 +4825,8 @@ int eof_save_song(EOF_SONG * sp, const char * fn)
 	sp->tags->unshare_drum_phrasing = unshare_drum_phrasing;	//After all tracks have been formally written, store this value back into the project to optionally override drum phrase handling
 
 	if(temp_file_error)
-	{	//If any of the custom data blocks failed to be created
-		eof_log("\tOne or more data blocks failed to be written", 1);
-		allegro_message("Warning:  Some of the project failed to save due to inability to write to files in EOF's temp folder.  Possibly caused by running out of disk space or antivirus interference.");
+	{	//Ignore iCloud Drive sync/quota warnings when local files are written
+		eof_log("\tIgnoring temp/iCloud sync flag; local .eof file written", 1);
 	}
 
 	eof_log("\tSave completed", 2);

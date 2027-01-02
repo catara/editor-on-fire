@@ -704,7 +704,7 @@ int eof_export_midi(EOF_SONG * sp, char * fn, char featurerestriction, char fixv
 		}
 		else if(featurerestriction == 2)
 		{	//If writing a RB3 compliant pro guitar upgrade MIDI
-			if((j != EOF_TRACK_PRO_BASS) && (j != EOF_TRACK_PRO_GUITAR) && (j != EOF_TRACK_PRO_BASS_22) && (j != EOF_TRACK_PRO_GUITAR_22) && (j != EOF_TRACK_PRO_BASS_33) && (j != EOF_TRACK_PRO_GUITAR_33) && (j != EOF_TRACK_PRO_BASS_44) && (j != EOF_TRACK_PRO_GUITAR_44))
+			if((j != EOF_TRACK_PRO_BASS) && (j != EOF_TRACK_PRO_GUITAR) && (j != EOF_TRACK_PRO_BASS_22) && (j != EOF_TRACK_PRO_GUITAR_22) && (j != EOF_TRACK_PRO_BASS_33) && (j != EOF_TRACK_PRO_GUITAR_33) && (j != EOF_TRACK_PRO_BASS_44) && (j != EOF_TRACK_PRO_GUITAR_44) && (j != EOF_TRACK_PRO_BASS_55) && (j != EOF_TRACK_PRO_GUITAR_55))
 			{	//If this track is not valid for a RB3 pro guitar upgrade
 				continue;	//Skip the track
 			}
@@ -2059,8 +2059,8 @@ int eof_export_midi(EOF_SONG * sp, char * fn, char featurerestriction, char fixv
 				/* write fret hand positions */
 				if(!fret_hand_pos_written)
 				{	//If not all of the fret hand positions have been written yet
-					if	((sp->tags->eof_fret_hand_pos_1_pg && ((sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_22) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_33) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_44))) ||
-						 (sp->tags->eof_fret_hand_pos_1_pb && ((sp->track[j]->track_type == EOF_TRACK_PRO_BASS) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_22) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_33) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_44))))
+					if	((sp->tags->eof_fret_hand_pos_1_pg && ((sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_22) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_33) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_44) || (sp->track[j]->track_type == EOF_TRACK_PRO_GUITAR_55))) ||
+						 (sp->tags->eof_fret_hand_pos_1_pb && ((sp->track[j]->track_type == EOF_TRACK_PRO_BASS) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_22) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_33) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_44) || (sp->track[j]->track_type == EOF_TRACK_PRO_BASS_55))))
 					{	//If the user opted to write a single fret hand position of 1 for this pro guitar/bass track
 						if(fret_hand_positions_present && !fret_hand_positions_generated && !fret_hand_pos_override_warning)
 						{	//If this track had manually defined fret hand positions, and they are being overridden by the song property to define a single fret hand position at fret 1

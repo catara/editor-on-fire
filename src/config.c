@@ -762,6 +762,8 @@ void eof_load_config(char * fn)
 	(void) ustrzcpy(eof_last_part_real_guitar_33_arr_type, sizeof(eof_last_part_real_guitar_33_arr_type), get_config_string("other", "eof_last_part_real_guitar_33_arr_type", ""));
 	(void) ustrzcpy(eof_last_part_real_bass_44_arr_type, sizeof(eof_last_part_real_bass_44_arr_type), get_config_string("other", "eof_last_part_real_bass_44_arr_type", ""));
 	(void) ustrzcpy(eof_last_part_real_guitar_44_arr_type, sizeof(eof_last_part_real_guitar_44_arr_type), get_config_string("other", "eof_last_part_real_guitar_44_arr_type", ""));
+	(void) ustrzcpy(eof_last_part_real_bass_55_arr_type, sizeof(eof_last_part_real_bass_55_arr_type), get_config_string("other", "eof_last_part_real_bass_55_arr_type", ""));
+	(void) ustrzcpy(eof_last_part_real_guitar_55_arr_type, sizeof(eof_last_part_real_guitar_55_arr_type), get_config_string("other", "eof_last_part_real_guitar_55_arr_type", ""));
 	(void) ustrzcpy(eof_last_part_real_guitar_bonus_arr_type, sizeof(eof_last_part_real_guitar_bonus_arr_type), get_config_string("other", "eof_last_part_real_guitar_bonus_arr_type", ""));
 
 	//Read default INI settings
@@ -1117,6 +1119,8 @@ void eof_save_config(char * fn)
 	set_config_string("other", "eof_last_part_real_guitar_33_arr_type", eof_last_part_real_guitar_33_arr_type);
 	set_config_string("other", "eof_last_part_real_bass_44_arr_type", eof_last_part_real_bass_44_arr_type);
 	set_config_string("other", "eof_last_part_real_guitar_44_arr_type", eof_last_part_real_guitar_44_arr_type);
+	set_config_string("other", "eof_last_part_real_bass_55_arr_type", eof_last_part_real_bass_55_arr_type);
+	set_config_string("other", "eof_last_part_real_guitar_55_arr_type", eof_last_part_real_guitar_55_arr_type);
 	set_config_string("other", "eof_last_part_real_guitar_bonus_arr_type", eof_last_part_real_guitar_bonus_arr_type);
 
 	//Delete existing default INI settings from config file

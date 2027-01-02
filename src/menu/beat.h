@@ -228,6 +228,8 @@ int eof_menu_beat_copy_events_track_15(void);
 int eof_menu_beat_copy_events_track_16(void);
 int eof_menu_beat_copy_events_track_17(void);
 int eof_menu_beat_copy_events_track_18(void);
+int eof_menu_beat_copy_events_track_19(void);
+int eof_menu_beat_copy_events_track_20(void);
 int eof_menu_beat_copy_events_track_number(EOF_SONG *sp, unsigned long sourcetrack, unsigned long desttrack);
 	//Copies the text events changes from the specified source track to the destination track
 
