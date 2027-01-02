@@ -2,7 +2,7 @@
 
 - **Authors:** Gemini4Hydrogen & catara
 - **Fork Repository:** `https://github.com` (forked from `raynebc/editor-on-fire` `rc16`)
-- **Current Version:** `v0.2.26.232.257.20270102-0328` (`v0.2.<compilation_counter>.<compilation_timestamp>`)
+- **Current Version:** `v0.3.26.234.259.20270102-0407` (`v0.3.<compilation_counter>.<compilation_timestamp>`)
 - **Last Updated:** 2026-12-17 15:40 CET
 - **Target Platform:** Apple Silicon Macs (M1/M2/M3/M4+) running **macOS 27.2.x** (plus portable `linux/amd64` Docker + XQuartz build)
 - **Dependencies:** `NewCreature/Allegro-Legacy` + `Allegro 5` + `alogg` + `dylibbundler`
@@ -487,3 +487,5 @@ open ~/Desktop/EOF-XQuartz.app
 | `v0.2.26.230.255.20270102-0235` | 2027-01-02 02:35 | macOS Cocoa arm64 | Fix Leading Silence shell escaping/PATH and add macOS status/error alerts; Dynamically size Select Playback OGG Track dialog to fit longest stem label; Add B33/G33/B44/G44 toolbar buttons, auto-upgrade Tenor/Piano flags, |
 | `v0.2.26.231.256.20270102-0324` | 2027-01-02 03:24 | macOS Cocoa arm64 | Fix Leading Silence shell escaping/PATH and add macOS status/error alerts; Dynamically size Select Playback OGG Track dialog to fit longest stem label; Add B33/G33/B44/G44 toolbar buttons, auto-upgrade Tenor/Piano flags, |
 | `v0.2.26.232.257.20270102-0328` | 2027-01-02 03:28 | macOS Cocoa arm64 | Fix Leading Silence shell escaping/PATH and add macOS status/error alerts; Dynamically size Select Playback OGG Track dialog to fit longest stem label; Add B33/G33/B44/G44 toolbar buttons, auto-upgrade Tenor/Piano flags, |
+| `v0.2.26.233.258.20270102-0358` | 2027-01-02 03:58 | macOS Cocoa arm64 | Update README metadata field count from 32 to 41; Merge upstream master (3ed6780c): RS section text list & save prompt clarifications; Update feature screenshots and add multitrack playback selector screenshot |
+| `v0.3.26.234.259.20270102-0407` | 2027-01-02 04:07 | macOS Cocoa arm64 | Update README metadata field count from 32 to 41; Merge upstream master (3ed6780c): RS section text list & save prompt clarifications; Update feature screenshots and add multitrack playback selector screenshot |

@@ -29,7 +29,7 @@ if [ ! -d ~/editor-on-fire/.git ]; then
   git clone "$E"
 fi
 
-# [BEGIN gemini&catara | Auto-increment version v0.2.<newfeatures>.<fixes>.<compilation_counter>.<timestamp>]
+# [BEGIN gemini&catara | Auto-increment version v0.3.<newfeatures>.<fixes>.<compilation_counter>.<timestamp>]
 python3 -c '
 import datetime, os, re, subprocess
 repo = os.path.expanduser("~/editor-on-fire")
@@ -50,10 +50,10 @@ open(feat_f, "w").write(str(feat_cnt) + "\n")
 open(fix_f, "w").write(str(fix_cnt) + "\n")
 ts = datetime.datetime.now().strftime("%Y%m%d-%H%M")
 hts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M %Z").strip()
-ver = f"v0.2.{feat_cnt}.{fix_cnt}.{cnt}.{ts}"
+ver = f"v0.3.{feat_cnt}.{fix_cnt}.{cnt}.{ts}"
 if os.path.exists(rf):
     txt = open(rf).read()
-    txt = re.sub(r"`v0\.[12]\.[0-9.]+-[0-9]+`", f"`{ver}`", txt, count=1)
+    txt = re.sub(r"`v0\.[123]\.[0-9.]+-[0-9]+`", f"`{ver}`", txt, count=1)
     txt = re.sub(r"\*\*Last Built:\*\* .*", f"**Last Built:** {hts}", txt, count=1)
     changes = os.environ.get("BUILD_DESC", "").strip()
     if not changes:
@@ -74,7 +74,7 @@ if os.path.exists(hf):
     heol = b"\r\n" if b"\r\n" in hraw else b"\n"
     hstr = hraw.decode("latin1").replace("\r\n", "\n")
     d_only = datetime.datetime.now().strftime("%Y-%m-%d")
-    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[12]\.[0-9.]+\)", f"as of {d_only} (Catara\x27s fork v0.2.{feat_cnt}.{fix_cnt}.{cnt})", hstr)
+    hstr = re.sub(r"as of [0-9-]+ \(Catara\x27s fork v0\.[123]\.[0-9.]+\)", f"as of {d_only} (Catara\x27s fork v0.3.{feat_cnt}.{fix_cnt}.{cnt})", hstr)
     open(hf, "wb").write(hstr.replace("\n", "\r\n" if heol == b"\r\n" else "\n").encode("latin1"))
 print(f"Updated README_MACOS_BUILD.md -> {ver} (features={feat_cnt}, fixes={fix_cnt}, builds={cnt})")
 '
